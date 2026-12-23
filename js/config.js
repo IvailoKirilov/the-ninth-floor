@@ -15,7 +15,7 @@ const CONFIG = {
 
   // TV: order on the screen. The slider positions (0-100) are drawn on the tape box.
   tvOrder: ['bird', 'fish', 'deer'],
-  tv: { tracking: 70, hold: 30, contrast: 60, tolerance: 6 },
+  tv: { tracking: 70, hold: 30, contrast: 60, tolerance: 9 },
 
   // Phone: heaviest first, the flying one last, then your own floor  -> 4 7 2 9
   phoneOrder: ['deer', 'fish', 'bird'], ownFloor: 9,
@@ -44,7 +44,7 @@ const CONFIG = {
   strikes: 3, hideSeconds: 14,
 
   // Scares: how many seconds the neighbour stays once the player has SEEN him. Then the light blinks and he is gone.
-  ghostSeconds: { door: 1.1, strike: 0.6, dark: 0.7, crank: 0.5 },
+  ghostSeconds: { door: 0.8, strike: 0.4, dark: 0.5, crank: 0.35 },
 
   // Boiler in the bathroom: seconds until the water is hot.
   boilerSeconds: 12,

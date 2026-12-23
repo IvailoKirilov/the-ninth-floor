@@ -13,30 +13,69 @@ function tapCross(p, x, y, z, mat, r = 0.035) { cyl(p, 0.01, 0.013, 0.04, MAT.ch
 
 /* ---------- THE NEIGHBOUR ---------- */
 function createNeighbour() {
-  const g = W.neighbour = new THREE.Group(); scene.add(g); g.visible = false;
+  const g = W.neighbour = new THREE.Group(); scene.add(g); g.visible = false; W.limbs = { legs: [], knees: [], arms: [] };
   const lapel = material({ color: 0x4a4034, map: TX.cloth }), shirt = MAT.white;
   for (const s of [-1, 1]) {
-    cyl(g, 0.085, 0.07, 0.45, MAT.dark, s * 0.1, 0.42, 0, 6); cyl(g, 0.07, 0.062, 0.4, MAT.dark, s * 0.1, 0.06, 0.005, 6); cyl(g, 0.074, 0.074, 0.05, MAT.black, s * 0.1, 0.07, 0.005, 6);            // thigh, shin, cuff
-    box(g, 0.1, 0.055, 0.2, MAT.black, s * 0.1, 0.02, 0.035); box(g, 0.095, 0.045, 0.09, MAT.black, s * 0.1, 0.02, 0.16); box(g, 0.1, 0.02, 0.29, MAT.dark, s * 0.1, 0, 0.06);                       // shoe and sole
+    // Leg: hip and knee are joints, so he can walk (hunt.js -> poseNeighbour)
+    const leg = group(g, s * 0.1, 0.87, 0), knee = group(leg, 0, -0.43, 0); W.limbs.legs.push(leg); W.limbs.knees.push(knee);
+    cyl(leg, 0.085, 0.07, 0.45, MAT.dark, 0, -0.45, 0, 6); ball(knee, 0.07, MAT.dark, 0, 0, 0, 6); cyl(knee, 0.07, 0.062, 0.4, MAT.dark, 0, -0.38, 0.005, 6); cyl(knee, 0.074, 0.074, 0.05, MAT.black, 0, -0.37, 0.005, 6);
+    box(knee, 0.1, 0.055, 0.2, MAT.black, 0, -0.42, 0.035); box(knee, 0.095, 0.045, 0.09, MAT.black, 0, -0.42, 0.16); box(knee, 0.1, 0.02, 0.29, MAT.dark, 0, -0.44, 0.06);                          // shoe and sole
     // Arm: shoulder, elbow, cuff, and a hand with fingers that are too long
-    const arm = group(g, s * 0.24, 1.41, 0); arm.rotation.z = s * 0.1; mesh(arm, new THREE.SphereGeometry(0.075, 6, 5), MAT.coat, 0, 0, 0); cyl(arm, 0.068, 0.058, 0.36, MAT.coat, 0, -0.36, 0, 6);
+    const arm = group(g, s * 0.24, 1.41, 0); arm.rotation.z = s * 0.1; W.limbs.arms.push(arm); mesh(arm, new THREE.SphereGeometry(0.075, 6, 5), MAT.coat, 0, 0, 0); cyl(arm, 0.068, 0.058, 0.36, MAT.coat, 0, -0.36, 0, 6);
     const fore = group(arm, 0, -0.35, 0); fore.rotation.x = -0.22; cyl(fore, 0.06, 0.05, 0.32, MAT.coat, 0, -0.32, 0, 6); cyl(fore, 0.057, 0.057, 0.05, lapel, 0, -0.32, 0, 6); cyl(fore, 0.036, 0.036, 0.03, shirt, 0, -0.345, 0, 6);
     box(fore, 0.035, 0.1, 0.075, MAT.skin, 0, -0.44, 0.005); for (let i = 0; i < 4; i++) { const f = box(fore, 0.014, 0.12 - Math.abs(i - 1.4) * 0.012, 0.014, MAT.skin, 0, -0.55 + Math.abs(i - 1.4) * 0.012, -0.022 + i * 0.019); f.rotation.x = 0.05 - i * 0.03; } box(fore, 0.014, 0.075, 0.016, MAT.skin, -s * 0.012, -0.47, 0.055).rotation.x = -0.4;
   }
   // Long coat, open over a shirt and a tie
-  cyl(g, 0.2, 0.235, 0.5, MAT.coat, 0, 0.95, 0, 8); cyl(g, 0.235, 0.29, 0.42, MAT.coat, 0, 0.54, 0, 8); cyl(g, 0.07, 0.22, 0.1, MAT.coat, 0, 1.44, 0, 8); box(g, 0.44, 0.045, 0.035, MAT.black, 0, 0.94, 0.215);
+  cyl(g, 0.2, 0.235, 0.5, MAT.coat, 0, 0.95, 0, 8); cyl(g, 0.235, 0.29, 0.42, MAT.coat, 0, 0.54, 0, 8); cyl(g, 0.07, 0.22, 0.1, MAT.coat, 0, 1.44, 0, 8); box(g, 0.44, 0.045, 0.035, MAT.dark, 0, 0.94, 0.215);
   box(g, 0.12, 0.34, 0.02, shirt, 0, 1.12, 0.2); box(g, 0.036, 0.3, 0.02, MAT.red, 0, 1.13, 0.214); box(g, 0.05, 0.035, 0.026, MAT.red, 0, 1.425, 0.208);
   for (const s of [-1, 1]) {
     const l = box(g, 0.075, 0.36, 0.022, lapel, s * 0.075, 1.09, 0.206); l.rotation.z = s * -0.2; box(g, 0.09, 0.05, 0.022, lapel, s * 0.105, 1.38, 0.195).rotation.z = s * 0.5;      // lapel, collar
     box(g, 0.12, 0.035, 0.02, lapel, s * 0.14, 0.82, 0.225).rotation.y = s * 0.35;                                                                                                  // pocket
   }
   for (const y of [1.0, 0.86, 0.72]) knobAt(g, 0.013, 0.012, MAT.brass, 0.045, y, 0.245 + (1 - y) * 0.09, 7);
-  box(g, 0.012, 0.42, 0.01, MAT.black, 0, 0.55, 0.262).rotation.x = -0.12; box(g, 0.05, 0.09, 0.006, MAT.paper, -0.15, 0.85, 0.222).rotation.set(0, -0.35, 0.12);
+  box(g, 0.012, 0.42, 0.01, MAT.dark, 0, 0.55, 0.262).rotation.x = -0.12; box(g, 0.05, 0.09, 0.006, MAT.paper, -0.15, 0.85, 0.222).rotation.set(0, -0.35, 0.12);
   cyl(g, 0.055, 0.06, 0.06, MAT.skin, 0, 1.5, 0, 7);
   const cage = W.cageHead = birdcage(g, 0, 1.56, 0);
   mesh(cage, new THREE.TorusGeometry(0.035, 0.007, 4, 9), MAT.brass, 0, 0.45, 0); border(cage, 0.1, 0.14, 0.01, MAT.brass, 0, 0.03, 0.158, 0.01); box(cage, 0.02, 0.02, 0.02, MAT.black, 0.055, 0.09, 0.165); rod(cage, 0.006, MAT.brass, [-0.14, 0.045, 0], [0.14, 0.045, 0], 4);
-  W.cageBird = boneFigure(cage, 'bird', 0, 0.04, 0, 0.16);
-  W.cageBird.children.forEach(m => { m.material.emissive.set(0xffb648); m.material.emissiveIntensity = 0.55; m.material.emissiveMap = m.material.map; });
+  W.cageBird = boneFigure(cage, 'bird', 0, 0.02, 0, 0.17); glowFigure(W.cageBird);
+}
+
+/* ---------- BONE FIGURES (unit height, looking along +x) ---------- */
+const FIGURINE = {
+  bird(g, m, eye) {
+    cyl(g, 0.2, 0.24, 0.07, m, 0, 0, 0, 9); for (const s of [-1, 1]) rod(g, 0.022, m, [0.02, 0.06, s * 0.05], [-0.02, 0.3, s * 0.06], 5);
+    const body = ball(g, 0.25, m, -0.03, 0.48, 0, 10); body.scale.set(1.3, 0.92, 0.8); body.rotation.z = 0.35;                       // breast up, back sloping to the tail
+    ball(g, 0.14, m, 0.25, 0.77, 0, 9); const neck = cyl(g, 0.1, 0.17, 0.2, m, 0.17, 0.56, 0, 8); neck.rotation.z = -0.35;
+    const beak = cyl(g, 0.004, 0.05, 0.16, eye, 0.44, 0.67, 0, 6); beak.rotation.z = -1.75; for (const s of [-1, 1]) ball(g, 0.024, eye, 0.31, 0.81, s * 0.115, 5);
+    const tail = box(g, 0.42, 0.045, 0.17, m, -0.45, 0.28, 0); tail.rotation.z = 0.42; const tip = box(g, 0.2, 0.035, 0.24, m, -0.6, 0.21, 0); tip.rotation.z = 0.42;
+    for (const s of [-1, 1]) { const w = ball(g, 0.2, m, -0.1, 0.5, s * 0.17, 8); w.scale.set(1.45, 0.72, 0.36); w.rotation.z = 0.42; for (let i = 0; i < 3; i++) rod(g, 0.013, eye, [-0.28 + i * 0.05, 0.4 + i * 0.055, s * 0.235], [-0.04 + i * 0.05, 0.47 + i * 0.05, s * 0.25], 4); }
+  },
+  fish(g, m, eye) {
+    cyl(g, 0.2, 0.24, 0.07, m, 0, 0, 0, 9); cyl(g, 0.035, 0.05, 0.26, m, 0, 0.05, 0, 6);
+    const body = ball(g, 0.27, m, 0.05, 0.52, 0, 10); body.scale.set(1.5, 0.88, 0.5); const back = cyl(g, 0.06, 0.18, 0.3, m, -0.33, 0.37, 0, 7); back.rotation.z = Math.PI / 2; back.scale.z = 0.5;
+    const fin = pts => { const sh = new THREE.Shape(); pts.forEach((p, i) => sh[i ? 'lineTo' : 'moveTo'](p[0], p[1])); mesh(g, new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false }), m, 0, 0, -0.025); };
+    fin([[-0.44, 0.54], [-0.72, 0.84], [-0.62, 0.53], [-0.72, 0.22], [-0.44, 0.48]]); fin([[-0.2, 0.68], [-0.1, 0.93], [0.16, 0.86], [0.22, 0.7]]); fin([[-0.02, 0.32], [-0.18, 0.16], [0.1, 0.3]]);
+    for (const s of [-1, 1]) { ball(g, 0.034, eye, 0.32, 0.58, s * 0.09, 6); const gill = mesh(g, new THREE.TorusGeometry(0.13, 0.013, 4, 8, 2.2), eye, 0.15, 0.53, s * 0.122); gill.rotation.z = -1.1 + Math.PI / 2 * 0; for (let i = 0; i < 2; i++) rod(g, 0.011, eye, [-0.08 - i * 0.13, 0.62, s * 0.12], [-0.12 - i * 0.13, 0.44, s * 0.115], 4); }
+    box(g, 0.07, 0.016, 0.1, eye, 0.42, 0.48, 0);
+  },
+  deer(g, m, eye) {
+    cyl(g, 0.2, 0.24, 0.07, m, 0, 0, 0, 9); const chest = cyl(g, 0.13, 0.2, 0.3, m, -0.04, 0.06, 0, 8); chest.rotation.z = -0.12; const neck = cyl(g, 0.09, 0.14, 0.24, m, 0.02, 0.27, 0, 8); neck.rotation.z = -0.25;
+    const head = ball(g, 0.12, m, 0.09, 0.53, 0, 9); head.scale.set(1.2, 0.95, 0.85); const nose = cyl(g, 0.05, 0.095, 0.22, m, 0.22, 0.38, 0, 8); nose.rotation.z = -1.95; ball(g, 0.036, eye, 0.325, 0.445, 0, 6);
+    for (const s of [-1, 1]) {
+      ball(g, 0.022, eye, 0.15, 0.565, s * 0.085, 5); const ear = ball(g, 0.075, m, 0.0, 0.6, s * 0.15, 6); ear.scale.set(0.5, 0.45, 1.3); ear.rotation.x = -s * 0.35;
+      rod(g, 0.026, m, [0.03, 0.61, s * 0.05], [-0.09, 0.78, s * 0.17], 5); rod(g, 0.022, m, [-0.09, 0.78, s * 0.17], [-0.04, 1.0, s * 0.27], 5); rod(g, 0.018, m, [-0.03, 0.69, s * 0.11], [0.13, 0.84, s * 0.15], 5); rod(g, 0.018, m, [-0.09, 0.79, s * 0.175], [-0.23, 0.95, s * 0.2], 5); rod(g, 0.016, m, [-0.065, 0.89, s * 0.22], [0.1, 1.0, s * 0.26], 5);
+    }
+  },
+};
+function glowFigure(g) { const m = g.children[0].material; m.emissive.set(0xffb648); m.emissiveIntensity = 0.5; }
+
+/* Wall carpet with a stag, hung from a brass rail: every grandmother had one. */
+function buildTapestry(parent, x, y, z) {
+  const t = group(parent, x, y, z, FACE.north), w = 1.45, h = 1.12;
+  picture(t, w, h, TX.tapestry, 0, -h / 2 - 0.03, 0.012); rod(t, 0.013, MAT.brass, [-w / 2 - 0.07, 0, 0.03], [w / 2 + 0.07, 0, 0.03], 7);
+  for (const s of [-1, 1]) { ball(t, 0.024, MAT.brass, s * (w / 2 + 0.08), 0, 0.03, 7); box(t, 0.02, 0.03, 0.05, MAT.brass, s * (w / 2 - 0.1), -0.015, 0.012); }
+  for (let i = 0; i < 9; i++) box(t, 0.028, 0.05, 0.006, MAT.lightwood, (i - 4) * (w - 0.06) / 8, -0.04, 0.018);
+  for (let i = 0; i < 36; i++) box(t, 0.012, 0.055 + (i % 3) * 0.008, 0.005, MAT.lightwood, (i - 17.5) * w / 36, -h - 0.09 - (i % 3) * 0.008, 0.012);
 }
 
 function featuresLiving() {
@@ -51,8 +90,8 @@ function featuresLiving() {
   const ph = partOf('phone'), dial = group(ph, 0, 0.082, 0.077); dial.rotation.x = 0.95; for (let i = 0; i < 10; i++) { const a = 0.6 + i * 0.52; cyl(dial, 0.009, 0.009, 0.004, MAT.black, Math.sin(a) * 0.047, 0.006, Math.cos(a) * 0.047, 6); }
   for (const s of [-1, 1]) box(ph, 0.02, 0.045, 0.07, MAT.red, s * 0.07, 0.115, -0.03); let last = [-0.12, 0.03, -0.02]; for (let i = 1; i <= 14; i++) { const k = i / 14, p = [-0.12 - Math.sin(k * 3.14) * 0.07 + Math.sin(i * 2.4) * 0.008, 0.03 + k * 0.1 - Math.sin(k * 3.14) * 0.05, -0.02 + Math.cos(i * 2.4) * 0.008]; rod(ph, 0.004, MAT.black, last, p, 4); last = p; }
   // Sofa: buttons, seams, wooden arms and feet
-  const so = group(g, 0, 0, 2.05, FACE.north), back = group(so, 0, 0.67, -0.33); back.rotation.x = -0.12; for (let i = 0; i < 7; i++) for (const y of [-0.02, 0.14]) knobAt(back, 0.014, 0.012, MAT.dark, -0.75 + i * 0.25, y, 0.113, 6); box(back, 1.8, 0.018, 0.02, MAT.dark, 0, 0.235, 0.105);
-  for (const s of [-1, 1]) { box(so, 0.21, 0.035, 0.8, MAT.wood, s * 0.95, 0.67, 0.02); box(so, 0.8, 0.012, 0.012, MAT.dark, s * 0.42, 0.485, 0.383); for (const z of [-0.34, 0.36]) cyl(so, 0.03, 0.02, 0.06, MAT.wood, s * 0.88, -0.005, z, 6); } box(so, 1.78, 0.012, 0.012, MAT.dark, 0, 0.4, 0.402);
+  const so = group(g, 0, 0, 2.05, FACE.north), back = group(so, 0, 0.58, -0.33); back.rotation.x = -0.12; for (let i = 0; i < 7; i++) for (const y of [-0.02, 0.14]) knobAt(back, 0.014, 0.012, MAT.dark, -0.75 + i * 0.25, y, 0.113, 6); box(back, 1.8, 0.018, 0.02, MAT.dark, 0, 0.235, 0.105);
+  for (const s of [-1, 1]) { box(so, 0.21, 0.035, 0.8, MAT.wood, s * 0.95, 0.59, 0.02); box(so, 0.8, 0.012, 0.012, MAT.dark, s * 0.42, 0.39, 0.383); for (const z of [-0.34, 0.36]) cyl(so, 0.03, 0.02, 0.06, MAT.wood, s * 0.88, -0.005, z, 6); } box(so, 1.78, 0.012, 0.012, MAT.dark, 0, 0.3, 0.402);
   // Cabinet: frame of the glass door, panels, key
   const cab = partOf('cabinet'); border(cab, 0.9, 0.57, 0.03, MAT.wood, 0.92, 0.845, 0.21); box(cab, 0.012, 0.03, 0.02, MAT.brass, 0.52, 1.1, 0.225); for (const [x, w] of [[-0.26, 0.4], [0.21, 0.4], [0.92, 0.82]]) border(cab, w, 0.62, 0.025, MAT.wood, x, 0.13, 0.224, 0.008);
   // Floor lamp: rims, pull cord
@@ -63,7 +102,8 @@ function featuresLiving() {
   const w = group(g, -2.98, 0.95, 0.5, FACE.east); rod(w, 0.016, MAT.enamel, [0.5, -0.95, 0.06], [0.5, -0.45, 0.06], 6); rod(w, 0.016, MAT.enamel, [0.5, -0.45, 0.06], [0.44, -0.45, 0.06], 6); cyl(w, 0.03, 0.03, 0.03, MAT.red, 0.5, -0.46, 0.09, 8).rotation.x = Math.PI / 2; for (const y of [-0.82, -0.4]) box(w, 0.92, 0.03, 0.04, MAT.enamel, 0, y, 0.07);
   box(w, 1.34, 0.035, 0.2, MAT.white, 0, -0.06, 0.09); box(w, 0.025, 0.1, 0.03, MAT.brass, 0, 0.5, 0.065);
   // Coffee table: lower shelf
-  const ta = group(g, 0, 0, 0.72); box(ta, 0.9, 0.02, 0.4, MAT.wood, 0, 0.15, 0); box(ta, 0.24, 0.02, 0.32, MAT.paper, -0.2, 0.17, 0).rotation.y = 0.2;
+  const ta = group(g, 0, 0, 0.72); box(ta, 1.13, 0.02, 0.5, MAT.wood, 0, 0.15, 0); box(ta, 0.24, 0.02, 0.32, MAT.paper, -0.25, 0.17, 0).rotation.y = 0.2;
+  cl.traverse(o => { o.castShadow = false; });                        // the lamp is so close that its shadow looked like a hole in the wall
 }
 function featuresKitchen() {
   const g = W.kitchen, fd = W.fridgeDoor;
@@ -79,7 +119,7 @@ function featuresKitchen() {
   const si = partOf('sink'); tapCross(si, -0.09, 0.045, -0.18, MAT.white); tapCross(si, 0.09, 0.045, -0.18, MAT.white); cyl(si, 0.03, 0.03, 0.004, MAT.chrome, 0, 0.055, 0.02, 8); border(si, 0.57, 0.01, 0.01, MAT.chrome, 0, 0.045, 0.21);
   // Table apron, safe hinges and bolts, fuse-box labels
   const tb = partOf('plates'); for (const s of [-1, 1]) { box(tb, 1.24, 0.08, 0.025, MAT.lightwood, 0, 0.64, s * 0.36); box(tb, 0.025, 0.08, 0.68, MAT.lightwood, s * 0.63, 0.64, 0); }
-  bolts(W.safeDoor, 0.42, 0.42, 0.035, 0.022, MAT.chrome); W.safeDoor.children.length; for (let i = 0; i < 3; i++) box(W.safeDoor, 0.012, 0.13, 0.012, MAT.chrome, 0.36, 0.155, 0.082).rotation.z = i * Math.PI / 3; for (const y of [0.06, 0.37]) cyl(partOf('safe'), 0.018, 0.018, 0.07, MAT.chrome, -0.255, y, 0.12, 6);
+  bolts(group(W.safeDoor, 0.24, 0, 0), 0.42, 0.42, 0.035, 0.022, MAT.chrome); for (let i = 0; i < 3; i++) box(W.safeDoor, 0.012, 0.14, 0.012, MAT.chrome, 0.36, 0.175, 0.056).rotation.z = i * Math.PI / 3; for (const y of [0.06, 0.37]) cyl(partOf('safe'), 0.018, 0.018, 0.07, MAT.chrome, -0.255, y, 0.12, 6);
   const fb = partOf('fusebox'); bolts(fb, 0.38, 0.5, 0.025, 0.045); for (let i = 0; i < 3; i++) box(fb, 0.05, 0.02, 0.004, MAT.paper, -0.1 + i * 0.1, 0.18, 0.047);
 }
 function featuresBath() {
@@ -109,7 +149,7 @@ function featuresLanding() {
   const lo = partOf('locker'); box(lo, 0.05, 0.06, 0.03, MAT.brass, 0, 1.2, 0.29); mesh(lo, new THREE.TorusGeometry(0.018, 0.005, 4, 8), MAT.chrome, 0, 1.265, 0.29);
   const gt = partOf('gate'); for (let i = 0; i < 9; i++) box(gt, 0.012, 0.03, 0.02, MAT.chrome, -0.32 + i * 0.022, 1.09 - Math.sin(i / 8 * 3.14) * 0.06, 0.03).rotation.z = i % 2 ? 0.9 : -0.6; box(gt, 0.07, 0.085, 0.03, MAT.brass, -0.23, 0.92, 0.035); mesh(gt, new THREE.TorusGeometry(0.024, 0.007, 4, 8), MAT.chrome, -0.23, 1.01, 0.035);
   // Bare bulb: socket and wire basket
-  cyl(g, 0.024, 0.02, 0.05, MAT.black, 10, 2.305, 0.3, 7); for (const y of [2.29, 2.25]) mesh(g, new THREE.TorusGeometry(0.075, 0.003, 4, 10), MAT.black, 10, y, 0.3).rotation.x = Math.PI / 2;
+  cyl(g, 0.024, 0.02, 0.05, MAT.black, 10, 2.305, 0.3, 7); for (let i = 0; i < 5; i++) { const a = i * 1.257, q = Math.cos(a) * 0.075, u = Math.sin(a) * 0.075; rod(g, 0.003, MAT.black, [10 + q * 0.3, 2.35, 0.3 + u * 0.3], [10 + q, 2.29, 0.3 + u], 4); rod(g, 0.003, MAT.black, [10 + q, 2.29, 0.3 + u], [10 + q, 2.21, 0.3 + u], 4); rod(g, 0.003, MAT.black, [10 + q, 2.21, 0.3 + u], [10, 2.15, 0.3], 4); } for (const y of [2.29, 2.21]) mesh(g, new THREE.TorusGeometry(0.075, 0.003, 4, 10), MAT.black, 10, y, 0.3).rotation.x = Math.PI / 2;
 }
 
 /* ---------- OUTSIDE THE WINDOW: a real shaft, 2.6 m deep ----------

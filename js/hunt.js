@@ -5,12 +5,13 @@
    3. If he finds you: you wake up in the living room and one item
       is missing. He keeps it in his birdcage.
    ============================================================ */
-/* cam = your eyes, from = where he enters, at = where he stops, out = where you step out. */
+/* cam = your eyes, from = where he enters, at = where he stops, out = where you step out.
+   What you look through (slats, table cloth, shower curtain) is real geometry in the room. */
 const HIDING = {
-  wardrobe:   { cam: [1.86, 1.5, -1.9],   yaw: Math.PI,      from: [2.85, 1.4],  at: [1.86, -0.95], out: [1.86, -1.5], look: 'slats' },
-  undertable: { cam: [5.35, 0.45, 0.2],   yaw: Math.PI,      from: [3.6, 1.45],  at: [5.35, 1.05],  out: [5.35, 0.62], look: 'low' },
-  curtain:    { cam: [5.43, 1.5, 4.72],   yaw: -Math.PI / 2, from: [6.4, 3.05],  at: [6.35, 4.3],   out: [5.75, 4.3],  look: 'cloth' },
-  locker:     { cam: [7.99, 1.5, -0.7],   yaw: -Math.PI / 2, from: [11.7, 2.1],  at: [8.95, -0.62], out: [8.35, -0.7], look: 'slats' },
+  wardrobe:   { cam: [1.65, 1.5, -2.24],  yaw: Math.PI,      from: [2.85, 1.4],  at: [1.7, -1.0],   out: [1.86, -1.5] },
+  undertable: { cam: [5.35, 0.42, -0.12], yaw: Math.PI,      from: [3.6, 1.45],  at: [5.35, 1.12],  out: [5.35, 0.62] },
+  curtain:    { cam: [5.07, 1.55, 4.72],  yaw: -Math.PI / 2, from: [6.4, 3.05],  at: [6.12, 4.5],   out: [5.75, 4.3] },
+  locker:     { cam: [7.62, 1.5, -0.5],   yaw: -Math.PI / 2, from: [11.7, 2.1],  at: [8.8, -0.52],  out: [8.35, -0.7] },
 };
 
 function startHunt() {
@@ -18,15 +19,17 @@ function startHunt() {
   game.blackout = 1; Sound.scare(); Sound.voice(); say('s_hunt');
 }
 
+/* A short blink while you climb in or out. */
+function blink() { $('dark').classList.add('on'); setTimeout(() => { if (!game.busy) $('dark').classList.remove('on'); }, 170); }
 function enterHiding(id) {
   if (game.hidden) return;
   game.hidden = HIDING[id]; game.breath = false; player.yaw = game.hidden.yaw; player.pitch = 0; player.keys.clear(); player.vx = player.vz = 0;
-  player.flashWas = player.flashOn; player.flashOn = false; $('hide').className = game.hidden.look; Sound.creak(); updateHud();
+  player.flashWas = player.flashOn; player.flashOn = false; blink(); Sound.creak(); updateHud();
   say(game.hunt ? 's_hidden' : 's_hidePractice');
 }
 function leaveHiding() {
   if (!game.hidden) return;
-  [player.x, player.z] = game.hidden.out; player.flashOn = player.flashWas; game.hidden = null; $('hide').className = ''; Sound.creak(); updateHud();
+  [player.x, player.z] = game.hidden.out; player.flashOn = player.flashWas; game.hidden = null; blink(); Sound.creak(); updateHud();
 }
 
 /* Is he really in view? In front of the camera and not behind a wall. */
@@ -42,17 +45,24 @@ function seesNeighbour() {
 function updateGhost(dt) {
   const limit = CONFIG.ghostSeconds[game.ghost]; if (!limit || !W.neighbour.visible || game.mode !== 'play') return;
   if (seesNeighbour()) game.ghostSeen += dt; game.ghostTime += dt;
-  if (game.ghostSeen > limit || game.ghostTime > 8) hideNeighbour();
+  if (game.ghostSeen > limit || game.ghostTime > 5) hideNeighbour();
 }
 
-/* He walks in a straight line. Returns true when he has arrived. */
-function walkNeighbour([x, z], dt) {
-  const n = W.neighbour.position, dx = x - n.x, dz = z - n.z, d = Math.hypot(dx, dz);
-  if (d < 0.05) return true;
-  const s = Math.min(d, dt * 1.9); n.x += dx / d * s; n.z += dz / d * s; W.neighbour.rotation.y = Math.atan2(dx, dz); stepSound(dt, 0.42, n);
-  n.y = Math.abs(Math.sin(performance.now() * 0.005)) * 0.03; return false;
+/* He walks in a straight line, like a puppet filmed one picture at a time: his place and his
+   pose change only HIS_FPS times a second. Returns true when he has arrived. */
+const HIS_FPS = 6, HIS_SPEED = 1.05, WALK = [[0.42, 0.1, 0.03], [0.12, 0.5, 0.0], [-0.34, 0.08, 0.03], [0.0, 0.75, 0.0]];   // hip, knee, body height
+function poseNeighbour(step) {
+  const L = W.limbs; if (step === null) { for (const s of [0, 1]) { L.legs[s].rotation.x = L.knees[s].rotation.x = L.arms[s].rotation.x = 0; } W.neighbour.position.y = 0; W.neighbour.rotation.z = 0; return; }
+  for (const s of [0, 1]) { const [hip, knee] = WALK[(step + s * 2) % 4]; L.legs[s].rotation.x = -hip; L.knees[s].rotation.x = knee; L.arms[s].rotation.x = hip * 0.7; }
+  W.neighbour.position.y = -WALK[step % 4][2]; W.neighbour.rotation.z = [0.035, 0, -0.035, 0][step % 4];
 }
-function stepSound(dt, every, at) { const h = game.hunt; if ((h.step += dt) < every) return; h.step = 0; Sound.play('stepConcrete', { vol: 0.9, rate: 0.55, at }); }
+function walkNeighbour([x, z], dt) {
+  const n = W.neighbour.position, dx = x - n.x, dz = z - n.z, d = Math.hypot(dx, dz), h = game.hunt;
+  if (d < 0.05) { poseNeighbour(null); return true; }
+  if ((h.frame = (h.frame || 0) + dt) < 1 / HIS_FPS) return false;
+  h.frame = 0; h.pose = (h.pose || 0) + 1; const s = Math.min(d, HIS_SPEED / HIS_FPS); n.x += dx / d * s; n.z += dz / d * s;
+  W.neighbour.rotation.y = Math.atan2(dx, dz); poseNeighbour(h.pose); if (h.pose % 2 === 0) Sound.play('stepConcrete', { vol: 0.8, rate: 0.55, at: n }); return false;
+}
 
 function updateHunt(dt) {
   // Air: runs out while you hold your breath, comes back when you breathe.
@@ -71,9 +81,9 @@ function updateHunt(dt) {
   if (h.phase === 'walking') { if (walkNeighbour(s.at, dt)) { h.phase = 'standing'; W.neighbour.rotation.y = Math.atan2(s.cam[0] - s.at[0], s.cam[2] - s.at[1]); say('s_hold'); Sound.voice(); } return; }
   if (h.phase === 'standing') {
     h.stand += dt; if (h.stand > 1.8 && !game.breath) return caught();      // time to react
-    if (h.stand > 3.4) { h.phase = 'leaving'; h.stand = 0; say('s_leaving'); } return;
+    if (h.stand > 3) { h.phase = 'leaving'; h.stand = 0; say('s_leaving'); } return;
   }
-  if ((h.stand += dt) > 1.1 || walkNeighbour(s.from, dt)) { hideNeighbour(); game.hunt = null; say('s_huntOver'); }
+  if ((h.stand += dt) > 0.75 || walkNeighbour(s.from, dt)) { hideNeighbour(); game.hunt = null; say('s_huntOver'); }
 }
 
 /* He found you. One thing you carry goes into his cage. */
@@ -82,17 +92,19 @@ function caught() {
   game.hunt = null; game.busy = true; game.ghost = 'caught'; player.keys.clear();
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw); player.pitch = 0.02;
   showNeighbour(player.x + fx * 0.85, player.z + fz * 0.85, player.x, player.z); W.neighbour.position.y = 0; Sound.scare(); player.lookLocked = true;
-  setTimeout(() => { $('dark').classList.add('on'); }, 420);   // one look, then black
+  setTimeout(() => { $('dark').classList.add('on'); }, 300);   // one look, then black
   setTimeout(() => {
     const mine = inventory().filter(i => !game.slots.includes(i) && !(i === 'tape' && game.tapeIn));
     if (!state.stolen && mine.length) state.stolen = mine.at(-1);
     game.held = null; showStolen(); hideNeighbour(); save();
     [player.x, player.z, player.yaw, player.pitch] = [-1.3, 1.2, 0.95, -0.15]; player.lookLocked = false; game.busy = false; updateHud();
     $('dark').classList.remove('on'); say(state.stolen ? 's_caught' : 's_caughtNone');
-  }, 1500);
+  }, 1300);
 }
 function showStolen() {
-  W.stolen.clear(); if (state.stolen) { const f = boneFigure(W.stolen, state.stolen, 0, 0, 0, 0.17); f.children.forEach(m => { m.material.emissive.set(0xffb648); m.material.emissiveIntensity = 0.5; }); }
+  W.stolen.clear(); if (!state.stolen) return;
+  if (FIGURINE[state.stolen]) return glowFigure(boneFigure(W.stolen, state.stolen, 0, 0, 0, 0.18));
+  const g = group(W.stolen, 0, 0.088, 0); g.scale.setScalar(0.17); ITEM_MODELS[state.stolen](g);                    // the same model as in the inventory
 }
 function takeBack() {
   if (!state.stolen) return say('s_cage');

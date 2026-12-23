@@ -137,7 +137,7 @@ const TEXT = {
 
   // panels
   tvT: ['Телевизор „София“', 'Television “Sofia”'], tracking: ['Следа', 'Tracking'], hold: ['Кадър', 'Hold'], contrast: ['Контраст', 'Contrast'],
-  tvHelp: ['Нагласете трите копчета по знаците от кутията.', 'Set the three knobs to the marks on the tape box.'],
+  tvHelp: ['Нагласете трите копчета около знаците от кутията. Всяко оправя различна повреда.', 'Set the three knobs close to the marks on the tape box. Each one repairs a different fault.'],
   tvDone: ['Трима съседи, три етажа. Но в какъв ред да им звънна?', 'Three neighbours, three floors. But in what order do I call them?'],
   phoneHelp: ['Хванете дупка и завъртете по часовника до упора. Четири цифри.', 'Grab a hole and turn it clockwise to the stop. Four digits.'],
   safeT: ['Код', 'Code'], open: ['Отвори', 'Open'],
@@ -161,7 +161,7 @@ const TEXT = {
   h_painting: ['Прочетете бележката на масичката. После насочете погледа към портрета и пуснете мишката за 4 секунди.', 'Read the note on the coffee table. Then aim at the portrait and let go of the mouse for 4 seconds.'],
   h_clock: ['Гледайте часовника, задръжте R и въртете колелцето (или стрелките ↑ ↓) до часа от портрета.', 'Look at the clock, hold R and roll the wheel (or arrow keys ↑ ↓) to the hour in the portrait.'],
   h_drawer: ['Средното чекмедже не се отваря с ляв клик. Опитайте с десен.', 'The middle drawer does not open with a left click. Try the right one.'],
-  h_tv: ['Сложете касетата във видеото, после преместете плъзгачите точно до червените знаци от кутията (в бележките).', 'Put the tape in the VCR, then move the sliders exactly to the red marks on the box (see notes).'],
+  h_tv: ['Сложете касетата във видеото, после преместете плъзгачите до червените знаци от кутията (в бележките).', 'Put the tape in the VCR, then move the sliders to the red marks on the box (see notes).'],
   h_phone: ['Етажите от екрана: елен, шаран, гълъб, накрая 9. Редът е от скъсаната бележка в долното чекмедже.', 'The floors from the screen: stag, carp, dove, then 9. The order is on the torn note in the bottom drawer.'],
   h_book: ['Червената книга в секцията иска двоен клик.', 'The red book in the cabinet wants a double click.'],
   h_jar: ['Задръжте левия бутон върху мътния буркан до таблото и тръскайте мишката наляво-надясно.', 'Hold the left button on the cloudy jar near the fuse box and shake the mouse left and right.'],

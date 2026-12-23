@@ -20,17 +20,27 @@ function photoFrame(g, x, y, z, ry, w, h, draw) { const f = group(g, x, y, z, ry
 const family = names => (c, w, h) => { fill(c, w, h, '#8f825f'); fill(c, w, h * 0.7, '#a89a72'); names.forEach((n, i) => { const x = w * (i + 1) / (names.length + 1); c.fillStyle = '#1c1712'; c.beginPath(); c.ellipse(x, h, w * 0.14, h * 0.45, 0, 0, 7); c.fill(); icon(c, n, x, h * 0.42, w * 0.32, '#1c1712'); }); stains(c, w, h, 3); };
 function wheel(g, x, y, z) { mesh(g, new THREE.TorusGeometry(0.31, 0.017, 4, 14), MAT.black, x, y, z); for (let i = 0; i < 4; i++) box(g, 0.6, 0.006, 0.006, MAT.chrome, x, y - 0.003, z).rotation.z = i * Math.PI / 4; }
 function bottle(g, x, y, z, mat, k = 1) { cyl(g, 0.035 * k, 0.035 * k, 0.17 * k, mat, x, y, z, 7); cyl(g, 0.012 * k, 0.03 * k, 0.08 * k, mat, x, y + 0.17 * k, z, 7); }
-/* Wardrobe or metal locker with slats, big enough to hide in. */
+/* Wardrobe or metal locker. The slats are real gaps: from inside you look out between them. */
 function closet(parent, id, roomId, x, z, ry, w, h, d, mat, trim) {
-  const c = group(parent, x, 0, z, ry); interactive(id, roomId, c); box(c, w, h, 0.03, mat, 0, 0, -d / 2); for (const s of [-1, 1]) box(c, 0.03, h, d, mat, s * w / 2, 0, 0); box(c, w + 0.06, 0.05, d + 0.05, mat, 0, h, 0); box(c, w, 0.08, d, mat, 0, 0, 0);
-  for (const s of [-1, 1]) { box(c, w / 2 - 0.02, h - 0.12, 0.03, mat, s * w / 4, 0.1, d / 2); for (let i = 0; i < 5; i++) box(c, w / 2 - 0.14, 0.02, 0.02, MAT.dark, s * w / 4, h - 0.55 + i * 0.06, d / 2 + 0.012); box(c, 0.02, 0.14, 0.03, trim, s * 0.045, h * 0.45, d / 2 + 0.03); }
-  return c;
+  const c = group(parent, x, 0, z, ry), f = d / 2, y0 = 0.1, y1 = h - 0.02, a = 1.2, b = 1.8, leaf = w / 2 - 0.02, post = 0.055; interactive(id, roomId, c);
+  box(c, w, h, 0.03, mat, 0, 0, -f); for (const s of [-1, 1]) box(c, 0.03, h, d, mat, s * w / 2, 0, 0); box(c, w + 0.06, 0.05, d + 0.05, mat, 0, h, 0); box(c, w, 0.08, d, mat, 0, 0, 0);
+  for (const s of [-1, 1]) {
+    const cx = s * w / 4; box(c, leaf, a - y0, 0.03, mat, cx, y0, f); box(c, leaf, y1 - b, 0.03, mat, cx, b, f); for (const e of [-1, 1]) box(c, post, b - a, 0.03, mat, cx + e * (leaf - post) / 2, a, f);
+    for (let y = a + 0.045; y < b - 0.02; y += 0.085) box(c, leaf - post, 0.016, 0.034, mat, cx, y, f);
+    box(c, 0.02, 0.14, 0.03, trim, s * 0.045, h * 0.45, f + 0.03);
+  }
+  box(c, w, h, d, MAT.hidden, 0, 0, 0); return c;
+}
+/* Cloth that hangs in folds: a zigzag of narrow strips from a to b (along z when side = 'z'). */
+function folds(parent, mat, side, from, to, y, h, at, depth = 0.035) {
+  const n = Math.max(2, Math.round((to - from) / 0.055)), step = (to - from) / n, len = Math.hypot(step, depth) + 0.004, turn = Math.atan2(depth, step);
+  for (let i = 0; i < n; i++) { const p = from + (i + 0.5) * step, s = i % 2 ? 1 : -1, m = box(parent, side === 'z' ? 0.008 : len, h - (i % 3) * 0.006, side === 'z' ? len : 0.008, mat, side === 'z' ? at : p, y + (i % 3) * 0.006, side === 'z' ? p : at); m.rotation.y = s * turn; }
 }
 function birdcage(parent, x, y, z) {
   const cage = group(parent, x, y, z);
   for (const [cy, r] of [[0, 0.155], [0.2, 0.155], [0.31, 0.1]]) mesh(cage, new THREE.TorusGeometry(r, 0.008, 4, 12), MAT.brass, 0, cy, 0).rotation.x = Math.PI / 2;
   for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, cx = Math.cos(a) * 0.155, cz = Math.sin(a) * 0.155; cyl(cage, 0.005, 0.005, 0.2, MAT.brass, cx, 0, cz, 4); cyl(cage, 0.005, 0.005, 0.2, MAT.brass, cx * 0.62, 0.18, cz * 0.62, 4).rotation.set(-cz * 5.2, 0, cx * 5.2); }
-  cyl(cage, 0.16, 0.16, 0.02, MAT.brass, 0, -0.02, 0, 12); cyl(cage, 0.02, 0.02, 0.05, MAT.brass, 0, 0.37, 0, 6); return cage;
+  cyl(cage, 0.16, 0.16, 0.02, MAT.brass, 0, -0.02, 0, 12); cyl(cage, 0.02, 0.1, 0.06, MAT.brass, 0, 0.31, 0, 10); cyl(cage, 0.02, 0.02, 0.05, MAT.brass, 0, 0.37, 0, 6); return cage;
 }
 
 function detailLiving() {
@@ -40,44 +50,49 @@ function detailLiving() {
   // Birdcage on a stand: usually empty
   const c = group(g, -2.68, 0, -0.48); interactive('cage', R, c); block(-2.9, -0.7, -2.46, -0.26); cyl(c, 0.17, 0.2, 0.03, MAT.black, 0, 0, 0, 8); cyl(c, 0.014, 0.014, 1.12, MAT.brass, 0, 0, 0, 6); W.stolen = group(birdcage(c, 0, 1.14, 0), 0, 0.03, 0, FACE.east); box(c, 0.36, 0.5, 0.36, MAT.hidden, 0, 1.08, 0);
   // Red herring: a floorboard that does not sit well
-  const b = group(g, 1.55, 0.004, 0.75, 0.05); interactive('plank', R, b); W.plank = box(b, 0.62, 0.016, 0.15, MAT.lightwood, 0, 0, 0); for (const s of [-1, 1]) box(b, 0.014, 0.005, 0.014, MAT.black, s * 0.27, 0.016, 0); box(b, 0.66, 0.1, 0.3, MAT.hidden, 0, 0, 0);
+  const b = group(g, 1.55, 0.004, 0.75, 0.05); interactive('plank', R, b); box(b, 0.66, 0.1, 0.3, MAT.hidden, 0, 0, 0);
+  const hole = makeTexture(160, 40, (c, w, h) => { fill(c, w, h, '#050302'); c.fillStyle = '#2a1a10'; c.fillRect(0, 0, w, 7); c.fillStyle = '#160d07'; c.fillRect(0, 7, w, 4); for (const x of [0, w - 5]) { c.fillStyle = '#1d120a'; c.fillRect(x, 0, 5, h); } c.save(); c.translate(62, 25); c.rotate(-0.12); c.fillStyle = '#b9a878'; c.fillRect(-20, -9, 40, 18); c.fillStyle = '#7d1610'; c.fillRect(-20, -9, 40, 3); c.fillStyle = '#1a130d'; c.font = 'bold 11px "PT Mono", monospace'; c.textAlign = 'center'; c.fillText(CONFIG.decoys.phone, 0, 6); c.restore(); c.strokeStyle = '#8d8a80'; c.lineWidth = 2; for (const [x, y, q] of [[104, 20, 0.4], [112, 29, -0.5], [126, 22, 1.2]]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(q) * 13, y + Math.sin(q) * 7); c.stroke(); } }, 0.6 * TINY * 0.5, 0.15 * TINY * 0.5);
+  const h0 = picture(b, 0.6, 0.142, hole, 0, 0.009, 0, { emissive: 0x181410, emissiveMap: hole }); h0.rotation.x = -Math.PI / 2;
+  W.plank = group(b, 0, 0.008, 0); box(W.plank, 0.62, 0.016, 0.15, MAT.lightwood, 0, 0, 0); for (const q of [-1, 1]) for (const e of [-1, 1]) box(W.plank, 0.012, 0.004, 0.012, MAT.black, q * 0.27, 0.015, e * 0.045);
   // Family photographs above the television, one of them turned to the wall
   photoFrame(g, 2.985, 1.62, -1.3, FACE.west, 0.24, 0.3, family(['bird'])); photoFrame(g, 2.985, 1.78, -0.85, FACE.west, 0.34, 0.25, family(['fish', 'fish'])).rotation.z = 0.05; const back = group(g, 2.985, 1.5, -0.42, FACE.west); box(back, 0.24, 0.3, 0.02, MAT.lightwood, 0, 0, 0); box(back, 0.02, 0.28, 0.015, MAT.dark, 0, 0.01, 0.012);
   // Coat rack by the door
-  const rack = group(g, 2.97, 1.62, 0.4, FACE.west); box(rack, 0.7, 0.09, 0.03, MAT.wood, 0, 0, 0); for (const x of [-0.25, 0, 0.25]) box(rack, 0.02, 0.05, 0.07, MAT.brass, x, 0.02, 0.04); cyl(rack, 0.1, 0.2, 0.95, MAT.coat, -0.22, -0.94, 0.12, 7).scale.z = 0.5; for (const s of [-1, 1]) { const sl = cyl(rack, 0.055, 0.045, 0.62, MAT.coat, -0.22 + s * 0.16, -0.7, 0.12, 6); sl.rotation.z = s * 0.12; } box(rack, 0.17, 0.05, 0.05, MAT.dark, -0.22, -0.03, 0.12); for (let i = 0; i < 4; i++) ball(rack, 0.012, MAT.brass, -0.2, -0.25 - i * 0.15, 0.185 + i * 0.012, 5);
+  const rack = group(g, 2.985, 1.62, 0.4, FACE.west); box(rack, 0.7, 0.09, 0.03, MAT.wood, 0, 0, 0); for (const x of [-0.25, 0, 0.25]) box(rack, 0.02, 0.05, 0.07, MAT.brass, x, 0.02, 0.04); cyl(rack, 0.1, 0.2, 0.95, MAT.coat, -0.22, -0.94, 0.12, 7).scale.z = 0.5; for (const s of [-1, 1]) { const sl = cyl(rack, 0.055, 0.045, 0.62, MAT.coat, -0.22 + s * 0.16, -0.7, 0.12, 6); sl.rotation.z = s * 0.12; } box(rack, 0.17, 0.05, 0.05, MAT.dark, -0.22, -0.03, 0.12); for (let i = 0; i < 4; i++) ball(rack, 0.012, MAT.brass, -0.2, -0.25 - i * 0.15, 0.185 + i * 0.012, 5);
   const hat = group(rack, 0.22, 0.02, 0.09); hat.rotation.x = 1.15; cyl(hat, 0.15, 0.15, 0.012, MAT.coat, 0, 0, 0, 10); cyl(hat, 0.08, 0.095, 0.1, MAT.coat, 0, 0.01, 0, 10); cyl(hat, 0.098, 0.098, 0.022, MAT.red, 0, 0.012, 0, 10);
   for (const [x, r] of [[0.28, 0.2], [0.52, -0.3]]) { const s = group(g, 2.8, 0, x, FACE.west + r); box(s, 0.1, 0.06, 0.28, MAT.black, 0, 0, 0); box(s, 0.09, 0.07, 0.1, MAT.black, 0, 0.05, -0.08); }
   // Chandelier arms around the ball, sockets, cables, torn wallpaper
   for (let i = 0; i < 5; i++) { const a = i * 1.2566; rod(g, 0.01, MAT.brass, [0, 2.2, 0], [Math.cos(a) * 0.32, 2.1, Math.sin(a) * 0.32]); cyl(g, 0.055, 0.035, 0.1, i === 2 ? MAT.black : MAT.white, Math.cos(a) * 0.32, 2.1, Math.sin(a) * 0.32, 6); }
   socket(g, -2.2, 0.28, -2.49, 0); cable(g, MAT.black, [-2.45, 0.02, -2.2], [-2.3, 0.02, -2.42], [-2.2, 0.3, -2.48]); socket(g, 2.99, 0.3, -0.2, FACE.west); cable(g, MAT.black, [2.95, 0.33, -0.2], [2.93, 0.02, -0.3], [2.9, 0.02, -0.5]); cable(g, MAT.black, [-2.7, 0.66, 2.2], [-2.92, 0.1, 2.3], [-2.95, 0.02, 1.5], [-2.95, 0.02, 1.1]);
-  tear(g, -2.99, 2.05, -0.55, FACE.east, 0.5, 0.45, MAT.plaster); tear(g, 1.1, 2.1, 2.49, FACE.north, 0.42, 0.5, MAT.plaster); 
+  tear(g, -2.996, 2.05, -0.55, FACE.east, 0.5, 0.45, MAT.plaster); tear(g, 1.1, 2.1, 2.496, FACE.north, 0.42, 0.5, MAT.plaster); 
   // On the floor: papers, a toy train
   for (const [x, z, r] of [[-1.5, -0.9, 0.3], [-1.75, -0.6, 1.2], [0.9, 1.35, 2], [-0.9, 0.2, 0.7]]) box(g, 0.2, 0.004, 0.28, MAT.paper, x, 0.014, z).rotation.y = r;
   const tr = group(g, -1.7, 0.012, 0.55, 0.7); for (let i = 0; i < 3; i++) { box(tr, 0.13, 0.07, 0.08, [MAT.red, MAT.green, MAT.lightwood][i], i * 0.17, 0.025, 0); for (const x of [-0.04, 0.04]) cyl(tr, 0.02, 0.02, 0.1, MAT.black, i * 0.17 + x, -0.03, 0, 6).rotation.x = Math.PI / 2; } cyl(tr, 0.015, 0.02, 0.05, MAT.black, -0.03, 0.09, 0, 6);
   // Sofa: blanket, pillow. Table: cup, matches. Cabinet: figures
-  box(g, 0.55, 0.03, 0.75, MAT.green, -0.62, 0.55, 1.98).rotation.y = 0.1; box(g, 0.55, 0.42, 0.03, MAT.green, -0.62, 0.13, 1.6).rotation.y = 0.05; const pil = box(g, 0.42, 0.13, 0.3, MAT.lightwood, 0.62, 0.56, 2.08); pil.rotation.set(-0.5, 0.2, 0);
-  cyl(g, 0.045, 0.035, 0.08, MAT.white, 0.36, 0.44, 0.82, 8); box(g, 0.05, 0.012, 0.035, MAT.red, 0.28, 0.44, 0.6).rotation.y = 0.6; cyl(g, 0.05, 0.07, 0.1, MAT.red, 0.35, 1.48, -2.24, 7); ball(g, 0.05, MAT.white, 0.2, 1.5, -2.2, 6); for (let i = 0; i < 4; i++) box(g, 0.22, 0.03, 0.16, [MAT.red, MAT.dark, MAT.green, MAT.paper][i], 1.02, 2.31 + i * 0.03, -2.25).rotation.y = i * 0.2 - 0.3;
+  box(g, 0.55, 0.03, 0.68, MAT.green, -0.55, 0.455, 1.95).rotation.y = 0.06; box(g, 0.55, 0.36, 0.03, MAT.green, -0.57, 0.12, 1.622).rotation.y = 0.04; const pil = box(g, 0.44, 0.13, 0.34, MAT.lightwood, 0.55, 0.52, 2.13); pil.rotation.set(-1.05, 0.12, 0);
+  cyl(g, 0.045, 0.035, 0.08, MAT.white, 0.42, 0.45, 0.85, 8); box(g, 0.05, 0.012, 0.035, MAT.red, 0.36, 0.45, 0.58).rotation.y = 0.6; cyl(g, 0.05, 0.07, 0.1, MAT.red, 0.35, 1.48, -2.24, 7); ball(g, 0.05, MAT.white, 0.2, 1.5, -2.2, 6); for (let i = 0; i < 4; i++) box(g, 0.22, 0.03, 0.16, [MAT.red, MAT.dark, MAT.green, MAT.paper][i], 0.78, 2.3 + i * 0.03, -2.25).rotation.y = i * 0.2 - 0.3;
 }
 
 function detailKitchen() {
   const g = W.kitchen, R = 'room-kitchen';
-  cornice(g, 3.2, -2.5, 7.2, 2.5, MAT.plaster, 0.06); cobweb(g, 7.17, 2.53, -2.46, -2.4, 0.5); cobweb(g, 3.24, 2.53, 2.46, 0.8, 0.4);
+  cornice(g, 3.2, -2.5, 7.2, 2.5, MAT.plaster, 0.06); cobweb(g, 7.17, 2.53, -2.46, -2.4, 0.5); cobweb(g, 3.205, 2.535, 2.495, 0.8, 0.4);
   const ut = group(g, 5.35, 0, -0.15); interactive('undertable', R, ut); box(ut, 1.36, 0.5, 0.94, MAT.hidden, 0, 0.02, 0.02);
-  for (const x of [-0.71, 0.71]) box(g, 0.012, 0.2, 0.84, MAT.cloth2, 5.35 + x, 0.55, -0.15); box(g, 1.43, 0.16, 0.012, MAT.cloth2, 5.35, 0.6, -0.58);
+  for (const x of [-0.706, 0.706]) box(g, 0.012, 0.2, 0.85, MAT.cloth2, 5.35 + x, 0.55, -0.15);
+  // The cloth hangs lower in front, with torn corners: what you look out under
+  for (const z of [-0.576, 0.276]) for (let i = 0; i < 7; i++) box(g, 0.206, z > 0 ? [0.27, 0.22, 0.17, 0.13, 0.16, 0.24, 0.29][i] : 0.18, 0.012, MAT.cloth2, 5.35 + (i - 3) * 0.202, z > 0 ? 0.752 - [0.27, 0.22, 0.17, 0.13, 0.16, 0.24, 0.29][i] : 0.572, z + (i % 2) * 0.006).raycast = () => {};
   // Boiler switch (outside the bathroom, as in every panel flat)
   const bs = group(g, 7.02, 1.2, 2.49, FACE.north); interactive('bswitch', R, bs, { power: true }); box(bs, 0.13, 0.17, 0.025, MAT.white, 0, 0, 0); W.boilerKey = box(bs, 0.05, 0.07, 0.025, MAT.red, 0, 0.03, 0.015); W.switchLamp = box(bs, 0.025, 0.02, 0.01, material({ color: 0x220000, emissive: 0xff3010, emissiveIntensity: 0 }), 0, 0.13, 0.013); box(bs, 0.24, 0.28, 0.05, MAT.hidden, 0, -0.05, 0);
   // Red herrings: stopped clock, knocking cupboard
-  const ck = group(g, 7.18, 1.95, 0.6, FACE.west); interactive('kclock', R, ck, { reach: 3.4 }); cyl(ck, 0.15, 0.15, 0.04, MAT.red, 0, -0.02, 0.02, 10).rotation.x = Math.PI / 2;
+  const ck = group(g, 7.198, 1.95, 0.6, FACE.west); interactive('kclock', R, ck, { reach: 3.4 }); cyl(ck, 0.15, 0.15, 0.04, MAT.red, 0, -0.02, 0.02, 10).rotation.x = Math.PI / 2;
   const face = makeTexture(64, 64, (c, w) => { fill(c, w, w, '#cfc39c'); c.strokeStyle = c.fillStyle = '#1a130d'; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.fillRect(32 + Math.sin(a) * 26 - 2, 32 - Math.cos(a) * 26 - 2, 4, 4); } const { h, m } = CONFIG.decoys.clock; for (const [a, l, lw] of [[(h + m / 60) * Math.PI / 6, 13, 6], [m * Math.PI / 30, 22, 3]]) { c.lineWidth = lw; c.beginPath(); c.moveTo(32, 32); c.lineTo(32 + Math.sin(a) * l, 32 - Math.cos(a) * l); c.stroke(); } }, 0.26 * DETAIL, 0.26 * DETAIL);
   mesh(ck, new THREE.CircleGeometry(0.13, 10), material({ map: face, emissive: 0x1c180f }), 0, 0, 0.045);
   const cb = group(g, 4.55, 1.5, -2.15); interactive('cupboard', R, cb); box(cb, 1.3, 0.65, 0.08, MAT.hidden, 0, 0, 0);
   // Pipes, gas meter, hood hooks
-  rod(g, 0.022, MAT.metal, [6.08, 0, -2.44], [6.08, 2.6, -2.44], 6); rod(g, 0.016, MAT.brass, [6.08, 1.38, -2.44], [5.9, 1.38, -2.44]); rod(g, 0.03, MAT.metal, [3.28, 2.42, -2.42], [3.28, 2.42, 0.9], 6); for (const z of [-1.5, 0.4]) box(g, 0.1, 0.05, 0.03, MAT.black, 3.25, 2.4, z);
+  rod(g, 0.022, MAT.metal, [6.08, 0, -2.44], [6.08, 2.6, -2.44], 6); rod(g, 0.03, MAT.metal, [3.28, 2.42, -2.42], [3.28, 2.42, 0.9], 6); for (const z of [-1.5, 0.4]) box(g, 0.1, 0.05, 0.03, MAT.black, 3.25, 2.4, z);
   // Counter: kettle, board with knife and bread, jars (the pot is on the stove, models.js)
   const ket = group(g, 6.95, 0.9, -2.15, 0.6); cyl(ket, 0.075, 0.1, 0.15, MAT.enamel, 0, 0, 0, 8); cyl(ket, 0.02, 0.075, 0.03, MAT.enamel, 0, 0.15, 0, 8); rod(ket, 0.014, MAT.enamel, [0.08, 0.06, 0], [0.17, 0.15, 0]); mesh(ket, new THREE.TorusGeometry(0.075, 0.009, 4, 8, Math.PI), MAT.black, 0, 0.17, 0);
   box(g, 0.16, 0.004, 0.025, MAT.chrome, 5.13, 0.92, -2.08); box(g, 0.09, 0.016, 0.022, MAT.wood, 5.25, 0.92, -2.08); const br = cyl(g, 0.05, 0.05, 0.2, MAT.lightwood, 5.12, 0.865, -2.19, 7); br.rotation.set(0, 0, Math.PI / 2); br.scale.z = 1.25; cyl(g, 0.05, 0.05, 0.02, MAT.bone, 5.25, 0.955, -2.19, 7).rotation.z = Math.PI / 2;
-  for (let i = 0; i < 5; i++) cyl(g, 0.03, 0.03, 0.075, [MAT.red, MAT.lightwood, MAT.green][i % 3], 6.3 + i * 0.075, 2.16, -2.3, 6); rod(g, 0.006, MAT.chrome, [6.12, 1.42, -2.46], [7.15, 1.42, -2.46]); for (let i = 0; i < 4; i++) { const x = 6.3 + i * 0.2; box(g, 0.012, 0.2, 0.008, MAT.chrome, x, 1.2, -2.45); i % 2 ? cyl(g, 0.035, 0.035, 0.012, MAT.chrome, x, 1.17, -2.45, 7).rotation.x = Math.PI / 2 : box(g, 0.05, 0.08, 0.008, MAT.chrome, x, 1.13, -2.45); }
-  for (let i = 0; i < 6; i++) ball(g, 0.035, MAT.white, 3.98 + (i % 2) * 0.03, 1.42 - i * 0.055, -2.44, 5); box(W.oven, 0.2, 0.34, 0.012, MAT.fabric, 0.12, 0.15, 0.06);
+  for (let i = 0; i < 5; i++) cyl(g, 0.03, 0.03, 0.075, [MAT.red, MAT.lightwood, MAT.green][i % 3], 6.3 + i * 0.075, 2.16, -2.3, 6); rod(g, 0.006, MAT.chrome, [6.12, 1.42, -2.46], [7.15, 1.42, -2.46]); for (const x of [6.16, 6.63, 7.1]) box(g, 0.025, 0.05, 0.045, MAT.chrome, x, 1.4, -2.48); for (let i = 0; i < 4; i++) { const x = 6.3 + i * 0.2; mesh(g, new THREE.TorusGeometry(0.014, 0.004, 4, 8), MAT.chrome, x, 1.411, -2.455).rotation.y = Math.PI / 2; box(g, 0.012, 0.2, 0.008, MAT.chrome, x, 1.2, -2.455); i % 2 ? cyl(g, 0.035, 0.035, 0.012, MAT.chrome, x, 1.17, -2.45, 7).rotation.x = Math.PI / 2 : box(g, 0.05, 0.08, 0.008, MAT.chrome, x, 1.13, -2.455); }
+  rod(g, 0.004, MAT.lightwood, [4.05, 1.49, -2.47], [4.05, 1.12, -2.46], 4); box(g, 0.012, 0.012, 0.05, MAT.black, 4.05, 1.485, -2.48); for (let i = 0; i < 6; i++) ball(g, 0.032, MAT.bone, 4.05 + (i % 2 ? 0.018 : -0.018), 1.42 - i * 0.055, -2.455, 5); box(W.oven, 0.2, 0.34, 0.012, MAT.fabric, 0.12, 0.15, 0.06);
   // Crate with bottles, rubbish bag, magnets, broken tiles
   const cr = group(g, 6.88, 0, -1.55, 0.08); block(6.62, -1.75, 7.2, -1.32); for (const s of [-1, 1]) { box(cr, 0.46, 0.24, 0.02, MAT.lightwood, 0, 0, s * 0.16); box(cr, 0.02, 0.24, 0.32, MAT.lightwood, s * 0.22, 0, 0); } for (let i = 0; i < 6; i++) bottle(cr, -0.14 + (i % 3) * 0.14, 0.01, i < 3 ? -0.07 : 0.07, i % 2 ? MAT.green : MAT.brine, 1.25);
   for (const [x, y, m] of [[0.12, 1.32, 'red'], [0.5, 1.42, 'green'], [0.15, 0.95, 'brass']]) box(W.fridgeDoor, 0.04, 0.04, 0.012, MAT[m], x, y, 0.04).rotation.z = x; box(W.fridgeDoor, 0.13, 0.17, 0.004, MAT.paper, 0.13, 1.15, 0.038).rotation.z = -0.06;
@@ -86,39 +101,41 @@ function detailKitchen() {
 
 function detailBath() {
   const g = W.bath, R = 'room-bath';
-  cornice(g, 4.6, 2.7, 7.2, 5.3, MAT.concrete, 0.05); cobweb(g, 4.64, 2.53, 5.26, 0.8, 0.45);
-  const cu = group(g, 5.4, 0, 4.78); interactive('curtain', R, cu); box(cu, 0.06, 1.75, 1, MAT.hidden, 0, 0.35, 0); box(g, 0.02, 1.7, 0.22, MAT.curtain, 5.37, 0.35, 3.62);
+  cornice(g, 4.6, 2.7, 7.2, 5.3, MAT.concrete, 0.05); cobweb(g, 4.605, 2.545, 5.295, 0.8, 0.45);
+  const cu = group(g, 5.4, 0, 4.78); interactive('curtain', R, cu); box(cu, 0.06, 1.75, 1, MAT.hidden, 0, 0.35, 0);
+  // Shower curtain in folds. The gap is where you look out when you hide.
+  folds(g, MAT.curtain, 'z', 3.5, 3.74, 0.33, 1.75, 5.38, 0.05); folds(g, MAT.curtain, 'z', 4.36, 4.6, 0.33, 1.75, 5.38, 0.05); folds(g, MAT.curtain, 'z', 4.745, 5.27, 0.33, 1.75, 5.38, 0.05);
   // Boiler above the tub, with a lamp and pipes
   const bo = group(g, 4.92, 1.78, 3.95); interactive('boiler', R, bo); const tank = cyl(bo, 0.24, 0.24, 0.95, MAT.enamel, 0, 0, 0, 10); tank.rotation.x = Math.PI / 2; tank.position.y = 0; for (const s of [-1, 1]) { const cap = cyl(bo, 0.16, 0.24, 0.06, MAT.enamel, 0, -0.03, s * 0.5, 10); cap.rotation.x = s * Math.PI / 2; } W.boilerLamp = box(bo, 0.012, 0.05, 0.05, material({ color: 0x220000, emissive: 0xff3010, emissiveIntensity: 0 }), 0.24, -0.05, 0.25); box(bo, 0.01, 0.14, 0.22, MAT.black, 0.232, -0.1, 0.25);
-  rod(g, 0.014, MAT.brass, [4.66, 1.7, 4.4], [4.66, 0.68, 4.4], 6); rod(g, 0.014, MAT.brass, [4.66, 0.68, 4.4], [4.66, 0.68, 5.26], 6); rod(g, 0.014, MAT.brass, [4.66, 0.68, 5.26], [6.22, 0.68, 5.26], 6);
+  for (const z of [-0.33, 0.33]) box(bo, 0.12, 0.3, 0.05, MAT.metal, -0.26, -0.15, z); rod(g, 0.014, MAT.brass, [4.86, 1.6, 4.4], [4.66, 1.46, 4.4], 6); rod(g, 0.014, MAT.brass, [4.66, 1.46, 4.4], [4.66, 0.68, 4.4], 6); rod(g, 0.014, MAT.brass, [4.66, 0.68, 4.4], [4.66, 0.68, 5.26], 6); rod(g, 0.014, MAT.brass, [4.66, 0.68, 5.26], [6.22, 0.68, 5.26], 6);
   // Two taps on the sink: red = hot, blue = cold
   for (const [id, x, m] of [['taphot', 6.38, MAT.red], ['tapcold', 6.12, MAT.blue]]) { const tp = group(g, x, 0.86, 5.16, FACE.north); interactive(id, R, tp); cyl(tp, 0.016, 0.02, 0.07, MAT.chrome, 0, 0, 0, 6); W[id] = group(tp, 0, 0.075, 0); for (const a of [0, Math.PI / 2]) box(W[id], 0.09, 0.018, 0.018, m, 0, 0, 0).rotation.y = a; box(tp, 0.15, 0.17, 0.15, MAT.hidden, 0, -0.01, 0); }
   W.stream = cyl(g, 0.009, 0.012, 0.12, MAT.water, 6.25, 0.85, 4.94, 5); W.stream.visible = false; createSteam(g);
   // Toilet with a cistern (red herring)
   const wc = group(g, 5.52, 0, 2.95); interactive('cistern', R, wc); block(5.3, 2.7, 5.76, 3.3); cyl(wc, 0.18, 0.12, 0.38, MAT.enamel, 0, 0, 0.1, 9); cyl(wc, 0.19, 0.19, 0.035, MAT.black, 0, 0.38, 0.1, 9); box(wc, 0.42, 0.32, 0.17, MAT.enamel, 0, 0.62, -0.15); W.cisternLid = box(wc, 0.45, 0.035, 0.2, MAT.enamel, 0, 0.94, -0.15); rod(wc, 0.02, MAT.enamel, [0, 0.4, -0.12], [0, 0.65, -0.12], 6);
-  const pr = cyl(g, 0.055, 0.055, 0.1, MAT.white, 5.14, 0.7, 2.79, 8); pr.rotation.z = Math.PI / 2; box(g, 0.1, 0.14, 0.004, MAT.white, 5.14, 0.62, 2.845); box(g, 0.16, 0.02, 0.09, MAT.chrome, 5.14, 0.82, 2.745);
+  const pr = cyl(g, 0.055, 0.055, 0.1, MAT.white, 5.14, 0.7, 2.79, 8); pr.rotation.z = Math.PI / 2; box(g, 0.1, 0.14, 0.004, MAT.white, 5.14, 0.62, 2.845); box(g, 0.16, 0.02, 0.1, MAT.chrome, 5.14, 0.82, 2.75); for (const q of [-0.07, 0.07]) box(g, 0.008, 0.08, 0.02, MAT.chrome, 5.14 + q, 0.745, 2.79); rod(g, 0.006, MAT.chrome, [5.07, 0.75, 2.79], [5.21, 0.75, 2.79], 5);
   // Shelf, bottles, cup, towel rail, laundry basket, tile damage
-  box(g, 0.6, 0.02, 0.12, MAT.glass, 6.25, 1.115, 5.22); cyl(g, 0.035, 0.03, 0.09, MAT.red, 6.05, 1.14, 5.21, 7); for (const [x, m] of [[6.02, 'white'], [6.07, 'green']]) rod(g, 0.006, MAT[m], [x, 1.16, 5.2], [x + 0.02, 1.32, 5.2], 4); bottle(g, 6.48, 1.14, 5.21, MAT.green, 0.6); bottle(g, 6.4, 1.14, 5.21, MAT.brine, 0.5);
-  for (let i = 0; i < 4; i++) bottle(g, 4.72, 0.56, 3.62 + i * 0.12, [MAT.white, MAT.red, MAT.green, MAT.brine][i], 0.7);
-  rod(g, 0.01, MAT.chrome, [4.63, 1.75, 5.0], [5.36, 1.75, 5.0]); box(g, 0.3, 0.6, 0.02, MAT.cloth2, 5.0, 1.15, 5.0); const bk = group(g, 6.98, 0, 2.88); cyl(bk, 0.17, 0.13, 0.42, MAT.lightwood, 0, 0, 0, 8); box(bk, 0.25, 0.08, 0.2, MAT.fabric, 0, 0.4, 0).rotation.y = 0.6; block(6.86, 2.7, 7.2, 3.05);
+  box(g, 0.6, 0.02, 0.12, MAT.glass, 6.25, 1.115, 5.22); for (const x of [6.0, 6.5]) { box(g, 0.015, 0.015, 0.13, MAT.chrome, x, 1.1, 5.235); box(g, 0.02, 0.06, 0.012, MAT.chrome, x, 1.07, 5.294); } cyl(g, 0.035, 0.03, 0.09, MAT.red, 6.05, 1.14, 5.21, 7); for (const [x, m] of [[6.02, 'white'], [6.07, 'green']]) rod(g, 0.006, MAT[m], [x, 1.16, 5.2], [x + 0.02, 1.32, 5.2], 4); bottle(g, 6.48, 1.14, 5.21, MAT.green, 0.6); bottle(g, 6.4, 1.14, 5.21, MAT.brine, 0.5);
+  for (let i = 0; i < 4; i++) bottle(g, 4.632, 0.607, 3.62 + i * 0.1, [MAT.white, MAT.red, MAT.green, MAT.brine][i], 0.7);
+   const bk = group(g, 6.98, 0, 2.88); cyl(bk, 0.17, 0.13, 0.42, MAT.lightwood, 0, 0, 0, 8); box(bk, 0.25, 0.08, 0.2, MAT.fabric, 0, 0.4, 0).rotation.y = 0.6; block(6.86, 2.7, 7.2, 3.05);
 }
 
 function detailLanding() {
   const g = W.landing, R = 'room-landing';
-  closet(g, 'locker', R, 7.67, -0.7, FACE.east, 0.8, 1.95, 0.5, MAT.metal, MAT.black); block(7.4, -1.12, 7.95, -0.28); box(g, 0.012, 0.16, 0.24, MAT.red, 7.945, 1.62, -0.7);
+  closet(g, 'locker', R, 7.67, -0.7, FACE.east, 0.8, 1.95, 0.5, MAT.metal, MAT.black); block(7.4, -1.12, 7.95, -0.28); box(g, 0.012, 0.16, 0.24, MAT.red, 7.94, 0.98, -0.52);
   // Fire-hose box (red herring)
   const fh = group(g, 9.88, 1.05, 2.44, FACE.north); interactive('firebox', R, fh); box(fh, 0.42, 0.55, 0.1, MAT.red, 0, 0, 0); box(fh, 0.33, 0.36, 0.01, MAT.black, 0, 0.13, 0.05); mesh(fh, new THREE.TorusGeometry(0.1, 0.03, 5, 9), MAT.lightwood, 0, 0.31, 0.05); W.fireLever = box(fh, 0.05, 0.12, 0.03, MAT.white, 0.13, 0.02, 0.06);
   // Pipes and cables under the ceiling, meters
-  for (const [z, r, m] of [[2.38, 0.045, 'metal'], [2.25, 0.03, 'metal'], [-2.4, 0.03, 'red']]) rod(g, r, MAT[m], [7.42, 2.44, z], [12.38, 2.44, z], 6); for (const x of [8.2, 9.8, 11.4]) box(g, 0.03, 0.14, 0.26, MAT.black, x, 2.4, 2.32); rod(g, 0.045, MAT.metal, [7.46, 0, 2.4], [7.46, 2.44, 2.4], 6); cable(g, MAT.black, [10, 2.55, 0.3], [9, 2.57, -1], [8.6, 2.57, -2.45]);
+  for (const [z, r, m] of [[2.38, 0.045, 'metal'], [2.25, 0.03, 'metal'], [-2.4, 0.03, 'red']]) rod(g, r, MAT[m], [7.42, 2.44, z], [12.38, 2.44, z], 6); for (const x of [8.2, 9.8, 11.4]) box(g, 0.03, 0.14, 0.26, MAT.black, x, 2.4, 2.32); rod(g, 0.045, MAT.metal, [7.46, 0, 2.4], [7.46, 2.44, 2.4], 6); for (const x of [7.6, 9.2, 10.9, 12.2]) box(g, 0.03, 0.075, 0.13, MAT.black, x, 2.4, -2.44); cable(g, MAT.black, [10, 2.55, 0.3], [9, 2.57, -1], [8.6, 2.57, -2.45]);
   const me = group(g, 9.13, 1.35, -2.46); box(me, 0.36, 0.5, 0.06, MAT.dark, 0, 0, 0); for (let i = 0; i < 2; i++) { box(me, 0.13, 0.2, 0.05, MAT.black, -0.08 + i * 0.16, 0.2, 0.04); cyl(me, 0.045, 0.045, 0.02, MAT.white, -0.08 + i * 0.16, 0.32, 0.07, 8).rotation.x = Math.PI / 2; box(me, 0.09, 0.025, 0.01, MAT.paper, -0.08 + i * 0.16, 0.22, 0.068); }
   // Bicycle under the painted nine, pram wheel, flower pot, tins, leaflets
-  const bi = group(g, 12.2, 0, 0.72, FACE.west); bi.rotation.z = 0; block(12.02, 0.0, 12.4, 1.5); wheel(bi, -0.45, 0.31, 0); wheel(bi, 0.5, 0.31, 0); for (const [a, b] of [[[-0.45, 0.31, 0], [-0.05, 0.3, 0]], [[-0.45, 0.31, 0], [-0.18, 0.72, 0]], [[-0.18, 0.72, 0], [-0.05, 0.3, 0]], [[-0.18, 0.72, 0], [0.36, 0.74, 0]], [[-0.05, 0.3, 0], [0.36, 0.7, 0]], [[0.5, 0.31, 0], [0.33, 0.9, 0]], [[0.33, 0.9, -0.2], [0.33, 0.9, 0.2]]]) rod(bi, 0.014, MAT.green, a, b, 5); box(bi, 0.2, 0.045, 0.12, MAT.black, -0.21, 0.75, 0); box(bi, 0.1, 0.04, 0.05, MAT.black, -0.08, 0.755, 0); cyl(bi, 0.075, 0.075, 0.012, MAT.chrome, -0.05, 0.294, 0.03, 10).rotation.x = Math.PI / 2; rod(bi, 0.008, MAT.chrome, [-0.05, 0.3, 0.05], [0.04, 0.17, 0.05]); rod(bi, 0.008, MAT.chrome, [-0.05, 0.3, -0.05], [-0.14, 0.43, -0.05]); for (const [x, y, z] of [[0.04, 0.16, 0.09], [-0.14, 0.42, -0.09]]) box(bi, 0.08, 0.02, 0.07, MAT.black, x, y, z); for (const z of [-0.23, 0.23]) rod(bi, 0.018, MAT.black, [0.33, 0.9, z - 0.05], [0.33, 0.9, z + 0.05]); knobAt(bi, 0.05, 0.06, MAT.chrome, 0.4, 0.82, 0, 8).rotation.set(0, 0, Math.PI / 2); rod(bi, 0.007, MAT.dark, [-0.45, 0.35, 0.03], [-0.05, 0.37, 0.03]); rod(bi, 0.007, MAT.dark, [-0.45, 0.27, 0.03], [-0.05, 0.23, 0.03]); box(bi, 0.3, 0.012, 0.12, MAT.black, -0.5, 0.66, 0);
+  const bi = group(g, 12.2, 0, 0.72, FACE.west); bi.rotation.z = 0; block(12.02, 0.0, 12.4, 1.5); wheel(bi, -0.45, 0.31, 0); wheel(bi, 0.5, 0.31, 0); for (const [a, b] of [[[-0.18, 0.72, 0], [-0.2, 0.77, 0]], [[-0.62, 0.665, 0.05], [-0.45, 0.31, 0.02]], [[-0.62, 0.665, -0.05], [-0.45, 0.31, -0.02]], [[-0.36, 0.665, 0], [-0.18, 0.7, 0]], [[-0.05, 0.3, -0.07], [-0.05, 0.3, 0.07]], [[-0.45, 0.31, 0], [-0.05, 0.3, 0]], [[-0.45, 0.31, 0], [-0.18, 0.72, 0]], [[-0.18, 0.72, 0], [-0.05, 0.3, 0]], [[-0.18, 0.72, 0], [0.36, 0.74, 0]], [[-0.05, 0.3, 0], [0.36, 0.7, 0]], [[0.5, 0.31, 0], [0.33, 0.9, 0]], [[0.33, 0.9, -0.2], [0.33, 0.9, 0.2]]]) rod(bi, 0.014, MAT.green, a, b, 5); box(bi, 0.2, 0.045, 0.12, MAT.black, -0.21, 0.75, 0); box(bi, 0.1, 0.04, 0.05, MAT.black, -0.08, 0.755, 0); cyl(bi, 0.075, 0.075, 0.012, MAT.chrome, -0.05, 0.294, 0.03, 10).rotation.x = Math.PI / 2; rod(bi, 0.008, MAT.chrome, [-0.05, 0.3, 0.05], [0.04, 0.17, 0.05]); rod(bi, 0.008, MAT.chrome, [-0.05, 0.3, -0.05], [-0.14, 0.43, -0.05]); for (const [x, y, z] of [[0.04, 0.16, 0.09], [-0.14, 0.42, -0.09]]) box(bi, 0.08, 0.02, 0.07, MAT.black, x, y, z); for (const z of [-0.23, 0.23]) rod(bi, 0.018, MAT.black, [0.33, 0.9, z - 0.05], [0.33, 0.9, z + 0.05]); knobAt(bi, 0.05, 0.06, MAT.chrome, 0.4, 0.82, 0, 8).rotation.set(0, 0, Math.PI / 2); rod(bi, 0.007, MAT.dark, [-0.45, 0.35, 0.03], [-0.05, 0.37, 0.03]); rod(bi, 0.007, MAT.dark, [-0.45, 0.27, 0.03], [-0.05, 0.23, 0.03]); box(bi, 0.3, 0.012, 0.12, MAT.black, -0.5, 0.66, 0);
   const po = group(g, 10.85, 0, 2.25); cyl(po, 0.14, 0.1, 0.24, MAT.red, 0, 0, 0, 7); for (let i = 0; i < 5; i++) rod(po, 0.008, MAT.dark, [0, 0.22, 0], [Math.cos(i * 1.3) * 0.16, 0.42 + rnd() * 0.25, Math.sin(i * 1.3) * 0.14], 4); block(10.68, 2.08, 11.02, 2.5);
   for (const [x, z] of [[9.2, 2.3], [9.32, 2.36], [11.9, -2.3]]) cyl(g, 0.035, 0.035, 0.1, MAT.metal, x, 0, z, 7); for (let i = 0; i < 7; i++) box(g, 0.15, 0.003, 0.21, i % 3 ? MAT.paper : MAT.white, 11.7 + rnd() * 0.45, 0.003 + i * 0.002, -1 + rnd() * 1).rotation.y = rnd() * 6;
   cobweb(g, 12.36, 2.5, -2.46, -2.4, 0.5);
   const gr = picture(g, 0.9, 0.45, makeTexture(180, 90, c => { c.fillStyle = c.strokeStyle = '#201a18'; c.font = '44px "Bad Script", cursive'; c.fillText('бях тук', 10, 58); c.lineWidth = 5; c.beginPath(); c.moveTo(8, 78); c.lineTo(168, 70); c.stroke(); }, 0.9 * DETAIL, 0.45 * DETAIL), 12.388, 1.7, -1.75, { transparent: true }); gr.rotation.y = FACE.west;
   // Lift cabin: handrail, worn floor, sticker
-  const c = W.lift; rod(c, 0.018, MAT.chrome, [9.35, 0.92, -4.34], [10.65, 0.92, -4.34], 6); box(c, 0.9, 0.004, 0.8, MAT.dark, 10, 0.001, -3.4); for (let i = 0; i < 5; i++) box(c, 0.05, 0.003, 0.05, MAT.white, 9.4 + rnd() * 1.1, 0.004, -4.2 + rnd() * 1).rotation.y = rnd() * 5; rod(c, 0.012, MAT.black, [9.26, 0, -4.35], [9.26, 2.25, -4.35], 5);
+  const c = W.lift; rod(c, 0.018, MAT.chrome, [9.35, 0.92, -4.34], [10.65, 0.92, -4.34], 6); box(c, 0.9, 0.004, 0.8, MAT.dark, 10, 0.001, -3.4); for (const x of [9.45, 10.55]) box(c, 0.025, 0.05, 0.06, MAT.chrome, x, 0.895, -4.37); rod(c, 0.012, MAT.black, [9.26, 0, -4.35], [9.26, 2.25, -4.35], 5);
 }
 function buildDetails() {
   const tint = (n, color, extra) => { MAT[n] = material({ color, ...extra }); };

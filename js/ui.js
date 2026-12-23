@@ -57,7 +57,7 @@ function paintUi() {
 }
 
 /* ---------- item models (about 1 unit high, centre at 0) ---------- */
-const animal = name => g => { for (let i = -4; i <= 4; i++) { const p = boneFigure(g, name, 0, -0.55, i * 0.014, 1.1); while (p.children.length > 1) p.remove(p.children[1]); } };
+const animal = name => g => { boneFigure(g, name, 0, -0.62, 0, 1.22); };
 const ITEM_MODELS = {
   clockKey: g => { cyl(g, 0.09, 0.09, 0.7, MAT.brass, 0, -0.5, 0, 6); for (const s of [-1, 1]) mesh(g, new THREE.TorusGeometry(0.17, 0.065, 5, 8), MAT.brass, s * 0.2, 0.34, 0); },
   tape: g => { box(g, 1.1, 0.68, 0.2, MAT.black, 0, -0.34, 0); box(g, 0.75, 0.3, 0.03, MAT.paper, 0, 0, 0.1); for (const s of [-1, 1]) cyl(g, 0.11, 0.11, 0.04, MAT.white, s * 0.24, -0.2, 0.1, 6).rotation.x = Math.PI / 2; },

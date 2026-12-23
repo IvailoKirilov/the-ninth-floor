@@ -142,12 +142,9 @@ input[type=range]::-webkit-slider-thumb{border:0;width:20px;height:30px;clip-pat
 input[type=range]::-moz-range-thumb{border:0;width:20px;height:30px;clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%);background:linear-gradient(100deg,#e9684c 50%,#8a2616 50%)}
 #menu h1{font-size:clamp(46px,8vw,104px);text-shadow:4px 4px 0 #7d2115}#end{background:var(--f-paper) 0 0/960px;image-rendering:pixelated}#end h1{color:var(--rust)}
 /* Hiding: what is in front of your eyes */
-#hide,#dark{position:fixed;inset:0;pointer-events:none}#hide{z-index:1}#hud{z-index:2}#dark{z-index:9;background:#000;opacity:0;transition:opacity .16s}#dark.on{opacity:1}
-#hide.slats{background:repeating-linear-gradient(rgba(10,7,5,1) 0 6vh,transparent 6vh 16vh)}
-#hide.low{background:linear-gradient(#060403 0 19vh,transparent 19vh),linear-gradient(90deg,#0a0705 0 7vw,transparent 7vw 93vw,#0a0705 93vw)}
-#hide.cloth{background:linear-gradient(96deg,#1a130c 0 24vw,#2a2015 24vw 31vw,#15100a 31vw 36vw,transparent 36vw 66vw,#1d150d 66vw 72vw,#120d08 72vw)}
+#dark{position:fixed;inset:0;pointer-events:none}#hud{z-index:2}#dark{z-index:9;background:#000;opacity:0;transition:opacity .1s}#dark.on{opacity:1}
 .items img,#inv li:not(.held) img{filter:drop-shadow(2px 0 0 #3a2414) drop-shadow(-2px 0 0 #3a2414) drop-shadow(0 2px 0 #3a2414) drop-shadow(0 -2px 0 #3a2414)}
-#say{bottom:142px}body:has(#hide:is(.slats,.low,.cloth)) #inv{display:none}
+#say{bottom:142px}body[data-hidden="1"] #inv{display:none}
 
 /* ============================================================
    INK (inspired by hand-drawn point-and-click games): grey paper,

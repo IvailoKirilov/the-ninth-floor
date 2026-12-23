@@ -78,33 +78,39 @@ function openTV() {
   for (const k in start) cur[k] = done ? CONFIG.tv[k] : (game.tvKnobs?.[k] ?? start[k]);
   if (!openOverlay('tv', `<h2>${t('tvT')}</h2><div class="set"><canvas id="screen" width="320" height="220"></canvas><form id="tuner">${Object.keys(start).map(k => `<label>${t(k)}<input type="range" name="${k}" min="0" max="100" value="${cur[k]}" ${done ? 'disabled' : ''}></label>`).join('')}</form></div><p id="tvMsg">${t(done ? 'tvDone' : 'tvHelp')}</p><button class="close">${t('close')}</button>`)) return;
   const g = $('screen').getContext('2d'), form = $('tuner');
-  const error = () => Object.keys(start).reduce((s, k) => s + Math.max(0, Math.abs(cur[k] - CONFIG.tv[k]) - CONFIG.tv.tolerance), 0);
+  // How far is each knob from its place? 0 = inside the accepted range.
+  const off = k => { const d = cur[k] - CONFIG.tv[k]; return Math.sign(d) * Math.max(0, Math.abs(d) - CONFIG.tv.tolerance); }, all = () => Object.keys(start).map(off);
   // Every small movement redraws the picture. The event bubbles from the slider to the form.
-  form.addEventListener('input', e => { cur[e.target.name] = Number(e.target.value); game.tvKnobs = { ...cur }; Sound.play('static', { vol: 0.03 }); });
+  form.addEventListener('input', e => {
+    const k = e.target.name, was = off(k); cur[k] = Number(e.target.value); game.tvKnobs = { ...cur };
+    if (was !== 0 && off(k) === 0) Sound.click();                    // the knob "catches" the signal
+  });
   // Only letting go counts as an answer.
-  form.addEventListener('change', () => { if (error() === 0 && solve('tv')) { for (const i of form.elements) i.disabled = true; $('tvMsg').innerHTML = t('tvDone'); } });
-  const timer = setInterval(() => drawTV(g, 320, 220, cur, error()), 70);
-  overlayCleanup = () => clearInterval(timer);
+  form.addEventListener('change', () => { if (all().every(d => d === 0) && solve('tv')) { for (const i of form.elements) i.disabled = true; $('tvMsg').innerHTML = t('tvDone'); } });
+  const view = { roll: 0 }, timer = setInterval(() => drawTV(g, 320, 220, all(), view), 60);
+  overlayCleanup = () => { clearInterval(timer); game.tvNoise = 0; };
 }
-function drawTV(g, w, h, cur, err) {
-  const bad = err > 22 ? 1 : err / 40, roll = (cur.hold - CONFIG.tv.hold) * (Math.abs(cur.hold - CONFIG.tv.hold) > CONFIG.tv.tolerance ? performance.now() * 0.004 : 0);
-  // Too far from the right place: only snow, so the marks on the tape box are needed.
-  if (bad === 1) { const s = g.createImageData(w, h); for (let i = 0; i < s.data.length; i += 4) { const v = Math.random() * 170; s.data[i] = v * 0.9; s.data[i + 1] = v; s.data[i + 2] = v * 0.95; s.data[i + 3] = 255; } g.putImageData(s, 0, 0); return; }
-  fill(g, w, h, '#0c1210'); g.save(); g.translate(0, ((roll % h) + h) % h);
+/* Each knob has its own fault, and each fault fades out little by little:
+   tracking = the lines are torn sideways, hold = the picture rolls, contrast = too dark or too bright.
+   The snow shows how far all three are together. */
+function drawTV(g, w, h, [tracking, hold, contrast], view) {
+  const snow = 1 - Math.exp(-(Math.abs(tracking) + Math.abs(hold) + Math.abs(contrast)) / 105); game.tvNoise = snow;
+  view.roll = hold ? view.roll + hold * 0.55 : view.roll * 0.7;                                   // rolls slower and slower, then settles
+  fill(g, w, h, '#0c1210'); g.save(); g.translate(0, ((view.roll % h) + h) % h);
   for (const oy of [0, -h]) {
     g.save(); g.translate(0, oy); fill(g, w, h, '#46524a'); g.fillStyle = '#2a332d'; g.fillRect(0, h * 0.78, w, h * 0.22); g.fillStyle = '#5a675d'; for (let i = 0; i < 4; i++) g.fillRect(i * w / 3 - 2, 0, 4, h * 0.78);
     CONFIG.tvOrder.forEach((n, i) => {
       const x = w * (i * 2 + 1) / 6; g.fillStyle = '#10130f'; g.beginPath(); g.ellipse(x, h * 0.92, 34, 68, 0, 0, 7); g.fill(); icon(g, n, x, h * 0.42, 74, '#10130f');
       g.fillStyle = '#e8edcf'; g.font = '15px "PT Mono", monospace'; g.textAlign = 'center'; g.fillText(t('floor'), x, h * 0.78); g.font = 'bold 34px "PT Mono", monospace'; g.fillText(CONFIG.tenants[n].floor, x, h * 0.94);
     });
-    g.restore();
+    g.fillStyle = '#060908'; g.fillRect(0, h - 7, w, 7); g.restore();                             // the black bar between two pictures
   }
   g.restore();
-  const c = Math.abs(cur.contrast - CONFIG.tv.contrast); if (c > CONFIG.tv.tolerance) { g.fillStyle = cur.contrast > CONFIG.tv.contrast ? `rgba(235,240,225,${c / 60})` : `rgba(0,0,0,${c / 60})`; g.fillRect(0, 0, w, h); }
-  const img = g.getImageData(0, 0, w, h), d = img.data, out = new Uint8ClampedArray(d), tr = Math.max(0, Math.abs(cur.tracking - CONFIG.tv.tracking) - CONFIG.tv.tolerance), noise = 22 + bad * 420;
+  if (contrast) { g.fillStyle = contrast > 0 ? '#e6ecdc' : '#020302'; g.globalAlpha = 0.62 * (1 - Math.exp(-Math.abs(contrast) / 16)); g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
+  const img = g.getImageData(0, 0, w, h), d = img.data, out = new Uint8ClampedArray(d), time = performance.now(), tear = Math.abs(tracking), grain = 20 + snow * 150, white = snow * 0.6;
   for (let y = 0; y < h; y++) {
-    const shift = Math.round(Math.sin(y * 0.13 + performance.now() * 0.01) * tr * 0.8 + (Math.random() < tr / 90 ? (Math.random() - 0.5) * tr * 2 : 0)), line = y % 3 ? 1 : 0.72;
-    for (let x = 0; x < w; x++) { const s = (y * w + ((x + shift) % w + w) % w) * 4, i = (y * w + x) * 4, n = (Math.random() - 0.5) * noise; for (let c2 = 0; c2 < 3; c2++) out[i + c2] = (d[s + c2] + n) * line; }
+    const band = Math.sin(y * 0.045 + time * 0.0016), shift = Math.round(Math.sin(y * 0.11 + time * 0.008) * tear * 0.7 + (band > 0.35 ? tear * 1.5 * band : 0) + (Math.random() - 0.5) * tear * 0.5), line = y % 3 ? 1 : 0.76;
+    for (let x = 0; x < w; x++) { const s = (y * w + ((x + shift) % w + w) % w) * 4, i = (y * w + x) * 4, r = Math.random(), n = (r - 0.5) * grain, k = Math.random() < white ? 0.75 : 0; for (let c = 0; c < 3; c++) out[i + c] = (d[s + c] * (1 - k) + r * 190 * k + n) * line; }
   }
   img.data.set(out); g.putImageData(img, 0, 0);
 }

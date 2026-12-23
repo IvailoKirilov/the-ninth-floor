@@ -49,11 +49,12 @@ const EFFECTS = {
     if (now) return;
     success('s_phone', () => { Sound.voice(); Sound.door(); }); game.ghost = 'door'; showNeighbour(6.3, 1.45, -2, 1.45);
   },
-  book(now) { move(W.redbook.position, 'z', 0.1, 0.5, now); move(W.redbook.rotation, 'x', 0.22, 0.6, now); if (!now) success('s_book', () => Sound.place()); },
+  book(now) { move(W.redbook.position, 'z', 0.12, 0.5, now); if (!now) success('s_book', () => Sound.place()); },
   jar(now) {
     W.fuseMesh.visible = false;
-    if (now) { W.jarLid.visible = false; return; }
-    const y = W.jarLid.position.y; tween(0.5, k => { W.jarLid.position.y = y + k * 0.25; W.jarLid.rotation.x = k * 6; }, () => { W.jarLid.visible = false; }); success('s_jar', () => Sound.play('pop', { vol: 0.8 }));
+    const L = W.jarLid, rest = () => { L.position.set(0.03, 0.217, 0.012); L.rotation.set(0.1, 0, -0.38); };   // it ends up askew on the open jar
+    if (now) return rest();
+    const y = L.position.y; tween(0.7, k => { L.position.y = y + Math.sin(k * Math.PI) * 0.22; L.rotation.x = k * 6.28; }, rest); success('s_jar', () => Sound.play('pop', { vol: 0.8 }));
   },
   fuse(now) { W.fuseSlot.visible = true; W.fuseLed.material.emissive.set(0x35ff50); game.light = true; if (!now) success('s_fuse', () => Sound.spark()); },
   stove(now) {

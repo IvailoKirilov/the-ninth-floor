@@ -136,7 +136,11 @@ function createTextures() {
   TX.landing = surface(2.6, 256, 256, (g, w, h) => {
     fill(g, w, h, '#8b8a78'); g.fillStyle = '#3f5a48'; g.fillRect(0, h * 0.46, w, h * 0.54); g.fillStyle = '#27382d'; g.fillRect(0, h * 0.455, w, 4);
     stains(g, w, h, 10, '24,22,12', 0.3); drips(g, w, h, 16, '40,28,12');
-    for (let i = 0; i < 9; i++) { g.fillStyle = '#777465'; const x = rnd() * w, y = h * (0.5 + rnd() * 0.45); g.beginPath(); for (let a = 0; a < 7; a++) g.lineTo(x + Math.cos(a) * rnd() * 13, y + Math.sin(a) * rnd() * 11); g.fill(); }
+    // Paint worn off: crumbly patches low on the wall and along the painted edge, with a dark rim on top
+    for (let i = 0; i < 8; i++) {
+      const x = rnd() * w, y = i < 6 ? h * (0.86 + rnd() * 0.12) : h * 0.475, big = i < 6 ? 9 : 6, bits = Array.from({ length: 16 }, () => { const k = rnd() * rnd(); return [x + (rnd() - 0.5) * big * 3 * (0.4 + k), y + (rnd() - 0.5) * big * (0.5 + k), 2 + rnd() * 4, 1 + rnd() * 3]; });
+      for (const [color, up] of [['#1d2a22', 1.5], ['#6a685a', 0]]) { g.fillStyle = color; for (const [a, b, p, q] of bits) for (const ox of [-w, 0, w]) g.fillRect(a + ox, b - up, p, q); }
+    }
     grain(g, w, h, 20);
   });
   TX.terrazzo = surface(1.5, 128, 128, (g, w, h) => { fill(g, w, h, '#57534b'); for (let i = 0; i < 420; i++) { g.fillStyle = ['#7c776a', '#38352f', '#8d8371', '#4a3a30'][i % 4]; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); } stains(g, w, h, 5, '15,12,8', 0.35); });
@@ -153,6 +157,24 @@ function createTextures() {
     for (let i = 14; i < h - 14; i += 12) { g.fillStyle = '#b08a45'; g.fillRect(13, i, 6, 6); g.fillRect(w - 19, i, 6, 6); }
     stains(g, w, h, 5, '10,5,3', 0.32); grain(g, w, h, 24);
   }, 1.7 * SURFACE, 2.3 * SURFACE);
+  // Machine-woven wall carpet: a stag by a lake at dusk, in few flat colours
+  TX.tapestry = makeTexture(232, 180, (g, w, h) => {
+    const q = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
+    ['#7a4a26', '#8f5c2c', '#a87436', '#b98d49', '#8d8152', '#5c6b52'].forEach((c, i) => q(c, 0, i * 15, w, 16)); q('#1f3436', 0, 88, w, 92);
+    g.fillStyle = '#d8b368'; g.beginPath(); g.arc(166, 46, 17, 0, 7); g.fill();
+    const pine = (x, y, s, c) => { g.fillStyle = c; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x, y - s * (1 - i * 0.18)); g.lineTo(x + s * (0.13 + i * 0.07), y - s * (0.62 - i * 0.2)); g.lineTo(x - s * (0.13 + i * 0.07), y - s * (0.62 - i * 0.2)); g.fill(); } g.fillRect(x - 2, y - 6, 4, 8); };
+    for (let i = 0; i < 17; i++) pine(10 + i * 14, 92 + (i * 5 % 4), 26 + (i * 13 % 17), '#2c4238'); for (const [x, s] of [[24, 74], [50, 58], [208, 80]]) pine(x, 124, s, '#142420');
+    for (let i = 0; i < 9; i++) q('#7d7a4c', 132 + (i * 29 % 60), 98 + i * 5, 16 + (i * 7 % 20), 2);                        // the moon on the water
+    g.fillStyle = '#3a3f24'; g.beginPath(); g.moveTo(0, 126); g.quadraticCurveTo(80, 112, 150, 138); g.quadraticCurveTo(200, 152, w, 146); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+    // The stag
+    g.fillStyle = '#6b3a1c'; g.beginPath(); g.ellipse(98, 108, 27, 13, -0.06, 0, 7); g.fill(); for (const [x, y, a, b] of [[76, 112, 6, 30], [84, 114, 5, 26], [112, 112, 5, 30], [119, 110, 5, 28]]) g.fillRect(x, y, a, b);
+    g.beginPath(); g.moveTo(112, 104); g.lineTo(122, 74); g.lineTo(133, 76); g.lineTo(126, 110); g.fill(); g.beginPath(); g.ellipse(134, 74, 12, 6.5, 0.25, 0, 7); g.fill(); g.fillStyle = '#b98d49'; g.beginPath(); g.ellipse(96, 116, 17, 5, 0, 0, 7); g.fill(); q('#12100c', 135, 71, 2, 2); q('#12100c', 144, 76, 3, 3);
+    g.strokeStyle = '#351a0d'; g.lineWidth = 3; g.lineCap = 'round'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(127, 69); g.quadraticCurveTo(127 + s * 9, 58, 126 + s * 16, 42); for (const k of [0.35, 0.62]) { g.moveTo(127 + s * 12 * k, 69 - 24 * k); g.lineTo(127 + s * (12 * k + 11), 69 - 24 * k - 9); } g.stroke(); }
+    for (let i = 0; i < 40; i++) q(['#59612f', '#7d7a4c', '#232a18'][i % 3], (i * 47) % w, 140 + (i * 31) % 36, 2, 5);
+    // Border
+    g.strokeStyle = '#5a1a16'; g.lineWidth = 22; g.strokeRect(0, 0, w, h); g.strokeStyle = '#c09a50'; g.lineWidth = 2; g.strokeRect(12, 12, w - 24, h - 24); for (let i = 8; i < w; i += 12) { q('#c09a50', i, 4, 5, 4); q('#c09a50', i, h - 8, 5, 4); } for (let i = 8; i < h; i += 12) { q('#c09a50', 4, i, 4, 5); q('#c09a50', w - 8, i, 4, 5); }
+    for (let y = 0; y < h; y += 2) { g.fillStyle = 'rgba(0,0,0,.13)'; g.fillRect(0, y, w, 1); } stains(g, w, h, 5, '12,8,4', 0.3); grain(g, w, h, 16);
+  }, 1.45 * SURFACE, 1.12 * SURFACE);
   TX.brick = surface(1, 256, 256, (g, w, h) => {
     fill(g, w, h, '#8b8577');
     for (let y = 0; y < 14; y++) for (let x = -1; x < 5; x++) { const v = rnd() * 34 - 12; g.fillStyle = `rgb(${118 + v},${58 + v * 0.7},${42 + v * 0.5})`; g.fillRect(x * 56 + (y % 2) * 28 + rnd() * 3, y * 18.3 + rnd() * 2.5, 50 + rnd() * 3, 14); }

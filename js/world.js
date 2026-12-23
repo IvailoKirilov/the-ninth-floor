@@ -150,16 +150,13 @@ function doorLeaf(parent, x, mat) {
   return g;
 }
 
-/* Bone animal figure, cut out of the same SVG path as the icon. */
+/* Bone animal figure on a small foot, size = height. Built in models.js. */
 function boneFigure(parent, name, x, y, z, size) {
-  const g = group(parent, x, y, z);
-  const tex = makeTexture(48, 48, c => icon(c, name, 24, 24, 46, '#e6dab5'), 26, 26);
-  for (const o of [-0.006, 0, 0.006]) picture(g, size, size, tex, 0, size / 2, o, { alphaTest: 0.5, side: THREE.DoubleSide });
-  return g;
+  const g = group(parent, x, y, z); FIGURINE[name](g, material({ map: TX.plain, color: 0xe2d3a6, emissive: 0x2a2416, shiny: 0.25 }), MAT.black); g.scale.setScalar(size); return g;
 }
 
 /* The neighbour himself is built in models.js. */
-function showNeighbour(x, z, lookX, lookZ) { const n = W.neighbour; game.ghostSeen = game.ghostTime = 0; n.visible = x !== null; if (x !== null) { n.position.set(x, 0, z); n.rotation.y = Math.atan2(lookX - x, lookZ - z); } }
+function showNeighbour(x, z, lookX, lookZ) { const n = W.neighbour; game.ghostSeen = game.ghostTime = 0; poseNeighbour(null); n.visible = x !== null; if (x !== null) { n.position.set(x, 0, z); n.rotation.y = Math.atan2(lookX - x, lookZ - z); } }
 
 /* ---------- LIVING ROOM ---------- */
 function buildLiving() {
@@ -175,10 +172,10 @@ function buildLiving() {
   box(cab, 2.8, 0.05, 0.4, MAT.dark, 0, 0, 0);
   [['drawer1', 0.58], ['drawer2', 0.33], ['drawer3', 0.08]].forEach(([id, y]) => {
     const d = W[id] = group(cab, -0.94, y, 0); interactive(id, 'o-cabinet', d);
-    box(d, 0.84, 0.225, 0.025, MAT.lightwood, 0, 0, 0.225); box(d, 0.8, 0.02, 0.4, c, 0, 0.02, 0); for (const s of [-1, 1]) box(d, 0.02, 0.15, 0.4, c, s * 0.39, 0.02, 0);
+    box(d, 0.84, 0.225, 0.025, MAT.lightwood, 0, 0, 0.225); box(d, 0.8, 0.02, 0.42, c, 0, 0.02, 0.01); for (const s of [-1, 1]) { box(d, 0.02, 0.15, 0.4, c, s * 0.39, 0.02, 0); box(d, 0.03, 0.02, 0.4, MAT.dark, s * 0.415, 0.08, 0); }
     box(d, 0.16, 0.022, 0.03, MAT.brass, 0, 0.11, 0.25); if (id === 'drawer2') cyl(d, 0.014, 0.014, 0.01, MAT.black, 0.3, 0.11, 0.24, 8).rotation.x = Math.PI / 2;
   });
-  const tape = W.tapeMesh = group(W.drawer2, 0.05, 0.05, 0.08); box(tape, 0.19, 0.03, 0.11, MAT.black, 0, 0, 0); box(tape, 0.12, 0.004, 0.06, MAT.paper, 0, 0.03, 0);
+  const tape = W.tapeMesh = group(W.drawer2, 0.05, 0.04, 0.08); box(tape, 0.19, 0.03, 0.11, MAT.black, 0, 0, 0); box(tape, 0.12, 0.004, 0.06, MAT.paper, 0, 0.03, 0);
   for (const x of [-0.26, 0.21]) { box(cab, 0.45, 0.74, 0.025, MAT.lightwood, x, 0.07, 0.21); box(cab, 0.02, 0.12, 0.03, MAT.brass, x + (x < 0 ? 0.18 : -0.18), 0.4, 0.235); }
   box(cab, 0.9, 0.74, 0.025, MAT.lightwood, 0.92, 0.07, 0.21);
   // Books: eight equal volumes + the red one
@@ -208,16 +205,16 @@ function buildLiving() {
 
   // Sofa, table with the note
   const sofa = group(g, 0, 0, 2.05, FACE.north); block(-1, 1.68, 1, 2.5);
-  box(sofa, 2, 0.4, 0.8, MAT.fabric, 0, 0.05, 0); box(sofa, 2, 0.5, 0.22, MAT.fabric, 0, 0.42, -0.33).rotation.x = -0.12; for (const s of [-1, 1]) { box(sofa, 0.2, 0.62, 0.84, MAT.fabric, s * 0.95, 0.05, 0); box(sofa, 0.8, 0.13, 0.6, MAT.fabric, s * 0.42, 0.42, 0.08).rotation.z = s * -0.02; }
-  const table = group(g, 0, 0, 0.72); block(-0.52, 0.44, 0.52, 1); box(table, 1.05, 0.04, 0.55, MAT.wood, 0, 0.4, 0); for (const x of [-0.45, 0.45]) for (const z of [-0.2, 0.2]) cyl(table, 0.025, 0.015, 0.4, MAT.wood, x, 0, z, 6);
-  const letter = group(table, 0.1, 0.442, 0, 0.25); interactive('letter', R, letter); box(letter, 0.21, 0.004, 0.29, material({ map: noteTexture(), emissive: 0x3a3322 }), 0, 0, 0); box(letter, 0.34, 0.12, 0.42, MAT.hidden, 0, 0, 0);
-  cyl(table, 0.09, 0.07, 0.03, MAT.glass, -0.3, 0.44, 0.05, 8); for (let i = 0; i < 4; i++) { const f = cyl(table, 0.006, 0.006, 0.05, MAT.white, -0.31 + i * 0.015, 0.45, 0.04 + i * 0.012, 5); f.rotation.set(1.3, i * 1.7, 0); }
+  box(sofa, 2, 0.29, 0.8, MAT.fabric, 0, 0.05, 0); box(sofa, 2, 0.52, 0.22, MAT.fabric, 0, 0.32, -0.33).rotation.x = -0.12; for (const s of [-1, 1]) { box(sofa, 0.2, 0.54, 0.84, MAT.fabric, s * 0.95, 0.05, 0); box(sofa, 0.8, 0.13, 0.6, MAT.fabric, s * 0.42, 0.325, 0.08).rotation.z = s * -0.02; }
+  const table = group(g, 0, 0, 0.72); block(-0.63, 0.39, 0.63, 1.05); box(table, 1.3, 0.045, 0.66, MAT.wood, 0, 0.405, 0); for (const x of [-0.56, 0.56]) for (const z of [-0.25, 0.25]) cyl(table, 0.032, 0.02, 0.41, MAT.wood, x, 0, z, 6);
+  const letter = group(table, 0.1, 0.452, 0, 0.25); interactive('letter', R, letter); box(letter, 0.21, 0.004, 0.29, material({ map: noteTexture(), emissive: 0x3a3322 }), 0, 0, 0); box(letter, 0.34, 0.12, 0.42, MAT.hidden, 0, 0, 0);
+  cyl(table, 0.07, 0.055, 0.03, MAT.glass, -0.36, 0.45, 0.05, 8); for (let i = 0; i < 4; i++) { const f = cyl(table, 0.006, 0.006, 0.05, MAT.white, -0.37 + i * 0.015, 0.465, 0.04 + i * 0.012, 5); f.rotation.set(1.3, i * 1.7, 0); }
 
   // Portrait and wall rug above the sofa
-  const pic = group(g, 0, 1.3, 2.47, FACE.north); interactive('painting', R, pic, { reach: 4 });
+  const pic = group(g, 0, 1.3, 2.488, FACE.north); interactive('painting', R, pic, { reach: 4 });
   W.portrait = makeTexture(256, 320, (c, w, h) => drawPortrait(c, w, h, false), 0.72 * TINY * 0.75, 0.9 * TINY * 0.75);
   W.look = { painting: null }; W.look.painting = picture(pic, 0.72, 0.9, W.portrait, 0, 0.45, 0.02); for (const s of [-1, 1]) { box(pic, 0.07, 1.02, 0.05, MAT.brass, s * 0.385, -0.06, 0.01); box(pic, 0.84, 0.07, 0.05, MAT.brass, 0, s > 0 ? 0.89 : -0.06, 0.01); }
-  picture(g, 1.2, 1.62, TX.rug, -1.85, 1.35, 2.485).rotation.y = Math.PI;
+  buildTapestry(g, -1.85, 2.2, 2.49);
 
   // Clock on the west wall
   const cl = group(g, -2.94, 1.35, -1.25, FACE.east); interactive('clock', R, cl);
@@ -226,7 +223,7 @@ function buildLiving() {
   mesh(cl, new THREE.CircleGeometry(0.155, 20), material({ map: face, emissive: 0x4a4128, emissiveMap: face }), 0, 0.33, 0.071);
   W.hourHand = group(cl, 0, 0.33, 0.078); box(W.hourHand, 0.016, 0.085, 0.004, MAT.black, 0, 0, 0); W.minuteHand = group(cl, 0, 0.33, 0.084); box(W.minuteHand, 0.01, 0.13, 0.004, MAT.black, 0, 0, 0);
   W.pendulum = group(cl, 0, 0.1, 0.075); box(W.pendulum, 0.01, 0.3, 0.005, MAT.brass, 0, -0.3, 0); cyl(W.pendulum, 0.045, 0.045, 0.01, MAT.brass, 0, -0.32, 0, 12).rotation.x = Math.PI / 2;
-  W.clockDoor = group(cl, -0.13, -0.32, 0.09); box(W.clockDoor, 0.26, 0.46, 0.012, MAT.glass, 0.13, 0, 0); for (const x of [0.01, 0.25]) box(W.clockDoor, 0.02, 0.46, 0.016, MAT.wood, x, 0, 0);
+  W.clockDoor = group(cl, -0.13, -0.32, 0.09); box(W.clockDoor, 0.26, 0.46, 0.012, MAT.glass, 0.13, 0, 0); for (const x of [0.01, 0.25]) box(W.clockDoor, 0.02, 0.46, 0.016, MAT.wood, x, 0, 0); for (const y of [0, 0.44]) box(W.clockDoor, 0.26, 0.02, 0.016, MAT.wood, 0.13, y, 0);
 
   // Window that looks into the lift shaft
   const win = group(g, -2.98, 0.95, 0.5, FACE.east); interactive('window', R, win);
@@ -242,7 +239,7 @@ function buildLiving() {
   // Floor lamp, ceiling lamp, plant
   const lamp = group(g, -2.6, 0, -2.1); cyl(lamp, 0.14, 0.16, 0.03, MAT.brass, 0, 0, 0, 10); cyl(lamp, 0.013, 0.013, 1.5, MAT.brass, 0, 0, 0, 6); const shade = cyl(lamp, 0.13, 0.24, 0.27, material({ color: 0xb58a4a, emissive: 0xe08a2e, emissiveIntensity: 0.75, side: THREE.DoubleSide }), 0, 1.42, 0, 10); shade.castShadow = false; block(-2.8, -2.3, -2.4, -1.9); W.shade = shade.material;
   cyl(g, 0.006, 0.006, 0.45, MAT.black, 0, 2.15, 0, 4); ball(g, 0.06, MAT.brass, 0, 2.16, 0, 7);
-  const plant = group(g, 2.68, 0, 2.2); cyl(plant, 0.15, 0.11, 0.28, MAT.enamel, 0, 0, 0, 8); block(2.5, 2.02, 3, 2.5);
+  const plant = group(g, 2.68, 0, 2.2); cyl(plant, 0.15, 0.11, 0.28, MAT.enamel, 0, 0, 0, 8); block(2.5, 2.02, 3, 2.5); cyl(plant, 0.135, 0.135, 0.02, MAT.dark, 0, 0.262, 0, 8);
   for (let i = 0; i < 9; i++) { const l = group(plant, 0, 0.27, 0, i * 0.7); const leaf = box(l, 0.06, 0.6 + rnd() * 0.3, 0.008, MAT.leaf, 0, 0, 0.05); leaf.rotation.x = 0.25 + rnd() * 0.6; }
 
   // Clutter: newspapers, slippers, boxes, a fallen chair cushion
@@ -284,7 +281,7 @@ function buildKitchen() {
   const oven = W.oven = group(st, 0, 0.13, 0.29); interactive('oven', 'o-stove', oven, { power: true }); box(oven, 0.56, 0.54, 0.035, MAT.enamel, 0, 0, 0); box(oven, 0.38, 0.26, 0.01, MAT.black, 0, 0.14, 0.018); box(oven, 0.42, 0.025, 0.04, MAT.chrome, 0, 0.47, 0.035);
   W.boneFish = boneFigure(st, 'fish', 0, 0.33, 0.08, 0.26);
   box(g, 0.7, 0.18, 0.45, MAT.metal, 5.7, 1.62, -2.27); box(g, 0.25, 0.8, 0.25, MAT.metal, 5.7, 1.8, -2.36);
-  const rec = group(g, 5.7, 1.12, -2.485); interactive('recipe', R, rec); picture(rec, 0.24, 0.34, noteTexture(), 0, 0.17, 0.004, { emissive: 0x1c180f });
+  const rec = group(g, 5.7, 1.12, -2.497); interactive('recipe', R, rec); picture(rec, 0.24, 0.34, noteTexture(), 0, 0.17, 0.004, { emissive: 0x1c180f });
 
   // Table for three
   const tb = group(g, 5.35, 0, -0.15); interactive('plates', R, tb); block(4.65, -0.57, 6.05, 0.27);
@@ -294,7 +291,7 @@ function buildKitchen() {
     const tex = makeTexture(160, 160, c => drawPlate(c, n), 0.31 * TINY, 0.31 * TINY);
     cyl(tb, 0.138, 0.09, 0.02, MAT.white, x, 0.76, -0.17, 14); const p = mesh(tb, new THREE.CircleGeometry(0.142, 18), material({ map: tex, emissive: 0x2a2519, emissiveMap: tex }), x, 0.783, -0.17); p.rotation.x = -Math.PI / 2;
     box(tb, 0.014, 0.004, 0.1, MAT.chrome, x + 0.175, 0.762, -0.12); box(tb, 0.02, 0.004, 0.1, MAT.chrome, x + 0.175, 0.762, -0.22); box(tb, 0.008, 0.004, 0.13, MAT.chrome, x - 0.175, 0.762, -0.12); for (const q of [-1, 0, 1]) box(tb, 0.005, 0.004, 0.05, MAT.chrome, x - 0.175 + q * 0.009, 0.762, -0.205);
-    const ch = group(g, 5.35 + x, 0, -0.68 + (i === 1 ? -0.05 : 0), (i - 1) * 0.15); box(ch, 0.36, 0.03, 0.36, MAT.lightwood, 0, 0.44, 0); for (const s of [-1, 1]) box(ch, 0.035, 0.46, 0.03, MAT.lightwood, s * 0.16, 0.44, -0.17); for (const y of [0.56, 0.68, 0.8]) box(ch, 0.3, 0.07, 0.018, MAT.lightwood, 0, y, -0.17); box(ch, 0.28, 0.02, 0.28, MAT.fabric, 0, 0.47, 0.01); for (const a of [-0.15, 0.15]) for (const b of [-0.15, 0.15]) box(ch, 0.03, 0.44, 0.03, MAT.lightwood, a, 0, b);
+    const ch = group(g, 5.35 + x * 1.06, 0, -0.68 + (i === 1 ? -0.05 : 0), (i - 1) * 0.15); box(ch, 0.4, 0.03, 0.4, MAT.lightwood, 0, 0.44, 0); for (const s of [-1, 1]) { box(ch, 0.035, 0.5, 0.03, MAT.lightwood, s * 0.18, 0.44, -0.185); box(ch, 0.02, 0.025, 0.32, MAT.lightwood, s * 0.17, 0.2, 0); } for (const y of [0.57, 0.7, 0.83]) box(ch, 0.34, 0.075, 0.018, MAT.lightwood, 0, y, -0.185); box(ch, 0.33, 0.025, 0.33, MAT.fabric, 0, 0.47, 0.01); for (const a of [-0.17, 0.17]) for (const b of [-0.17, 0.17]) box(ch, 0.03, 0.44, 0.03, MAT.lightwood, a, 0, b);
   });
   block(4.7, -0.93, 6, -0.55);
   cyl(tb, 0.05, 0.05, 0.16, MAT.glass, -0.2, 0.76, 0.14, 8); cyl(tb, 0.012, 0.012, 0.12, MAT.bone, 0.05, 0.78, 0.16, 6); cyl(tb, 0.04, 0.05, 0.02, MAT.brass, 0.05, 0.76, 0.16, 8);
@@ -303,14 +300,14 @@ function buildKitchen() {
   const sw = W.switch = group(g, 3.55, 1.15, 2.49, FACE.north); interactive('switch', R, sw); box(sw, 0.1, 0.1, 0.02, MAT.white, 0, 0, 0); W.switchKey = box(sw, 0.04, 0.05, 0.02, MAT.bone, 0, 0.025, 0.012); box(sw, 0.2, 0.2, 0.05, MAT.hidden, 0, -0.05, 0);
   const safe = group(g, 4.5, 1.05, 2.42, FACE.north); interactive('safe', R, safe); box(safe, 0.5, 0.5, 0.02, MAT.black, 0, 0, -0.07); for (const s of [-1, 1]) { box(safe, 0.03, 0.5, 0.2, MAT.metal, s * 0.25, 0, 0.02); box(safe, 0.53, 0.03, 0.2, MAT.metal, 0, s > 0 ? 0.49 : -0.02, 0.02); }
   W.safeDoor = group(safe, -0.24, 0, 0.11); box(W.safeDoor, 0.48, 0.49, 0.04, MAT.metal, 0.24, 0, 0); for (let i = 0; i < 9; i++) box(W.safeDoor, 0.035, 0.035, 0.015, MAT.bone, 0.13 + (i % 3) * 0.05, 0.2 + Math.floor(i / 3) * 0.05, 0.022); cyl(W.safeDoor, 0.045, 0.045, 0.05, MAT.chrome, 0.36, 0.22, 0.03, 8).rotation.x = Math.PI / 2; picture(W.safeDoor, 0.13, 0.08, noteTexture(), 0.24, 0.42, 0.023);
-  W.keyMesh = group(safe, 0, 0.08, 0.02); W.keyMesh.scale.setScalar(0.75); box(W.keyMesh, 0.02, 0.14, 0.01, MAT.brass, 0, 0, 0); cyl(W.keyMesh, 0.035, 0.035, 0.01, MAT.brass, 0, 0.14, 0, 8).rotation.x = Math.PI / 2;
+  W.keyMesh = group(safe, 0, 0.022, 0.09); W.keyMesh.rotation.x = -Math.PI / 2; W.keyMesh.scale.setScalar(0.75); box(W.keyMesh, 0.02, 0.14, 0.01, MAT.brass, 0, 0, 0); cyl(W.keyMesh, 0.035, 0.035, 0.01, MAT.brass, 0, 0.14, 0, 8).rotation.x = Math.PI / 2;
   const log = group(g, 5.35, 1.2, 2.485, FACE.north); interactive('ridelog', R, log); picture(log, 0.34, 0.48, noteTexture(), 0, 0.24, 0.005, { emissive: 0x1c180f }); box(log, 0.38, 0.05, 0.03, MAT.red, 0, 0.47, 0);
   const sh = group(g, 3.34, 1.12, 0.2, FACE.east); interactive('jars', R, sh); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0, 0); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0.42, 0); for (const s of [-1, 1]) box(sh, 0.03, 0.75, 0.24, MAT.wood, s * 0.52, 0, 0);
   const jar = (p, x, y, mat) => { const j = group(p, x, y, 0); cyl(j, 0.065, 0.065, 0.19, mat, 0, 0.005, 0, 10); cyl(j, 0.06, 0.06, 0.16, MAT.glass, 0, 0.03, 0, 10); const lid = cyl(j, 0.055, 0.055, 0.025, MAT.metal, 0, 0.195, 0, 10); return [j, lid]; };
   for (let i = 0; i < 6; i++) if (i !== 3) jar(sh, -0.42 + i * 0.165, 0.03, i % 2 ? MAT.red : MAT.green); for (let i = 0; i < 4; i++) jar(sh, -0.38 + i * 0.24, 0.45, i % 2 ? MAT.green : MAT.lightwood);
   const [j, lid] = jar(sh, -0.42 + 3 * 0.165, 0.03, MAT.brine); W.jar = j; W.jarLid = lid; interactive('jar', 'o-jars', j); W.fuseMesh = cyl(j, 0.018, 0.018, 0.07, MAT.brass, 0.01, 0.02, 0.01, 6); W.fuseMesh.rotation.z = 0.7;
 
-  const cal = group(g, 4.0, 1.25, 2.485, FACE.north); interactive('calendar', R, cal); W.look.calendar = picture(cal, 0.3, 0.42, makeTexture(300, 420, drawCalendar, 0.3 * TINY, 0.42 * TINY), 0, 0.21, 0.005);
+  const cal = group(g, 4.0, 1.25, 2.497, FACE.north); interactive('calendar', R, cal); W.look.calendar = picture(cal, 0.3, 0.42, makeTexture(300, 420, drawCalendar, 0.3 * TINY, 0.42 * TINY), 0, 0.21, 0.005);
   // Bathroom door (hinges on the left, opens inwards)
   const frame = group(g, 5, 0, 2.6, Math.PI / 2); doorway(frame, 0, MAT.door); W.bdoor = doorLeaf(frame, 0, MAT.door); interactive('bdoor', R, W.bdoor); W.bdoorBlock = block(5.95, 2.55, 6.85, 2.65);
 
@@ -343,7 +340,7 @@ function buildBath() {
   W.water = box(tub, 0.62, 0.02, 1.66, material({ color: 0x14120c, shiny: 0.9 }), 0, 0.48, 0);
   W.stampMesh = group(tub, 0.05, 0.17, -0.3); box(W.stampMesh, 0.13, 0.03, 0.08, MAT.red, 0, 0, 0); cyl(W.stampMesh, 0.022, 0.03, 0.1, MAT.wood, 0, 0.03, 0, 7); W.stampMesh.visible = false;
   cyl(tub, 0.015, 0.015, 0.7, MAT.chrome, -0.3, 0.6, -0.8, 6); box(tub, 0.14, 0.03, 0.03, MAT.chrome, -0.24, 0.85, -0.8);
-  box(g, 0.02, 1.7, 0.85, MAT.curtain, 5.38, 0.35, 4.85); cyl(g, 0.012, 0.012, 2, MAT.chrome, 5.38, 1.1, 4.3, 5).rotation.x = Math.PI / 2;
+  cyl(g, 0.012, 0.012, 2, MAT.chrome, 5.38, 1.1, 4.3, 5).rotation.x = Math.PI / 2;
   // Sink and mirror
   const sk = group(g, 6.25, 0, 5.06, FACE.north); block(5.95, 4.85, 6.55, 5.3); cyl(sk, 0.07, 0.1, 0.72, MAT.enamel, 0, 0, 0, 8); box(sk, 0.54, 0.13, 0.42, MAT.enamel, 0, 0.72, 0); box(sk, 0.42, 0.01, 0.28, MAT.dark, 0, 0.846, 0.02); cyl(sk, 0.014, 0.014, 0.12, MAT.chrome, 0, 0.85, -0.15, 6); box(sk, 0.02, 0.02, 0.2, MAT.chrome, 0, 0.965, -0.03); box(sk, 0.34, 0.02, 0.03, MAT.chrome, 0, 0.855, -0.1);
   const mir = group(g, 6.25, 1.2, 5.28, FACE.north); interactive('bmirror', R, mir); W.bmirror = mir; box(mir, 0.56, 0.72, 0.02, MAT.dark, 0, 0, 0);
@@ -354,13 +351,13 @@ function buildBath() {
   for (let i = 0; i < 4; i++) {
     const v = group(g, 7.12, 1.05, 3.2 + i * 0.42, FACE.west); interactive('valve' + (i + 1), R, v); cyl(v, 0.03, 0.03, 2.6, MAT.metal, 0, -1.05, 0, 7); cyl(v, 0.045, 0.045, 0.09, MAT.metal, 0, -0.045, 0, 7);
     const wheel = group(v, 0, 0, 0.09); mesh(wheel, new THREE.TorusGeometry(0.085, 0.014, 5, 10), MAT.red, 0, 0, 0); for (const a of [0, Math.PI / 2]) box(wheel, 0.16, 0.016, 0.012, MAT.red, 0, -0.008, 0).rotation.z = a; cyl(v, 0.014, 0.014, 0.1, MAT.metal, 0, -0.05, 0.05, 5).rotation.x = Math.PI / 2;
-    picture(v, 0.1, 0.1, makeTexture(64, 64, c => { fill(c, 64, 64, '#b4ad95'); c.fillStyle = '#3a120d'; c.font = 'bold 40px "Oranienbaum", serif'; c.textAlign = 'center'; c.fillText(['I', 'II', 'III', 'IV'][i], 32, 46); }, 0.1 * TINY, 0.1 * TINY), 0, 0.24, 0.035); box(v, 0.3, 0.3, 0.12, MAT.hidden, 0, -0.15, 0.06);
+    picture(v, 0.1, 0.1, makeTexture(64, 64, c => { fill(c, 64, 64, '#b4ad95'); c.fillStyle = '#3a120d'; c.font = 'bold 40px "Oranienbaum", serif'; c.textAlign = 'center'; c.fillText(['I', 'II', 'III', 'IV'][i], 32, 46); }, 0.1 * TINY, 0.1 * TINY), 0, 0.24, 0.0365); box(v, 0.104, 0.104, 0.007, MAT.metal, 0, 0.188, 0.032); cyl(v, 0.036, 0.036, 0.03, MAT.black, 0, 0.225, 0, 8); box(v, 0.3, 0.3, 0.12, MAT.hidden, 0, -0.15, 0.06);
     v.userData.wheel = wheel; W.valves.push(v);
   }
   block(7.05, 3.05, 7.2, 4.65);
   // Small things
   cyl(g, 0.14, 0.11, 0.26, MAT.metal, 6.9, 0, 4.95, 9); block(6.72, 4.8, 7.2, 5.3); box(g, 0.3, 0.46, 0.012, MAT.fabric, 5.67, 0.98, 5.255); box(g, 0.3, 0.3, 0.012, MAT.fabric, 5.67, 1.14, 5.215); box(g, 0.3, 0.014, 0.05, MAT.fabric, 5.67, 1.435, 5.235); cyl(g, 0.009, 0.009, 0.4, MAT.chrome, 5.67, 1.225, 5.235, 6).rotation.z = Math.PI / 2; for (const x of [5.48, 5.86]) box(g, 0.02, 0.03, 0.07, MAT.chrome, x, 1.41, 5.265); box(g, 0.6, 0.02, 0.42, MAT.fabric, 6.1, 0.004, 4.35); box(g, 0.05, 0.02, 0.08, MAT.white, 6.45, 0.85, 5.0);
-  W.bathBulb = material({ color: 0x665f50, emissive: 0xe8e0b0, emissiveIntensity: 0 }); ball(g, 0.07, W.bathBulb, 6, 2.5, 4, 7).castShadow = false;
+  W.bathBulb = material({ color: 0x665f50, emissive: 0xe8e0b0, emissiveIntensity: 0 }); ball(g, 0.055, W.bathBulb, 6, 2.47, 4, 7).castShadow = false; cyl(g, 0.05, 0.03, 0.09, MAT.white, 6, 2.51, 4, 8);
 }
 
 /* ---------- LANDING + LIFT ---------- */
@@ -374,11 +371,11 @@ function buildLanding() {
   W.liftL = box(ld, 0.52, 2.05, 0.04, MAT.metal, -0.25, 0, 0); W.liftR = box(ld, 0.52, 2.05, 0.04, MAT.metal, 0.25, 0, 0.0); W.liftBlock = block(9.5, -2.65, 10.5, -2.55);
   for (const [m, s] of [[W.liftL, -1], [W.liftR, 1]]) box(m, 0.07, 0.6, 0.01, MAT.black, s * -0.12, 0.05, 0.022);
   for (const s of [-1, 1]) box(g, 0.1, 2.1, 0.24, MAT.dark, 10 + s * 0.55, 0, -2.57); box(g, 1.2, 0.12, 0.24, MAT.dark, 10, 2.05, -2.57);
-  W.floorTexture = makeTexture(64, 32, () => {}); drawFloor('-'); picture(g, 0.34, 0.17, W.floorTexture, 10, 2.32, -2.465, { color: 0, emissive: 0xffffff, emissiveMap: W.floorTexture, emissiveIntensity: 1.5 }); box(g, 0.42, 0.24, 0.03, MAT.black, 10, 2.2, -2.5);
+  W.floorTexture = makeTexture(64, 32, () => {}); drawFloor('-'); picture(g, 0.34, 0.17, W.floorTexture, 10, 2.32, -2.483, { color: 0, emissive: 0xffffff, emissiveMap: W.floorTexture, emissiveIntensity: 1.5 }); box(g, 0.42, 0.24, 0.03, MAT.black, 10, 2.2, -2.5);
   // Generator (left)
   const cb = group(g, 8.55, 0.85, -2.4, 0); interactive('crankbox', R, cb); box(cb, 0.55, 0.65, 0.22, MAT.metal, 0, 0, 0); box(cb, 0.4, 0.1, 0.01, MAT.black, 0, 0.5, 0.11); W.gauge = box(cb, 0.36, 0.05, 0.01, material({ color: 0x100a00, emissive: 0xffa21a, emissiveIntensity: 1.3 }), 0, 0.525, 0.118); W.gauge.scale.x = 0.02; cyl(cb, 0.06, 0.06, 0.03, MAT.brass, 0, 0.21, 0.12, 10).rotation.x = Math.PI / 2;
   const qe = makeTexture(128, 32, (c, w, h) => { fill(c, w, h, '#68706c'); c.font = 'bold 26px "PT Mono", monospace'; c.fillStyle = '#1a0d08'; c.textAlign = 'center'; c.fillText('Q  ↻  E', 64, 25); }, 0.34 * TINY, 0.085 * TINY); picture(cb, 0.34, 0.085, qe, 0, 0.42, 0.112);
-  W.crankHandle = group(cb, 0, 0.225, 0.17); const h2 = group(W.crankHandle, 0.11, 0, 0); buildCrank(h2); W.crankHandle.visible = false; for (let i = 0; i < 3; i++) cyl(g, 0.015, 0.015, 1.1, MAT.black, 8.4 + i * 0.12, 1.5, -2.47, 5);
+  W.crankHandle = group(cb, 0, 0.225, 0.17); cyl(W.crankHandle, 0.016, 0.016, 0.09, MAT.chrome, 0, -0.045, -0.03, 7).rotation.x = Math.PI / 2; const h2 = group(W.crankHandle, 0.11, 0, 0); buildCrank(h2); W.crankHandle.visible = false; for (let i = 0; i < 3; i++) cyl(g, 0.015, 0.015, 1.1, MAT.black, 8.4 + i * 0.12, 1.5, -2.47, 5);
   // Resonator (right)
   const rs = group(g, 11.35, 1.1, -2.44, 0); interactive('rings', R, rs); box(rs, 0.6, 0.7, 0.1, MAT.metal, 0, 0, 0); W.ringMeshes = [];
   for (let i = 1; i <= 4; i++) { const m = material({ color: 0x5d4a28, emissive: 0xffa030, emissiveIntensity: 0, shiny: 0.4 }); W.ringMeshes.push(m); const r = 0.29 - i * 0.055; const o = i === 4 ? cyl(rs, 0.05, 0.05, 0.05, m, 0, 0.35, 0.06, 12) : mesh(rs, new THREE.TorusGeometry(r, 0.017, 6, 24), m, 0, 0.38, 0.06); if (i === 4) { o.rotation.x = Math.PI / 2; o.position.set(0, 0.38, 0.06); } }
@@ -386,7 +383,7 @@ function buildLanding() {
   const mb = group(g, 12.32, 1, -0.6, FACE.west); interactive('mail', R, mb); box(mb, 1, 0.8, 0.14, MAT.metal, 0, 0, 0); W.box9 = null;
   for (let i = 0; i < 9; i++) { const x = -0.32 + (i % 3) * 0.32, y = 0.54 - Math.floor(i / 3) * 0.25, d = group(mb, x - 0.14, y, 0.08); box(d, 0.28, 0.21, 0.02, MAT.green, 0.14, 0, 0); box(d, 0.16, 0.015, 0.01, MAT.black, 0.14, 0.16, 0.01); picture(d, 0.11, 0.11, sign(String(i + 1), 110, i === 8 ? '#c33a26' : '#d8cda8'), 0.14, 0.08, 0.012, { transparent: true }); box(d, 0.07, 0.022, 0.004, MAT.paper, 0.07, 0.02, 0.012); cyl(d, 0.009, 0.009, 0.006, MAT.brass, 0.25, 0.08, 0.012, 6).rotation.x = Math.PI / 2; if (i === 8) W.box9 = d; }
   // Drawings and notice on the south wall
-  const ch = group(g, 8.75, 1.05, 2.488, FACE.north); interactive('chalk', R, ch); W.chalkTexture = makeTexture(900, 397, (c, w, h) => drawChalk(c, w, h, false), 1.7 * TINY, 0.75 * TINY); W.look.chalk = picture(ch, 1.7, 0.75, W.chalkTexture, 0, 0.45, 0.002, { transparent: true, emissive: 0x6a6656, emissiveMap: W.chalkTexture });
+  const ch = group(g, 8.75, 1.05, 2.497, FACE.north); interactive('chalk', R, ch); W.chalkTexture = makeTexture(900, 397, (c, w, h) => drawChalk(c, w, h, false), 1.7 * TINY, 0.75 * TINY); W.look.chalk = picture(ch, 1.7, 0.75, W.chalkTexture, 0, 0.45, 0.002, { transparent: true, emissive: 0x6a6656, emissiveMap: W.chalkTexture });
   const no = group(g, 10.4, 1.25, 2.485, FACE.north); interactive('notice', R, no); picture(no, 0.4, 0.54, noteTexture(), 0, 0.27, 0.005, { emissive: 0x1c180f }); box(no, 0.5, 0.64, 0.01, MAT.wood, 0, -0.05, -0.005);
   // Stairs behind bars (models.js)
   const gt = group(g, 11.7, 0, 2.55, FACE.north); interactive('gate', R, gt); box(gt, 1.02, 0.09, 0.05, MAT.black, 0, 2.12, 0); for (let i = 0; i < 8; i++) cyl(gt, 0.013, 0.013, 2.2, MAT.black, -0.46 + i * 0.131, 0, 0, 5); for (const y of [0.1, 1.05, 2.1]) box(gt, 1, 0.03, 0.03, MAT.black, 0, y, 0); box(gt, 1, 2.2, 0.03, MAT.hidden, 0, 0, 0); block(11.2, 2.5, 12.2, 2.6);
@@ -403,7 +400,7 @@ function buildLanding() {
   const mir = group(c, 9.21, 1.05, -3.55, FACE.east); interactive('mirror', L, mir); box(mir, 0.7, 0.9, 0.01, material({ color: 0x2b322f, shiny: 1 }), 0, 0, 0); const inside = makeTexture(640, 800, (c, w, h) => { fill(c, w, h, '#241109'); c.save(); c.translate(0, 210); drawCabin(c, w, 400); c.restore(); c.fillStyle = '#15100c'; c.fillRect(0, 600, w, 200); }, 0.66 * TINY, 0.85 * TINY); W.look.mirror = picture(mir, 0.66, 0.85, inside, 0, 0.45, 0.007, { color: 0x2a2826, emissive: 0xc8bca4, emissiveMap: inside }); box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, -0.02, 0); box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, 0.9, 0);
   const pan = group(c, 10.79, 0.95, -3.55, FACE.west); box(pan, 0.8, 0.75, 0.03, MAT.metal, 0, 0, 0); W.slots = [];
   const grin = makeTexture(128, 32, (q, w, h) => { fill(q, w, h, '#0a0605'); q.fillStyle = '#8d8a78'; for (let i = 0; i < 12; i++) q.fillRect(i * 11, i % 2 ? 3 : 7, 8, i % 2 ? 26 : 20); }, 0.6 * DETAIL, 0.15 * DETAIL); picture(pan, 0.6, 0.15, grin, 0, 0.6, 0.02);
-  for (let i = 0; i < 5; i++) { const s = group(pan, -0.31 + i * 0.155, 0.2, 0.02); interactive('slot' + i, L, s); box(s, 0.135, 0.24, 0.02, MAT.dark, 0, 0, 0); picture(s, 0.09, 0.09, sign(['I', 'II', 'III', 'IV', 'V'][i], 90, '#3a1a10'), 0, -0.07, 0.013, { transparent: true }); W.slots.push(s); }
+  for (let i = 0; i < 5; i++) { const s = group(pan, -0.31 + i * 0.155, 0.2, 0.02); interactive('slot' + i, L, s); box(s, 0.135, 0.24, 0.02, MAT.dark, 0, 0, 0); box(s, 0.125, 0.012, 0.07, MAT.metal, 0, 0.04, 0.04); picture(s, 0.09, 0.09, sign(['I', 'II', 'III', 'IV', 'V'][i], 90, '#3a1a10'), 0, -0.07, -0.002, { transparent: true }); W.slots.push(s); }
   const bd = group(c, 10, 1.05, -4.38, 0); interactive('board', L, bd); box(bd, 0.36, 0.5, 0.02, MAT.wood, 0, 0, 0); picture(bd, 0.3, 0.42, noteTexture(), 0, 0.24, 0.013, { emissive: 0x1c180f }); box(bd, 0.12, 0.04, 0.02, MAT.chrome, 0, 0.46, 0.015);
   W.cabinLamp = material({ color: 0x555544, emissive: 0xffc878, emissiveIntensity: 0 }); box(c, 0.6, 0.03, 0.6, W.cabinLamp, 10, 2.21, -3.55);
 }

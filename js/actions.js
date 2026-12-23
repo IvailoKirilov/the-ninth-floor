@@ -228,7 +228,7 @@ function useSlot(i) {
   setTimeout(() => { game.busy = false; game.slots = [null, null, null, null, null]; drawSlots(); updateHud(); game.quake = 0.6; wrong('offerings', 's_slotBad'); }, 700);
 }
 function drawSlots() {
-  W.slots.forEach((s, i) => { if (s.userData.fig) { s.remove(s.userData.fig); s.userData.fig = null; } if (game.slots[i]) s.userData.fig = boneFigure(s, game.slots[i], 0, 0.05, 0.03, 0.13); });
+  W.slots.forEach((s, i) => { if (s.userData.fig) { s.remove(s.userData.fig); s.userData.fig = null; } if (game.slots[i]) s.userData.fig = boneFigure(s, game.slots[i], 0, 0.052, 0.043, 0.15); });
 }
 
 /* ---------- keys that work everywhere ---------- */
@@ -277,7 +277,9 @@ function updateWater(dt, time) {
 
 /* ---------- red herrings: always an answer, never a punishment ---------- */
 function liftPlank() {
-  if (game.plank) return say('s_plank'); game.plank = true; Sound.creak(); move(W.plank.rotation, 'z', 0.5, 0.7); move(W.plank.position, 'y', 0.14, 0.7); say('s_plank');
+  if (game.plank) return say('s_plank'); game.plank = true; Sound.creak(); say('s_plank');
+  // Lifted at one end, turned, and put down on the floor beside the hole
+  const p = W.plank.position, q = W.plank.rotation; tween(1.3, k => { const up = Math.sin(Math.min(1, k * 1.05) * Math.PI), e = ease(k); p.y = 0.008 + up * 0.16; q.z = up * 0.35; p.z = -0.24 * e; p.x = 0.05 * e; q.y = 0.28 * e; refreshShadows(); }, () => { p.y = 0.008; q.z = 0; Sound.play('thud', { vol: 0.35, rate: 1.5 }); });
 }
 function knockCupboard() { Sound.play('knock', { vol: 0.5 }); game.knocks = (game.knocks || 0) + 1; if (game.knocks % 2) return say('s_cupboard'); setTimeout(() => { Sound.play('knock', { vol: 0.9, rate: 0.7, at: new THREE.Vector3(4.55, 1.8, -2.4) }); say('s_cupboardBack'); }, 900); }
 function openCistern() { if (!game.cistern) { game.cistern = true; Sound.metal(); move(W.cisternLid.position, 'x', 0.16, 0.6); move(W.cisternLid.rotation, 'y', 0.35, 0.6); } say('s_cistern'); }
