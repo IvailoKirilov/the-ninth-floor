@@ -6,7 +6,7 @@ const freshGame = () => ({
   started: false, busy: false, lockFails: 0, log: false,
   gaze: 0, clockHeld: false, clockRest: 0, minutes: 0, tapeIn: false, shake: null,
   knobs: { bird: 0, fish: 0, deer: 0 }, knobTime: 0, arrows: [], light: false,
-  charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, mail: {}, cabinOn: false,
+  charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
   strikes: {}, hunt: null, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [], knockTime: 0,
   ghost: null, ghostSpot: 0, ghostTime: 0, ghostSeen: 0, blackout: 0, quake: 0,
 });
@@ -26,8 +26,7 @@ function showItems(items) {
 function updateHud() {
   document.body.dataset.mode = game.mode; document.body.dataset.hidden = game.hidden ? 1 : 0;
   $('clickme').hidden = !(game.mode === 'play' && !hasMouse());
-  let n = 0;
-  $('inv').innerHTML = inventory().filter(i => !game.slots.includes(i) || isSolved('offerings')).map(i => { const fig = FIGURES.includes(i); return `<li class="${game.held === i ? 'held' : ''}" title="${t('i_' + i)}">${itemIcon(i)}${fig ? `<kbd>${++n}</kbd>` : ''}<span>${t('i_' + i)}</span></li>`; }).join('');
+    $('inv').innerHTML = inventory().filter(i => (!game.slots.includes(i) || isSolved('offerings')) && !(i === 'fuse' && game.fuseIn)).map(i => { const fig = FIGURES.includes(i); return `<li class="${game.held === i ? 'held' : ''}" title="${t('i_' + i)}">${itemIcon(i)}${fig ? `<kbd>${FIGURES.indexOf(i) + 1}</kbd>` : ''}<span>${t('i_' + i)}</span></li>`; }).join('');
 }
 let shownPrompt = '', shownGaze = -1;          // the page is touched only when something changed
 function updateLabel() {
@@ -39,7 +38,8 @@ function updateLabel() {
   if (keys !== shownPrompt) { shownPrompt = keys; $('prompt').innerHTML = keys; }
   if ($('label').textContent !== text) $('label').textContent = text;
   // The ring shows looking time at the portrait, or the air you have left.
-  const ring = game.hidden && game.air < 1 ? game.air : game.gaze / CONFIG.gazeSeconds;
+  // It moves in 24 notches: that is 24 repaints instead of one per frame.
+  const ring = Math.ceil((game.hidden && game.air < 1 ? game.air : game.gaze / CONFIG.gazeSeconds) * 24) / 24;
   if (ring !== shownGaze) { shownGaze = ring; $('gaze').hidden = !ring; $('gaze').style.setProperty('--k', ring); }
 }
 
@@ -147,6 +147,7 @@ function updateWorld(dt, time) {
   const glow = kitchenIsDark() ? 0.95 : 0; for (const m of W.glow) m.opacity += (glow - m.opacity) * Math.min(1, dt * (glow ? 1.4 : 8));
 
   if (!isSolved('clock')) W.pendulum.rotation.z = Math.sin(time * 3.1) * 0.14;
+  W.fuseSlot.visible = isSolved('fuse') || fuseIn();
   const drip = (time * 0.6) % 1; W.drop.position.y = 0.24 - drip * drip * 0.18;
   if (!isSolved('crank')) { game.charge = Math.max(0, game.charge - dt * 0.03); W.gauge.scale.x = Math.max(0.02, game.charge); if (game.charge === 0 && game.ghost === 'crank') { hideNeighbour(); game.ghostSpot = 0; } }
   W.crankHandle.rotation.z += (game.crankAngle - W.crankHandle.rotation.z) * Math.min(1, dt * 14);
@@ -186,6 +187,7 @@ function frame(ms) {
   else { if (game.mode === 'play') state.seconds += dt; if (game.mode === 'inspect') updateInspect(dt); else if (game.mode !== 'pause') updatePlayer(dt); }
   if (game.quake > 0) { game.quake = Math.max(0, game.quake - dt); const q = Math.min(0.025, game.quake * 0.04); camera.position.x += (Math.random() - 0.5) * q; camera.position.y += (Math.random() - 0.5) * q; }
   camera.updateMatrixWorld(); Sound.listen(camera); updateFocus(); updateGaze(dt); updateLabel(); updateWorld(dt, time);
+  updateReflections(dt);                                              // mirror.js
   post.uniforms.time.value = time % 10;
   renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }

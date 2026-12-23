@@ -43,7 +43,7 @@ const EFFECTS = {
     move(W.clockDoor.rotation, 'y', -1.7, 1, now); if (!now) success('s_clock', () => Sound.creak());
   },
   drawer(now) { move(W.drawer2.position, 'z', 0.28, 0.9, now); take(W.tapeMesh, now); if (now) state.notes.includes('tapebox') || state.notes.push('tapebox'); if (!now) success('s_drawer', () => Sound.drawer()); },
-  tv(now) { game.tapeIn = true; W.vcrLed.material.emissive.set(0x35ff50); if (!now) success('s_tv'); },
+  tv(now) { game.tapeIn = true; W.vcrLed.material.emissive.set(0x35ff50); addNote('screen'); if (!now) success('s_tv'); },
   phone(now) {
     move(W.kdoor.rotation, 'y', 1.75, 1.8, now); W.kdoorBlock.on = false;
     if (now) return;
@@ -56,7 +56,7 @@ const EFFECTS = {
     if (now) return rest();
     const y = L.position.y; tween(0.7, k => { L.position.y = y + Math.sin(k * Math.PI) * 0.22; L.rotation.x = k * 6.28; }, rest); success('s_jar', () => Sound.play('pop', { vol: 0.8 }));
   },
-  fuse(now) { W.fuseSlot.visible = true; W.fuseLed.material.emissive.set(0x35ff50); game.light = true; if (!now) success('s_fuse', () => Sound.spark()); },
+  fuse(now) { game.fuseIn = true; ANSWERS.breakers.forEach((on, i) => { if (game.breakers[i] !== on) flipBreaker(i, true); }); W.fuseLed.material.emissive.set(0x35ff50); game.light = true; if (!now) success('s_fuse', () => Sound.spark()); },
   stove(now) {
     for (const n in game.knobs) { game.knobs[n] = ANSWERS.bones[n]; showKnob(n); }
     move(W.oven.rotation, 'x', 1.45, 0.9, now); take(W.boneFish, now); if (!now) success('s_oven', () => Sound.play('oven', { vol: 0.7 }));

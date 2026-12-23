@@ -126,10 +126,14 @@ function setupWorldEvents() {
 /* ---------- keyboard, mouse look, window ---------- */
 function setupInputEvents() {
   window.addEventListener('keydown', e => {
-    if (e.target.matches('input, select')) return;
+    if (e.target.matches('input:not([type=radio]):not([type=range]), select')) return;
+    if (game.mode === 'overlay') {                                                             // arrows keep moving sliders and radio buttons
+      if (e.code === 'Tab') e.preventDefault(); if (e.repeat) return;
+      if (['KeyE', 'Escape', 'Tab'].includes(e.code)) closeOverlay(); else if (e.code === 'KeyH') showHint();
+      return;
+    }
     if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && game.mode !== 'menu' && game.mode !== 'pause') e.preventDefault();
     if (game.mode === 'inspect') { if (!e.repeat && !(atMirror() && e.code === 'Space')) { endInspect(); player.keys.add(e.code); } return; }
-    if (game.mode === 'overlay') { if (!e.repeat && ['KeyE', 'Escape', 'Tab'].includes(e.code)) closeOverlay(); return; }
     if (game.mode !== 'play' || game.busy) return;
     if (e.code === 'Space' && !e.repeat && game.air > 0.1) game.breath = true;                 // hold your breath
     if (game.hidden) { if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE'].includes(e.code) && !e.repeat) leaveHiding(); return; }

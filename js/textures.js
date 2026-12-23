@@ -30,8 +30,27 @@ function makeTexture(w, h, draw, realW = w, realH = h) {
     }
     g.putImageData(img, 0, 0); tex.needsUpdate = true;
   };
-  tex.repaint(draw);
+  carved = null; tex.repaint(draw);
+  if (carved) { tex.relief = reliefTexture(carved, canvas.width, canvas.height); tex.depth = carved.depth; carved = null; }
   return tex;
+}
+/* DEPTH. Called in the middle of a drawing: what is on the canvas NOW becomes the height map
+   (bright = high, dark = deep), `depth` metres between the highest and the lowest point.
+   With `base` the height map starts as one flat grey and is painted by hand instead.
+   The shader in world.js then really carves the surface: see RELIEF. */
+let carved = null;
+function carve(g, depth, base) {
+  const c = document.createElement('canvas'); c.width = g.canvas.width; c.height = g.canvas.height; const r = c.getContext('2d', { willReadFrequently: true });
+  if (base) fill(r, c.width, c.height, base); else r.drawImage(g.canvas, 0, 0);
+  carved = { canvas: c, depth }; return r;
+}
+function reliefTexture({ canvas }, W, H) {
+  const s = document.createElement('canvas'); s.width = W; s.height = H; const g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(canvas, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data, v = new Float32Array(W * H); for (let i = 0; i < v.length; i++) v[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+  const sorted = [...v].sort((a, b) => a - b), lo = sorted[Math.floor(v.length * 0.01)], hi = sorted[Math.floor(v.length * 0.98)] || 1, out = new Uint8Array(W * H);
+  // Few height levels = small steps like carved blocks. Rows are flipped, because a canvas starts at the top.
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) out[(H - 1 - y) * W + x] = Math.round(Math.min(1, Math.max(0, (v[y * W + x] - lo) / (hi - lo || 1))) * 6) / 6 * 255;
+  const t = new THREE.DataTexture(out, W, H, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 /* Texture that repeats every `metres` metres. */
 const surface = (metres, w, h, draw) => { const t = makeTexture(w, h, draw, metres * SURFACE, metres * SURFACE * h / w); t.userData = { tile: metres }; return t; };
@@ -85,50 +104,56 @@ function icon(g, name, x, y, size, color) {
 const TX = {};
 function createTextures() {
   TX.wallpaper = surface(1.25, 256, 256, (g, w, h) => {
+    const r = carve(g, 0.009, '#808080');                             // thick embossed paper
     fill(g, w, h, '#8a7445');
-    for (let x = 0; x < w; x += 32) { g.fillStyle = 'rgba(70,48,20,.28)'; g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(200,175,110,.12)'; g.fillRect(x + 12, 0, 8, h); }
+    for (let x = 0; x < w; x += 32) { g.fillStyle = 'rgba(70,48,20,.28)'; g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(200,175,110,.12)'; g.fillRect(x + 12, 0, 8, h); r.fillStyle = '#383838'; r.fillRect(x, 0, 4, h); }
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
       const cx = x * 64 + (y % 2 ? 48 : 16), cy = y * 64 + 32;
       g.fillStyle = 'rgba(92,46,22,.62)';
-      for (let a = 0; a < 6; a++) { g.beginPath(); g.ellipse(cx + Math.cos(a * 1.047) * 8, cy + Math.sin(a * 1.047) * 8, 7, 4, a * 1.047, 0, 7); g.fill(); }
+      r.fillStyle = '#d8d8d8'; r.strokeStyle = '#b8b8b8'; r.lineWidth = 4;
+      for (let a = 0; a < 6; a++) for (const q of [g, r]) { q.beginPath(); q.ellipse(cx + Math.cos(a * 1.047) * 8, cy + Math.sin(a * 1.047) * 8, 7, 4, a * 1.047, 0, 7); q.fill(); }
+      r.fillStyle = '#ffffff'; r.beginPath(); r.arc(cx, cy, 5, 0, 7); r.fill(); r.beginPath(); r.moveTo(cx, cy + 12); r.quadraticCurveTo(cx + 9, cy + 22, cx, cy + 32); r.stroke();
       g.fillStyle = 'rgba(200,160,80,.7)'; g.beginPath(); g.arc(cx, cy, 4, 0, 7); g.fill();
       g.strokeStyle = 'rgba(60,66,30,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy + 12); g.quadraticCurveTo(cx + 9, cy + 22, cx, cy + 32); g.stroke();
     }
     stains(g, w, h, 9); drips(g, w, h, 12, '40,25,10'); grain(g, w, h, 26);
   });
   TX.parquet = surface(1.5, 256, 256, (g, w, h) => {
-    const c = ['#5d3c1f', '#6b4726', '#513319', '#63421f'];
+    const c = ['#5d3c1f', '#6b4726', '#513319', '#63421f'], r = carve(g, 0.011, '#000000');
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) for (let i = 0; i < 4; i++) {
       g.fillStyle = c[Math.floor(rnd() * 4)];
       const X = x * 64, Y = y * 64, v = (x + y) % 2;
       v ? g.fillRect(X + i * 16, Y, 15, 63) : g.fillRect(X, Y + i * 16, 63, 15);
+      const tall = 175 + Math.floor(rnd() * 80); r.fillStyle = `rgb(${tall},${tall},${tall})`; v ? r.fillRect(X + i * 16 + 1, Y + 1, 13, 61) : r.fillRect(X + 1, Y + i * 16 + 1, 61, 13);
     }
     g.globalCompositeOperation = 'destination-over'; fill(g, w, h, '#1d1007'); g.globalCompositeOperation = 'source-over';
     stains(g, w, h, 8, '15,8,2', 0.3); grain(g, w, h, 22);
   });
-  TX.ceiling = surface(2, 128, 128, (g, w, h) => { fill(g, w, h, '#837c69'); stains(g, w, h, 5, '70,50,20', 0.3); grain(g, w, h, 18); });
-  TX.concrete = surface(2, 128, 128, (g, w, h) => { fill(g, w, h, '#5d5b55'); stains(g, w, h, 8, '20,20,18', 0.3); grain(g, w, h, 34); });
+  TX.ceiling = surface(2, 128, 128, (g, w, h) => { const r = carve(g, 0.012, '#c0c0c0'); stains(r, w, h, 12, '0,0,0', 0.2, 0.1); fill(g, w, h, '#837c69'); r.strokeStyle = '#000'; g.strokeStyle = 'rgba(40,32,20,.55)'; for (let i = 0; i < 2; i++) { let x = rnd() * w, y = rnd() * h; for (const q of [g, r]) { q.lineWidth = q === r ? 2 : 1; q.beginPath(); q.moveTo(x, y); } for (let k = 0; k < 9; k++) { x += rnd() * 12 - 2; y += rnd() * 12 - 6; g.lineTo(x, y); r.lineTo(x, y); } g.stroke(); r.stroke(); } stains(g, w, h, 5, '70,50,20', 0.3); grain(g, w, h, 18); });
+  TX.concrete = surface(2, 128, 128, (g, w, h) => { fill(g, w, h, '#5d5b55'); stains(g, w, h, 8, '20,20,18', 0.3); const r = carve(g, 0.016); for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h, q = 1 + rnd() * 3; r.fillStyle = '#202020'; r.fillRect(x, y, q, q); g.fillStyle = 'rgba(20,18,14,.5)'; g.fillRect(x, y, q, q); } grain(g, w, h, 34); });
   TX.wood = surface(1, 128, 128, (g, w, h) => {
     fill(g, w, h, '#5a3116');
     for (let i = 0; i < 46; i++) { g.strokeStyle = `rgba(${rnd() > 0.5 ? '25,10,2' : '140,84,42'},${0.12 + rnd() * 0.25})`; g.lineWidth = 1 + rnd() * 2; const y = rnd() * h; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(40, y + rnd() * 9 - 4, 88, y + rnd() * 9 - 4, w, y); g.stroke(); }
-    grain(g, w, h, 16);
+    carve(g, 0.004); grain(g, w, h, 16);
   });
   TX.lightwood = surface(1, 128, 128, (g, w, h) => {
     fill(g, w, h, '#8d6d43');
     for (let i = 0; i < 36; i++) { g.fillStyle = `rgba(60,34,12,${0.06 + rnd() * 0.16})`; g.fillRect(rnd() * w, 0, 1 + rnd() * 2, h); }
-    stains(g, w, h, 4); grain(g, w, h, 16);
+    carve(g, 0.004); stains(g, w, h, 4); grain(g, w, h, 16);
   });
   TX.doorpaint = surface(1.25, 128, 128, (g, w, h) => { fill(g, w, h, '#8f8871'); stains(g, w, h, 6, '60,40,16', 0.3); drips(g, w, h, 8, '50,34,14'); grain(g, w, h, 18); });
   TX.tiles = surface(1.25, 256, 256, (g, w, h) => {
-    fill(g, w, h, '#2e342f');
+    fill(g, w, h, '#2e342f'); const r = carve(g, 0.012, '#000000');
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      const v = rnd() * 16; g.fillStyle = `rgb(${116 + v},${134 + v},${122 + v})`; g.fillRect(x * 32 + 1, y * 32 + 1, 30, 30);
+      const v = rnd() * 16; g.fillStyle = `rgb(${116 + v},${134 + v},${122 + v})`; g.fillRect(x * 32 + 1, y * 32 + 1, 30, 30); const tall = 190 + Math.floor(rnd() * 65); r.fillStyle = `rgb(${tall},${tall},${tall})`; r.fillRect(x * 32 + 2, y * 32 + 2, 28, 28);
+      if (rnd() > 0.86) { const cx = x * 32 + (rnd() > 0.5 ? 0 : 32), cy = y * 32 + (rnd() > 0.5 ? 0 : 32), q = 9 + rnd() * 9; for (const [k, col] of [[r, '#3a3a3a'], [g, '#5b5546']]) { k.save(); k.beginPath(); k.rect(x * 32 + 1, y * 32 + 1, 30, 30); k.clip(); k.fillStyle = col; k.beginPath(); k.moveTo(cx - q, cy); k.lineTo(cx, cy - q); k.lineTo(cx + q, cy); k.lineTo(cx, cy + q); k.fill(); k.restore(); } }
       g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(x * 32 + 3, y * 32 + 3, 12, 2);
       if (rnd() > 0.93) { g.strokeStyle = 'rgba(20,24,20,.7)'; g.beginPath(); g.moveTo(x * 32 + rnd() * 30, y * 32); g.lineTo(x * 32 + rnd() * 30, y * 32 + 30); g.stroke(); }
     }
     stains(g, w, h, 8, '56,44,14', 0.28); drips(g, w, h, 12, '66,40,12'); grain(g, w, h, 12);
   });
   TX.lino = surface(2, 256, 256, (g, w, h) => {
+    const r = carve(g, 0.006, '#e0e0e0'); stains(r, w, h, 8, '0,0,0', 0.35, 0.1); r.fillStyle = '#000'; for (let i = 0; i < 8; i++) { r.fillRect(i * 32 - 1, 0, 2, h); r.fillRect(0, i * 32 - 1, w, 2); }
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#7d745c' : '#4a2b22'; g.fillRect(x * 32, y * 32, 32, 32); }
     stains(g, w, h, 10, '14,10,5', 0.34); grain(g, w, h, 20);
   });
@@ -136,17 +161,23 @@ function createTextures() {
   TX.landing = surface(2.6, 256, 256, (g, w, h) => {
     fill(g, w, h, '#8b8a78'); g.fillStyle = '#3f5a48'; g.fillRect(0, h * 0.46, w, h * 0.54); g.fillStyle = '#27382d'; g.fillRect(0, h * 0.455, w, 4);
     stains(g, w, h, 10, '24,22,12', 0.3); drips(g, w, h, 16, '40,28,12');
+    const r = carve(g, 0.014, '#c8c8c8'); stains(r, w, h, 14, '0,0,0', 0.16, 0.08); r.fillStyle = '#fff'; r.fillRect(0, h * 0.455, w, 5);   // thick paint, bumpy plaster
     // Paint worn off: crumbly patches low on the wall and along the painted edge, with a dark rim on top
     for (let i = 0; i < 8; i++) {
       const x = rnd() * w, y = i < 6 ? h * (0.86 + rnd() * 0.12) : h * 0.475, big = i < 6 ? 9 : 6, bits = Array.from({ length: 16 }, () => { const k = rnd() * rnd(); return [x + (rnd() - 0.5) * big * 3 * (0.4 + k), y + (rnd() - 0.5) * big * (0.5 + k), 2 + rnd() * 4, 1 + rnd() * 3]; });
-      for (const [color, up] of [['#1d2a22', 1.5], ['#6a685a', 0]]) { g.fillStyle = color; for (const [a, b, p, q] of bits) for (const ox of [-w, 0, w]) g.fillRect(a + ox, b - up, p, q); }
+      for (const [color, up] of [['#1d2a22', 1.5], ['#6a685a', 0]]) { g.fillStyle = color; for (const [a, b, p, q] of bits) for (const ox of [-w, 0, w]) { g.fillRect(a + ox, b - up, p, q); if (!up) { r.fillStyle = '#141414'; r.fillRect(a + ox, b, p + 1, q + 1); } } }
     }
     grain(g, w, h, 20);
   });
-  TX.terrazzo = surface(1.5, 128, 128, (g, w, h) => { fill(g, w, h, '#57534b'); for (let i = 0; i < 420; i++) { g.fillStyle = ['#7c776a', '#38352f', '#8d8371', '#4a3a30'][i % 4]; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); } stains(g, w, h, 5, '15,12,8', 0.35); });
-  TX.metal = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#68706c'); stains(g, w, h, 7, '90,46,18', 0.36, 0.16); drips(g, w, h, 8, '92,44,14'); grain(g, w, h, 20); });
+  TX.brick = surface(1, 256, 256, (g, w, h) => {
+    fill(g, w, h, '#6b665a'); const r = carve(g, 0.03, '#000000'); stains(r, w, h, 8, '90,90,90', 0.5, 0.1);
+    for (let y = 0; y < 12; y++) for (let x = -1; x < 5; x++) { const X = x * 64 + (y % 2) * 32, Y = y * 21.33, v = rnd() * 26, tall = 170 + Math.floor(rnd() * 85); g.fillStyle = `rgb(${112 + v},${58 + v * 0.6},${40 + v * 0.4})`; g.fillRect(X + 2, Y + 2, 60, 17.5); r.fillStyle = `rgb(${tall},${tall},${tall})`; r.fillRect(X + 3, Y + 3, 58, 15.5); }
+    stains(g, w, h, 8, '20,14,8', 0.35); grain(g, w, h, 26);
+  });
+  TX.terrazzo = surface(1.5, 128, 128, (g, w, h) => { fill(g, w, h, '#57534b'); for (let i = 0; i < 420; i++) { g.fillStyle = ['#7c776a', '#38352f', '#8d8371', '#4a3a30'][i % 4]; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); } carve(g, 0.005); stains(g, w, h, 5, '15,12,8', 0.35); });
+  TX.metal = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#68706c'); stains(g, w, h, 7, '90,46,18', 0.36, 0.16); carve(g, 0.004); drips(g, w, h, 8, '92,44,14'); grain(g, w, h, 20); });
   TX.enamel = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#b4ad95'); stains(g, w, h, 5, '110,70,24', 0.25, 0.18); drips(g, w, h, 9, '100,60,22'); grain(g, w, h, 12); });
-  TX.fabric = surface(0.5, 64, 64, (g, w, h) => { fill(g, w, h, '#5f3327'); for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) if ((x + y) % 8) { g.fillStyle = 'rgba(22,9,6,.4)'; g.fillRect(x, y, 3, 3); } stains(g, w, h, 4, '15,6,3', 0.35); grain(g, w, h, 20); });
+  TX.fabric = surface(0.5, 64, 64, (g, w, h) => { fill(g, w, h, '#5f3327'); for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) if ((x + y) % 8) { g.fillStyle = 'rgba(22,9,6,.4)'; g.fillRect(x, y, 3, 3); } carve(g, 0.008); stains(g, w, h, 4, '15,6,3', 0.35); grain(g, w, h, 20); });
   TX.curtain = surface(0.75, 64, 64, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 0.55 + Math.sin(x / 64 * Math.PI * 8) * 0.35; g.fillStyle = `rgb(${120 * v},${104 * v},${70 * v})`; g.fillRect(x, 0, 1, h); } grain(g, w, h, 18); });
   TX.laminate = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#5b2f1c'); for (let i = 0; i < 50; i++) { g.fillStyle = `rgba(20,6,2,${rnd() * 0.24})`; g.fillRect(rnd() * w, 0, 1 + rnd() * 3, h); } for (let i = 0; i < 14; i++) { g.strokeStyle = 'rgba(205,170,120,.32)'; g.beginPath(); const x = rnd() * w, y = rnd() * h; g.moveTo(x, y); g.lineTo(x + rnd() * 26 - 13, y + rnd() * 34); g.stroke(); } grain(g, w, h, 14); });
   // Traditional geometric rug (Chiprovtsi style)
@@ -155,6 +186,7 @@ function createTextures() {
     const dia = (x, y, r, c) => { g.fillStyle = c; for (let i = -r; i <= r; i += 4) g.fillRect(x - (r - Math.abs(i)), y + i, 2 * (r - Math.abs(i)), 4); };
     for (let y = 0; y < 4; y++) for (let x = 0; x < 3; x++) { const X = 46 + x * 50, Y = 50 + y * 52; dia(X, Y, 24, '#b08a45'); dia(X, Y, 18, '#1f2c33'); dia(X, Y, 11, '#a5532a'); dia(X, Y, 5, '#d0b377'); }
     for (let i = 14; i < h - 14; i += 12) { g.fillStyle = '#b08a45'; g.fillRect(13, i, 6, 6); g.fillRect(w - 19, i, 6, 6); }
+    { const r = carve(g, 0.012); for (let y = 0; y < h; y += 4) { r.fillStyle = 'rgba(0,0,0,.45)'; r.fillRect(0, y, w, 1.5); } }                        // woven rows
     stains(g, w, h, 5, '10,5,3', 0.32); grain(g, w, h, 24);
   }, 1.7 * SURFACE, 2.3 * SURFACE);
   // Machine-woven wall carpet: a stag by a lake at dusk, in few flat colours
@@ -181,7 +213,7 @@ function createTextures() {
     stains(g, w, h, 7, '20,14,10', 0.3); drips(g, w, h, 9, '150,145,130'); grain(g, w, h, 30);
   });
   TX.plain = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#d6d6d6'); stains(g, w, h, 9, '60,50,40', 0.3, 0.16); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,255,255' : '30,25,20'},.22)`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 10, 2); } grain(g, w, h, 60); });
-  TX.cloth = surface(0.5, 64, 64, (g, w, h) => { fill(g, w, h, '#c8c8c8'); for (let y = 0; y < h; y += 4) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, w, 2); } stains(g, w, h, 4, '20,15,10', 0.4); grain(g, w, h, 60); });
+  TX.cloth = surface(0.5, 64, 64, (g, w, h) => { fill(g, w, h, '#c8c8c8'); for (let y = 0; y < h; y += 4) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, w, 2); } carve(g, 0.005); stains(g, w, h, 4, '20,15,10', 0.4); grain(g, w, h, 60); });
 }
 
 /* ---- Pictures that depend on CONFIG (these are the clues) ---- */

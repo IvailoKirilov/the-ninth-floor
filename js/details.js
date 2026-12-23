@@ -14,8 +14,13 @@ const cable = (parent, mat, ...points) => { for (let i = 1; i < points.length; i
 function cornice(g, x0, z0, x1, z1, mat, s = 0.09) { const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; for (const z of [z0 + s / 2, z1 - s / 2]) box(g, w, s, s, mat, cx, H - s, z); for (const x of [x0 + s / 2, x1 - s / 2]) box(g, s, s, d, mat, x, H - s, cz); }
 function cobweb(g, x, y, z, ry, size = 0.4) { const geo = new THREE.BufferGeometry(), p = []; for (let i = 0; i < 3; i++) { const a = i / 3 * size, b = (i + 0.35) / 3 * size + 0.04; p.push(a, 0, 0, b, 0, 0, 0, -a, 0, b, 0, 0, 0, -b, 0, 0, -a, 0); } geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.computeVertexNormals(); geo.setAttribute('uv', new THREE.Float32BufferAttribute(p.filter((_, i) => i % 3 < 2), 2)); const m = mesh(g, geo, MAT.web, x, y, z); m.rotation.y = ry; m.castShadow = false; m.raycast = () => {}; }
 function socket(g, x, y, z, ry) { const s = group(g, x, y, z, ry); box(s, 0.09, 0.09, 0.015, MAT.white, 0, 0, 0); for (const k of [-1, 1]) box(s, 0.012, 0.012, 0.004, MAT.black, k * 0.018, 0.04, 0.008); }
-/* Torn wallpaper / plaster: a crooked patch and a hanging strip. */
+/* Torn wallpaper / plaster: a crooked patch and a hanging strip. With MAT.brick it is a hole down to the bricks. */
 function tear(g, x, y, z, ry, w, h, mat) { const s = group(g, x, y, z, ry), shape = new THREE.Shape(); for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283, q = i % 2 ? 0.45 + rnd() * 0.3 : 0.75 + rnd() * 0.35; shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * w / 2 * q, Math.sin(a) * h / 2 * q); } const m = mesh(s, new THREE.ShapeGeometry(shape), mat, 0, 0, 0.004); m.castShadow = false; }
+/* Plaster fallen off down to the bricks: a broken edge first, then the hole. */
+function brickHole(g, x, y, z, ry, w, h) {
+  const s = group(g, x, y, z, ry), ring = Array.from({ length: 19 }, (_, i) => { const a = i / 19 * 6.283, q = 0.78 + rnd() * 0.24; return [Math.cos(a) * q, Math.sin(a) * q * (Math.sin(a) < 0 ? 1.1 : 0.9)]; });
+  for (const [k, mat, at, dx, dy] of [[1.07, MAT.plaster, 0.003, 0.012, -0.012], [1, MAT.dark, 0.005, 0, 0.016], [1, MAT.brick, 0.007, 0, 0]]) { const shape = new THREE.Shape(); ring.forEach(([a, b], i) => shape[i ? 'lineTo' : 'moveTo'](a * w / 2 * (k + (i * 7 % 5) * dx), b * h / 2 * (k + (i * 3 % 4) * dx))); const m = mesh(s, new THREE.ShapeGeometry(shape), mat, 0, dy, at); m.castShadow = false; }
+}
 function photoFrame(g, x, y, z, ry, w, h, draw) { const f = group(g, x, y, z, ry); box(f, w + 0.05, h + 0.05, 0.02, MAT.wood, 0, 0, 0); picture(f, w, h, makeTexture(96, Math.round(96 * h / w), draw, w * DETAIL, h * DETAIL), 0, h / 2 + 0.025, 0.012); return f; }
 const family = names => (c, w, h) => { fill(c, w, h, '#8f825f'); fill(c, w, h * 0.7, '#a89a72'); names.forEach((n, i) => { const x = w * (i + 1) / (names.length + 1); c.fillStyle = '#1c1712'; c.beginPath(); c.ellipse(x, h, w * 0.14, h * 0.45, 0, 0, 7); c.fill(); icon(c, n, x, h * 0.42, w * 0.32, '#1c1712'); }); stains(c, w, h, 3); };
 function wheel(g, x, y, z) { mesh(g, new THREE.TorusGeometry(0.31, 0.017, 4, 14), MAT.black, x, y, z); for (let i = 0; i < 4; i++) box(g, 0.6, 0.006, 0.006, MAT.chrome, x, y - 0.003, z).rotation.z = i * Math.PI / 4; }
@@ -121,6 +126,7 @@ function detailBath() {
 }
 
 function detailLanding() {
+  brickHole(W.landing, 9.55, 2.05, 2.496, FACE.north, 0.85, 0.42); brickHole(W.landing, 12.396, 2.15, -1.75, FACE.west, 0.7, 0.42);
   const g = W.landing, R = 'room-landing';
   closet(g, 'locker', R, 7.67, -0.7, FACE.east, 0.8, 1.95, 0.5, MAT.metal, MAT.black); block(7.4, -1.12, 7.95, -0.28); box(g, 0.012, 0.16, 0.24, MAT.red, 7.94, 0.98, -0.52);
   // Fire-hose box (red herring)

@@ -14,19 +14,26 @@ const W = {};              // references to things that move or change
 const colliders = [];      // rectangles the player cannot enter
 
 /* ---------- materials ---------- */
-/* Three changes to the standard Three.js material:
+/* Four changes to the standard Three.js material:
    1. SHARP, STABLE PIXELS – texture pixels stay hard-edged squares, but their borders are
       blended over one screen pixel, so nothing crawls when the camera moves.
    2. LIGHT PER TEXTURE PIXEL – light and shadow are calculated in the middle of each texture
       pixel, so the edge of a light is made of the same squares as the surface.
    3. LIGHT IN STEPS – brightness is rounded to a few levels, with a checker pattern between
-      them. The pattern sits on the surface, not on the screen, so it does not slide. */
+      them. The pattern sits on the surface, not on the screen, so it does not slide.
+   4. RELIEF – surfaces with a height map are not flat. For every pixel the shader walks along the
+      line of sight INTO the surface until it hits something, so the gaps between tiles are really
+      deep, near edges hide what is behind them, and all of it shifts when you walk past. */
 const PIXEL_GLSL = `
   uniform float uSteps;
-  vec4 sharpTex(sampler2D m, vec2 uv) {
-    vec2 size = vec2(textureSize(m, 0)), u = uv * size, c = floor(u - .5) + .5, w = max(fwidth(u), vec2(1e-4));
+  #ifdef RELIEF
+    uniform sampler2D uRelief; uniform float uDepth;
+  #endif
+  vec2 rUv = vec2(0.);                            // where the eye really hits the carved surface
+  vec4 sharpTex(sampler2D m, vec2 uv, vec2 flatUv) {
+    vec2 size = vec2(textureSize(m, 0)), u = uv * size, c = floor(u - .5) + .5, w = max(fwidth(flatUv * size), vec2(1e-4));
     vec2 f = clamp((u - c - .5) / w + .5, 0., 1.);
-    return textureGrad(m, (c + f) / size, dFdx(uv), dFdy(uv));
+    return textureGrad(m, (c + f) / size, dFdx(flatUv), dFdy(flatUv));
   }
   float bayer4(vec2 p) { p = mod(p, 4.); vec4 r = p.y < 1. ? vec4(0,8,2,10) : p.y < 2. ? vec4(12,4,14,6) : p.y < 3. ? vec4(3,11,1,9) : vec4(15,7,13,5); return ((p.x < 1. ? r.x : p.x < 2. ? r.y : p.x < 3. ? r.z : r.w) + .5) / 16.; }
   vec2 toTexel;                                   // from this screen pixel to the middle of its texture pixel
@@ -38,24 +45,49 @@ function material(options = {}) {
   const { shiny = 0, map = TX.plain, ...rest } = options;
   const m = new THREE.MeshPhongMaterial({ map, shininess: shiny ? 40 : 4, specular: shiny ? new THREE.Color(shiny, shiny, shiny).multiplyScalar(0.45) : 0x030303, flatShading: true, ...rest });
   m.userData.tile = map?.userData?.tile || 1;
+  if (map?.relief) m.defines = { ...m.defines, RELIEF: '' };
   m.onBeforeCompile = s => {
-    s.uniforms.uSteps = steps;
+    s.uniforms.uSteps = steps; if (map?.relief) { s.uniforms.uRelief = { value: map.relief }; s.uniforms.uDepth = { value: map.depth }; }
     s.fragmentShader = s.fragmentShader
       .replace('void main() {', PIXEL_GLSL + `void main() {
         toTexel = vec2(0.);
         #ifdef USE_MAP
-          vec2 tuv = vMapUv * vec2(textureSize(map, 0)), gx = dFdx(tuv), gy = dFdy(tuv), dd = floor(tuv) + .5 - tuv; float det = gx.x * gy.y - gx.y * gy.x;
+          rUv = vMapUv;
+          #ifdef RELIEF
+            // Position and texture change per screen pixel -> how the texture moves along any direction in space
+            vec3 P = -vViewPosition, p1 = dFdx(P), p2 = dFdy(P), Nf = normalize(cross(p1, p2)), eye = normalize(P); vec2 u1 = dFdx(vMapUv), u2 = dFdy(vMapUv);
+            vec3 r1 = cross(p2, Nf), r2 = cross(Nf, p1); float det0 = dot(p1, r1), into = max(-dot(eye, Nf), .3), near = 1. - smoothstep(3.5, 6.5, length(P)), high = 1.; vec2 slope = vec2(0.);
+            if (abs(det0) > 1e-12 && near > 0.) {
+              vec3 along = (eye - Nf * dot(eye, Nf)) / into; vec2 walk = (u1 * dot(along, r1) + u2 * dot(along, r2)) / det0 * uDepth * near;
+              float k = 0., before = 0.;
+              for (int i = 0; i < 14; i++) { high = textureLod(uRelief, vMapUv + walk * k, 0.).r; if (k >= 1. - high) break; before = k; k += 1. / 14.; }
+              for (int i = 0; i < 4; i++) { float mid = (before + k) * .5; if (mid >= 1. - textureLod(uRelief, vMapUv + walk * mid, 0.).r) k = mid; else before = mid; }
+              rUv = vMapUv + walk * min(k, 1.); high = textureLod(uRelief, rUv, 0.).r;
+              vec2 cell = 1. / vec2(textureSize(uRelief, 0));
+              slope = vec2(textureLod(uRelief, rUv + vec2(cell.x, 0.), 0.).r - textureLod(uRelief, rUv - vec2(cell.x, 0.), 0.).r, textureLod(uRelief, rUv + vec2(0., cell.y), 0.).r - textureLod(uRelief, rUv - vec2(0., cell.y), 0.).r) / (2. * cell) * uDepth * near;
+            }
+          #endif
+          vec2 tuv = rUv * vec2(textureSize(map, 0)), gx = dFdx(vMapUv) * vec2(textureSize(map, 0)), gy = dFdy(vMapUv) * vec2(textureSize(map, 0)), dd = floor(tuv) + .5 - tuv; float det = gx.x * gy.y - gx.y * gy.x;
           if (abs(det) > 1e-7) toTexel = clamp(vec2(dd.x * gy.y - dd.y * gy.x, dd.y * gx.x - dd.x * gx.y) / det, -60., 60.);
         #endif`)
-      .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'sharpTex(map, vMapUv)'))
-      .replace('#include <emissivemap_fragment>', THREE.ShaderChunk.emissivemap_fragment.replace('texture2D( emissiveMap, vEmissiveMapUv )', 'sharpTex(emissiveMap, vEmissiveMapUv)'))
+      .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'sharpTex(map, rUv, vMapUv)') + `
+#ifdef RELIEF
+ diffuseColor.rgb *= mix(1., mix(.42, 1.06, high), near);   // little light reaches the gaps
+#endif
+`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#ifdef RELIEF
+ if (abs(det0) > 1e-12) { vec3 tilt = (r1 * dot(slope, u1) + r2 * dot(slope, u2)) / det0; float len = length(tilt); normal = normalize(normal - tilt * min(1., 1.2 / max(len, 1e-4)) * faceDirection); }
+#endif
+`)
+      .replace('#include <emissivemap_fragment>', THREE.ShaderChunk.emissivemap_fragment.replace('texture2D( emissiveMap, vEmissiveMapUv )', 'sharpTex(emissiveMap, vEmissiveMapUv, vEmissiveMapUv)'))
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin
         .replace('- vViewPosition', '- onTexel(vViewPosition)').replace(/vSpotLightCoord\[ i \]/g, 'onTexel(vSpotLightCoord[ i ])').replace(/vPointShadowCoord\[ i \]/g, 'onTexel(vPointShadowCoord[ i ])'))
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         { vec3 lum = vec3(.3, .59, .11); float lit = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, lum) / max(dot(diffuseColor.rgb, lum), .004);
           float level = sqrt(max(lit, 0.) * 3.2) * uSteps, d = .5;
           #ifdef USE_MAP
-            d = bayer4(floor(vMapUv * vec2(textureSize(map, 0))));
+            d = bayer4(floor(rUv * vec2(textureSize(map, 0))));
           #endif
           level = min(floor(level + mix(.5, d, .6)), uSteps * 1.5); float k = level * level / (uSteps * uSteps * 3.2) / max(lit, 1e-4);
           reflectedLight.directDiffuse *= k; reflectedLight.indirectDiffuse *= k; }`);
@@ -68,7 +100,7 @@ function createMaterials() {
   add('wallpaper', 'wallpaper'); add('parquet', 'parquet', { shiny: 0.13 }); add('ceiling', 'ceiling'); add('concrete', 'concrete');
   add('wood', 'wood', { shiny: 0.14 }); add('lightwood', 'lightwood', { shiny: 0.06 }); add('door', 'doorpaint', { shiny: 0.1 });
   add('tiles', 'tiles', { shiny: 0.28 }); add('lino', 'lino', { shiny: 0.12 }); add('landing', 'landing', { shiny: 0.12 }); add('terrazzo', 'terrazzo', { shiny: 0.15 });
-  add('metal', 'metal', { shiny: 0.3 }); add('enamel', 'enamel', { shiny: 0.35 }); add('fabric', 'fabric'); add('curtain', 'curtain', { side: THREE.DoubleSide }); add('laminate', 'laminate', { shiny: 0.2 });
+  add('brick', 'brick', { color: 0xa89c90 }); add('metal', 'metal', { shiny: 0.3 }); add('enamel', 'enamel', { shiny: 0.35 }); add('fabric', 'fabric'); add('curtain', 'curtain', { side: THREE.DoubleSide }); add('laminate', 'laminate', { shiny: 0.2 });
   const tint = (name, color, extra) => { MAT[name] = material({ color, ...extra }); };
   tint('black', 0x1b1916, { shiny: 0.3 }); tint('dark', 0x2c251f); tint('brass', 0xb58a3c, { shiny: 0.6 }); tint('chrome', 0xa9aeab, { shiny: 0.8 }); tint('bone', 0xe6dab5, { shiny: 0.2 });
   tint('white', 0xd2ccb6, { shiny: 0.25 }); tint('red', 0x97241c, { shiny: 0.25 }); tint('paper', 0xd6c89f); tint('green', 0x3c5542); tint('coat', 0x2b2620, { map: TX.cloth }); tint('skin', 0x94806a);
@@ -210,6 +242,8 @@ function buildLiving() {
   const letter = group(table, 0.1, 0.452, 0, 0.25); interactive('letter', R, letter); box(letter, 0.21, 0.004, 0.29, material({ map: noteTexture(), emissive: 0x3a3322 }), 0, 0, 0); box(letter, 0.34, 0.12, 0.42, MAT.hidden, 0, 0, 0);
   cyl(table, 0.07, 0.055, 0.03, MAT.glass, -0.36, 0.45, 0.05, 8); for (let i = 0; i < 4; i++) { const f = cyl(table, 0.006, 0.006, 0.05, MAT.white, -0.37 + i * 0.015, 0.465, 0.04 + i * 0.012, 5); f.rotation.set(1.3, i * 1.7, 0); }
 
+  const news = group(table, 0.44, 0.45, -0.06, -0.3); interactive('news', R, news); box(news, 0.27, 0.008, 0.2, MAT.paper, 0, 0, 0); picture(news, 0.27, 0.2, newsTexture(), 0, 0.009, 0, { emissive: 0x1c180f }).rotation.set(-Math.PI / 2, 0, Math.PI); box(news, 0.27, 0.05, 0.22, MAT.hidden, 0, 0, 0);
+
   // Portrait and wall rug above the sofa
   const pic = group(g, 0, 1.3, 2.488, FACE.north); interactive('painting', R, pic, { reach: 4 });
   W.portrait = makeTexture(256, 320, (c, w, h) => drawPortrait(c, w, h, false), 0.72 * TINY * 0.75, 0.9 * TINY * 0.75);
@@ -247,6 +281,7 @@ function buildLiving() {
   box(g, 0.45, 0.35, 0.4, MAT.lightwood, 1.65, 0, 2.2); box(g, 0.38, 0.28, 0.34, MAT.lightwood, 1.67, 0.35, 2.22).rotation.y = 0.3; block(1.4, 1.98, 1.9, 2.5);
   doorway(g, 3.1, MAT.door); W.kdoor = doorLeaf(g, 3.1, MAT.door); interactive('kdoor', R, W.kdoor); W.kdoorBlock = block(3.05, 0.95, 3.15, 1.85);
 }
+function newsTexture() { return makeTexture(128, 96, (g, w, h) => { fill(g, w, h, '#b9b196'); g.fillStyle = '#1d1811'; g.fillRect(8, 7, 84, 11); g.fillRect(8, 21, w - 16, 2); g.fillStyle = '#3a342a'; g.fillRect(8, 28, 46, 36); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(25,20,14,.6)'; g.fillRect(60, 28 + i * 6, 58 - i % 3 * 7, 2.5); if (i < 4) g.fillRect(8, 69 + i * 6, 46, 2.5); } stains(g, w, h, 3); }, 0.27 * DETAIL, 0.2 * DETAIL); }
 function noteTexture() { return TX.note ||= makeTexture(64, 90, (g, w, h) => { fill(g, w, h, '#cdbf95'); g.fillStyle = 'rgba(30,20,10,.7)'; for (let y = 10; y < h - 12; y += 9) g.fillRect(7, y, 26 + rnd() * 24, 4); stains(g, w, h, 3); }, 0.24 * DETAIL, 0.34 * DETAIL); }
 
 /* ---------- KITCHEN ---------- */
@@ -302,7 +337,7 @@ function buildKitchen() {
   W.safeDoor = group(safe, -0.24, 0, 0.11); box(W.safeDoor, 0.48, 0.49, 0.04, MAT.metal, 0.24, 0, 0); for (let i = 0; i < 9; i++) box(W.safeDoor, 0.035, 0.035, 0.015, MAT.bone, 0.13 + (i % 3) * 0.05, 0.2 + Math.floor(i / 3) * 0.05, 0.022); cyl(W.safeDoor, 0.045, 0.045, 0.05, MAT.chrome, 0.36, 0.22, 0.03, 8).rotation.x = Math.PI / 2; picture(W.safeDoor, 0.13, 0.08, noteTexture(), 0.24, 0.42, 0.023);
   W.keyMesh = group(safe, 0, 0.022, 0.09); W.keyMesh.rotation.x = -Math.PI / 2; W.keyMesh.scale.setScalar(0.75); box(W.keyMesh, 0.02, 0.14, 0.01, MAT.brass, 0, 0, 0); cyl(W.keyMesh, 0.035, 0.035, 0.01, MAT.brass, 0, 0.14, 0, 8).rotation.x = Math.PI / 2;
   const log = group(g, 5.35, 1.2, 2.485, FACE.north); interactive('ridelog', R, log); picture(log, 0.34, 0.48, noteTexture(), 0, 0.24, 0.005, { emissive: 0x1c180f }); box(log, 0.38, 0.05, 0.03, MAT.red, 0, 0.47, 0);
-  const sh = group(g, 3.34, 1.12, 0.2, FACE.east); interactive('jars', R, sh); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0, 0); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0.42, 0); for (const s of [-1, 1]) box(sh, 0.03, 0.75, 0.24, MAT.wood, s * 0.52, 0, 0);
+  const sh = group(g, 3.34, 1.12, 0.2, FACE.east); interactive('jars', R, sh); block(3.15, -0.33, 3.42, 0.73); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0, 0); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0.42, 0); for (const s of [-1, 1]) box(sh, 0.03, 0.75, 0.24, MAT.wood, s * 0.52, 0, 0);
   const jar = (p, x, y, mat) => { const j = group(p, x, y, 0); cyl(j, 0.065, 0.065, 0.19, mat, 0, 0.005, 0, 10); cyl(j, 0.06, 0.06, 0.16, MAT.glass, 0, 0.03, 0, 10); const lid = cyl(j, 0.055, 0.055, 0.025, MAT.metal, 0, 0.195, 0, 10); return [j, lid]; };
   for (let i = 0; i < 6; i++) if (i !== 3) jar(sh, -0.42 + i * 0.165, 0.03, i % 2 ? MAT.red : MAT.green); for (let i = 0; i < 4; i++) jar(sh, -0.38 + i * 0.24, 0.45, i % 2 ? MAT.green : MAT.lightwood);
   const [j, lid] = jar(sh, -0.42 + 3 * 0.165, 0.03, MAT.brine); W.jar = j; W.jarLid = lid; interactive('jar', 'o-jars', j); W.fuseMesh = cyl(j, 0.018, 0.018, 0.07, MAT.brass, 0.01, 0.02, 0.01, 6); W.fuseMesh.rotation.z = 0.7;
@@ -312,8 +347,17 @@ function buildKitchen() {
   const frame = group(g, 5, 0, 2.6, Math.PI / 2); doorway(frame, 0, MAT.door); W.bdoor = doorLeaf(frame, 0, MAT.door); interactive('bdoor', R, W.bdoor); W.bdoorBlock = block(5.95, 2.55, 6.85, 2.65);
 
   // Fuse box on the west wall
-  const fb = group(g, 3.22, 1.25, -0.6, FACE.east); interactive('fusebox', R, fb); box(fb, 0.42, 0.55, 0.08, MAT.metal, 0, 0, 0); box(fb, 0.34, 0.47, 0.02, MAT.black, 0, 0.04, 0.035); for (let i = 0; i < 3; i++) { const c = cyl(fb, 0.035, 0.035, 0.05, MAT.white, -0.1 + i * 0.1, 0.27, 0.05, 8); c.rotation.x = Math.PI / 2; if (i === 1) { c.visible = false; W.fuseSlot = c; } }
-  W.fuseLed = box(fb, 0.03, 0.03, 0.02, material({ color: 0x220000, emissive: 0xff2010, emissiveIntensity: 2 }), 0, 0.1, 0.045); for (let i = 0; i < 2; i++) cyl(g, 0.012, 0.012, 0.8, MAT.black, 3.22, 1.8, -0.65 + i * 0.1, 5);
+  const fb = group(g, 3.22, 1.25, -0.6, FACE.east); interactive('fusebox', R, fb); box(fb, 0.54, 0.64, 0.08, MAT.metal, 0, 0, 0); box(fb, 0.46, 0.56, 0.02, MAT.black, 0, 0.04, 0.035); for (let i = 0; i < 3; i++) { const c = cyl(fb, 0.035, 0.035, 0.05, MAT.white, -0.1 + i * 0.1, 0.5, 0.05, 8); c.rotation.x = Math.PI / 2; if (i === 1) { c.visible = false; W.fuseSlot = c; } }
+  W.fuseLed = box(fb, 0.03, 0.03, 0.02, material({ color: 0x220000, emissive: 0xff2010, emissiveIntensity: 2 }), 0.18, 0.485, 0.045);
+  // Six switches with their amperes, the big lever below them, and the electrician's card on the wall
+  W.breakers = CONFIG.fuse.switches.map((amps, i) => {
+    const b = group(fb, -0.185 + i * 0.074, 0.26, 0.045); interactive('breaker' + i, 'o-fusebox', b); box(b, 0.06, 0.13, 0.02, MAT.white, 0, 0, 0); box(b, 0.026, 0.07, 0.006, MAT.black, 0, 0.03, 0.02); box(b, 0.072, 0.2, 0.05, MAT.hidden, 0, -0.06, 0.02);
+    picture(b, 0.058, 0.044, makeTexture(64, 48, (c, w, h) => { fill(c, w, h, '#c9bb8d'); c.fillStyle = '#1a0d08'; c.font = 'bold 42px "PT Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(amps, w / 2, h / 2 + 2); }, 0.058 * TINY * 1.6, 0.044 * TINY * 1.6), 0, -0.032, 0.004, { emissive: 0x2a2618 });
+    const key = group(b, 0, 0.065, 0.024); box(key, 0.024, 0.04, 0.022, MAT.black, 0, -0.02, 0); key.rotation.x = 0.6; return key;
+  });
+  const ml = group(fb, 0, 0.09, 0.045); interactive('mainlever', 'o-fusebox', ml); box(ml, 0.3, 0.09, 0.02, MAT.metal, 0, 0, 0); W.mainLever = group(ml, 0, 0.045, 0.03); box(W.mainLever, 0.2, 0.03, 0.03, MAT.red, 0, -0.015, 0.02); for (const s of [-1, 1]) box(W.mainLever, 0.02, 0.02, 0.04, MAT.chrome, s * 0.08, -0.01, 0); box(ml, 0.3, 0.12, 0.08, MAT.hidden, 0, -0.01, 0.02);
+  const card = group(g, 3.205, 1.4, -1.12, FACE.east); interactive('loadcard', R, card); picture(card, 0.22, 0.3, noteTexture(), 0, 0.15, 0.004, { emissive: 0x1c180f }); box(card, 0.03, 0.03, 0.01, MAT.red, 0, 0.27, 0.003);
+  for (let i = 0; i < 2; i++) cyl(g, 0.012, 0.012, 0.8, MAT.black, 3.22, 1.88, -0.65 + i * 0.1, 5);
 
   // Digits painted with phosphor: visible only in full darkness
   W.glow = [];
@@ -390,14 +434,15 @@ function buildLanding() {
   buildStairs(g);
   cyl(g, 0.01, 0.01, 0.3, MAT.black, 10, 2.3, 0.3, 4); W.bulb = material({ color: 0x665533, emissive: 0xffd9a0, emissiveIntensity: 1.2 }); ball(g, 0.05, W.bulb, 10, 2.27, 0.3, 7).castShadow = false;
   // Pram and bucket – somebody used to live here
-  const bin = group(g, 7.85, 0, -2.05); cyl(bin, 0.18, 0.14, 0.4, MAT.metal, 0, 0, 0, 9); block(7.6, -2.3, 8.1, -1.8); box(g, 0.75, 0.02, 0.45, MAT.fabric, 8, 0.003, 1.4);
+  const bin = group(g, 7.85, 0, -2.05); cyl(bin, 0.18, 0.14, 0.4, MAT.metal, 0, 0, 0, 9); block(7.6, -2.3, 8.1, -1.8); W.doormat = group(g, 7.63, 0.003, 1.4); interactive('doormat', R, W.doormat); box(W.doormat, 0.75, 0.02, 0.45, MAT.fabric, 0.37, 0, 0);
+  W.wrongKey = group(g, 8.29, 0.006, 1.42, 0.5); box(W.wrongKey, 0.09, 0.006, 0.014, MAT.brass, 0, 0, 0); cyl(W.wrongKey, 0.022, 0.022, 0.006, MAT.brass, -0.055, 0, 0, 8); box(W.wrongKey, 0.016, 0.006, 0.026, MAT.brass, 0.034, 0, 0.012); W.wrongKey.visible = false;
 
   // Cabin
   const c = W.lift = new THREE.Group(); scene.add(c); const L = 'room-lift', z0 = -4.4, z1 = -2.72;
   box(c, 1.7, 0.1, 1.8, MAT.lino, 10, -0.1, -3.56, true); box(c, 1.7, 0.1, 1.8, MAT.laminate, 10, 2.25, -3.56);
   box(c, 0.1, 2.3, 1.8, MAT.laminate, 9.15, 0, -3.56); box(c, 0.1, 2.3, 1.8, MAT.laminate, 10.85, 0, -3.56); box(c, 1.7, 2.3, 0.1, MAT.laminate, 10, 0, z0 - 0.05); for (const s of [-1, 1]) box(c, 0.36, 2.3, 0.06, MAT.laminate, 10 + s * 0.67, 0, z1 + 0.02);
   block(9.1, -4.5, 9.2, -2.6); block(10.8, -4.5, 10.9, -2.6); block(9.1, -4.5, 10.9, -4.4); block(9.1, -2.75, 9.5, -2.6); block(10.5, -2.75, 10.9, -2.6);
-  const mir = group(c, 9.21, 1.05, -3.55, FACE.east); interactive('mirror', L, mir); box(mir, 0.7, 0.9, 0.01, material({ color: 0x2b322f, shiny: 1 }), 0, 0, 0); const inside = makeTexture(640, 800, (c, w, h) => { fill(c, w, h, '#241109'); c.save(); c.translate(0, 210); drawCabin(c, w, 400); c.restore(); c.fillStyle = '#15100c'; c.fillRect(0, 600, w, 200); }, 0.66 * TINY, 0.85 * TINY); W.look.mirror = picture(mir, 0.66, 0.85, inside, 0, 0.45, 0.007, { color: 0x2a2826, emissive: 0xc8bca4, emissiveMap: inside }); box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, -0.02, 0); box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, 0.9, 0);
+  const mir = group(c, 9.21, 1.05, -3.55, FACE.east); interactive('mirror', L, mir); box(mir, 0.7, 0.9, 0.01, material({ color: 0x2b322f, shiny: 1 }), 0, 0, 0); const inside = makeTexture(640, 800, (c, w, h) => { fill(c, w, h, '#241109'); c.save(); c.translate(0, 210); drawCabin(c, w, 400); c.restore(); c.fillStyle = '#15100c'; c.fillRect(0, 600, w, 200); }, 0.66 * TINY, 0.85 * TINY); const seen = reflect(mir, 0.66, 0.85, inside, 0, 0.45, 0.007, 0.6); seen.mat.uniforms.glow.value = 0.6; W.look.mirror = seen.mesh;   // you, and the three who are still there box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, -0.02, 0); box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, 0.9, 0);
   const pan = group(c, 10.79, 0.95, -3.55, FACE.west); box(pan, 0.8, 0.75, 0.03, MAT.metal, 0, 0, 0); W.slots = [];
   const grin = makeTexture(128, 32, (q, w, h) => { fill(q, w, h, '#0a0605'); q.fillStyle = '#8d8a78'; for (let i = 0; i < 12; i++) q.fillRect(i * 11, i % 2 ? 3 : 7, 8, i % 2 ? 26 : 20); }, 0.6 * DETAIL, 0.15 * DETAIL); picture(pan, 0.6, 0.15, grin, 0, 0.6, 0.02);
   for (let i = 0; i < 5; i++) { const s = group(pan, -0.31 + i * 0.155, 0.2, 0.02); interactive('slot' + i, L, s); box(s, 0.135, 0.24, 0.02, MAT.dark, 0, 0, 0); box(s, 0.125, 0.012, 0.07, MAT.metal, 0, 0.04, 0.04); picture(s, 0.09, 0.09, sign(['I', 'II', 'III', 'IV', 'V'][i], 90, '#3a1a10'), 0, -0.07, -0.002, { transparent: true }); W.slots.push(s); }
@@ -425,4 +470,4 @@ function createLights() {
 /* Room lights cast "frozen" shadows (cheap). Call this when something has moved. */
 function refreshShadows() { for (const n of ['lampLight', 'kitchenLight', 'landingLight']) W[n].shadow.needsUpdate = true; }
 
-function buildWorld() { createTextures(); createMaterials(); buildLiving(); buildKitchen(); buildBath(); buildLanding(); buildDetails(); createNeighbour(); createLights(); mergeStatic(); refreshShadows(); }
+function buildWorld() { createTextures(); createMaterials(); buildLiving(); buildKitchen(); buildBath(); buildLanding(); buildDetails(); createNeighbour(); createLights(); mergeStatic(); W.self.traverse(o => { o.raycast = () => {}; }); refreshShadows(); }

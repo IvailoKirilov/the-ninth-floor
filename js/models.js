@@ -38,6 +38,7 @@ function createNeighbour() {
   const cage = W.cageHead = birdcage(g, 0, 1.56, 0);
   mesh(cage, new THREE.TorusGeometry(0.035, 0.007, 4, 9), MAT.brass, 0, 0.45, 0); border(cage, 0.1, 0.14, 0.01, MAT.brass, 0, 0.03, 0.158, 0.01); box(cage, 0.02, 0.02, 0.02, MAT.black, 0.055, 0.09, 0.165); rod(cage, 0.006, MAT.brass, [-0.14, 0.045, 0], [0.14, 0.045, 0], 4);
   W.cageBird = boneFigure(cage, 'bird', 0, 0.02, 0, 0.17); glowFigure(W.cageBird);
+  createSelf();                                                         // mirror.js
 }
 
 /* ---------- BONE FIGURES (unit height, looking along +x) ---------- */
@@ -120,7 +121,12 @@ function featuresKitchen() {
   // Table apron, safe hinges and bolts, fuse-box labels
   const tb = partOf('plates'); for (const s of [-1, 1]) { box(tb, 1.24, 0.08, 0.025, MAT.lightwood, 0, 0.64, s * 0.36); box(tb, 0.025, 0.08, 0.68, MAT.lightwood, s * 0.63, 0.64, 0); }
   bolts(group(W.safeDoor, 0.24, 0, 0), 0.42, 0.42, 0.035, 0.022, MAT.chrome); for (let i = 0; i < 3; i++) box(W.safeDoor, 0.012, 0.14, 0.012, MAT.chrome, 0.36, 0.175, 0.056).rotation.z = i * Math.PI / 3; for (const y of [0.06, 0.37]) cyl(partOf('safe'), 0.018, 0.018, 0.07, MAT.chrome, -0.255, y, 0.12, 6);
-  const fb = partOf('fusebox'); bolts(fb, 0.38, 0.5, 0.025, 0.045); for (let i = 0; i < 3; i++) box(fb, 0.05, 0.02, 0.004, MAT.paper, -0.1 + i * 0.1, 0.18, 0.047);
+  const fb = partOf('fusebox'); bolts(fb, 0.5, 0.6, 0.022, 0.045);
+  // Raised frames on every cupboard door, and a bevelled edge on the worktops
+  const frame = (p, w, h, x, y, z, m = MAT.lightwood) => { border(p, w, h, 0.05, m, x, y, z, 0.016); box(p, w - 0.13, h - 0.13, 0.008, m, x, y + 0.065, z); };
+  for (const [x0, x1] of [[3.98, 5.38], [6.02, 7.2]]) { const w = x1 - x0, n = Math.round(w / 0.5); for (let i = 0; i < n; i++) frame(g, w / n - 0.04, 0.71, x0 + (i + 0.5) * w / n, 0.095, -1.924); box(g, w, 0.018, 0.02, MAT.chrome, (x0 + x1) / 2, 0.866, -1.885); }
+  for (const [x, w] of [[4.55, 1.3], [6.65, 1.1]]) for (const s of [-1, 1]) frame(g, w / 2 - 0.04, 0.59, x + s * w / 4, 1.53, -2.154);
+  const cab = partOf('cabinet'); for (const x of [-0.26, 0.21]) frame(cab, 0.43, 0.72, x, 0.08, 0.228); for (const x of [0.7, 1.14]) frame(cab, 0.43, 0.72, x, 0.08, 0.238);
 }
 function featuresBath() {
   const g = W.bath, tub = partOf('tub');

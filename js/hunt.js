@@ -95,7 +95,7 @@ function caught() {
   setTimeout(() => { $('dark').classList.add('on'); }, 300);   // one look, then black
   setTimeout(() => {
     const mine = inventory().filter(i => !game.slots.includes(i) && !(i === 'tape' && game.tapeIn));
-    if (!state.stolen && mine.length) state.stolen = mine.at(-1);
+    if (!state.stolen && mine.length) state.stolen = mine.at(-1); if (state.stolen === 'fuse') game.fuseIn = false;
     game.held = null; showStolen(); hideNeighbour(); save();
     [player.x, player.z, player.yaw, player.pitch] = [-1.3, 1.2, 0.95, -0.15]; player.lookLocked = false; game.busy = false; updateHud();
     $('dark').classList.remove('on'); say(state.stolen ? 's_caught' : 's_caughtNone');

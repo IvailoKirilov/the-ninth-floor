@@ -15,7 +15,7 @@ const ACTIONS = {
     calendar: () => { inspect('calendar', 'b_calendar'); addNote('calendar'); },
     chalk: () => { inspect('chalk'); addNote('chalk'); },
     painting: () => (isSolved('painting') ? inspect('painting') : say('s_paintMove')),
-    clock: () => say('s_clockHold'),
+    clock: () => say(isSolved('clock') ? 's_clock' : 's_clockHold'),
     drawer1: () => { slideDrawer('drawer1'); say('s_drawer1'); setTimeout(readNote('photo'), 500); },
     drawer2: () => { if (!isSolved('drawer')) { Sound.locked(); jiggle(W.drawer2); say('s_drawer2'); } },
     drawer3: () => { slideDrawer('drawer3'); say('s_drawer3'); setTimeout(readNote('torn'), 600); },
@@ -30,10 +30,9 @@ const ACTIONS = {
     jar: () => { if (!isSolved('jar')) say('s_jarClick'); },
     jars: () => say('s_jars'),
     plates: () => inspect('plates', 's_plates'),
-    fusebox: () => {
-      if (isSolved('fuse')) return;
-      if (!solve('fuse')) { Sound.spark(); say('s_fuseNone'); }
-    },
+    fusebox: () => (isSolved('fuse') ? say('s_fuseDone') : insertFuse()), mainlever: pullMain, loadcard: readNote('loadcard'),
+    ...Object.fromEntries(CONFIG.fuse.switches.map((_, i) => ['breaker' + i, () => flipBreaker(i)])),
+    news: readNote('news'), doormat: liftMat,
     switch: toggleLight,
     stove: () => say('s_stove'), 'knob-bird': () => say('s_stove'), 'knob-fish': () => say('s_stove'), 'knob-deer': () => say('s_stove'),
     oven: () => { if (!isSolved('stove')) { Sound.metal(); say('s_ovenShut'); } },
@@ -54,7 +53,7 @@ const ACTIONS = {
     // Red herrings and the cage
     cage: takeBack, plank: liftPlank, kclock: () => say('s_kclock'), cupboard: knockCupboard, cistern: openCistern, firebox: pullLever,
     bdoor: openBathDoor, tub: () => say(isSolved('pipes') ? 's_tubEmpty' : 's_tub'), bmirror: () => openBathMirror(),
-    valve1: () => say('s_valve'), valve2: () => say('s_valve'), valve3: () => say('s_valve'), valve4: () => say('s_valve'),
+    valve1: valveClick, valve2: valveClick, valve3: valveClick, valve4: valveClick,
     slot0: () => useSlot(0), slot1: () => useSlot(1), slot2: () => useSlot(2), slot3: () => useSlot(3), slot4: () => useSlot(4),
     board: () => (canSolve('report') ? openReport() : say(isSolved('offerings') ? 's_needStamp' : 's_board')),
   },
@@ -86,7 +85,7 @@ const ACTIONS = {
 
   /* ---------------- wheel ---------------- */
   wheel: {
-    clock: e => { if (game.clockHeld) turnClock(e.deltaY / 50); else say('s_clockHold'); },
+    clock: e => { if (game.clockHeld) turnClock(e.deltaY / 50); else say(isSolved('clock') ? 's_clock' : 's_clockHold'); },
     'knob-bird': e => turnKnob('bird', e), 'knob-fish': e => turnKnob('fish', e), 'knob-deer': e => turnKnob('deer', e),
   },
 
@@ -185,6 +184,29 @@ function showKnob(name) {
   W.burners[Object.keys(W.knobs).indexOf(name)].emissiveIntensity = v * 0.35;
 }
 
+/* ---------- PUZZLE: fuse box (fuse + the right switches FIRST, then the big lever) ---------- */
+const fuseIn = () => game.fuseIn && has('fuse');
+function insertFuse() {
+  if (fuseIn()) return say('s_fuseIn');
+  if (!has('fuse')) { Sound.spark(); return say('s_fuseNone'); }
+  game.fuseIn = true; Sound.place(); say('s_fuseIn'); updateHud();
+}
+function flipBreaker(i, now) {
+  if (isSolved('fuse') && !now) return say('s_fuseDone');
+  game.breakers[i] = !game.breakers[i]; move(W.breakers[i].rotation, 'x', game.breakers[i] ? -0.6 : 0.6, 0.12, now); if (now) return;
+  Sound.switch(); const on = CONFIG.fuse.switches.filter((_, k) => game.breakers[k]); say(on.length ? `${on.join(' + ')} A` : '0 A', true);        // what is on. The sum is the player's job.
+}
+function pullMain() {
+  if (isSolved('fuse')) return say('s_fuseDone');
+  if (!fuseIn()) { Sound.metal(); return insertFuse(); }
+  tween(0.5, k => { W.mainLever.rotation.x = Math.sin(k * Math.PI) * 0.8; }); Sound.metal();
+  if (game.breakers.every((on, i) => on === ANSWERS.breakers[i]) && solve('fuse')) return;
+  const { switches, amps, up } = CONFIG.fuse, on = switches.filter((_, i) => game.breakers[i]), sum = on.reduce((a, b) => a + b, 0);
+  if (!on.length) return say('s_fuseZero');
+  Sound.spark(); if (sum === amps && on.length !== up) return say('s_decoyFuse');
+  wrong('fuse', sum > amps ? 's_fuseHigh' : 's_fuseLow');
+}
+
 /* ---------- light switch ---------- */
 function toggleLight() {
   Sound.switch();
@@ -213,8 +235,8 @@ function turnCrank(e) {
 /* ---------- PUZZLE: three figures (number key FIRST, then click a hollow) ---------- */
 const FIGURES = ['bird', 'fish', 'deer'];
 function pickFigure(n) {
-  const mine = inventory().filter(i => FIGURES.includes(i) && !game.slots.includes(i));
-  if (mine[n]) { game.held = mine[n]; Sound.click(); updateHud(); }
+  const fig = FIGURES[n];                                                              // every figure keeps its own number
+  if (has(fig) && !game.slots.includes(fig) && !isSolved('offerings')) { game.held = fig; Sound.click(); updateHud(); }
 }
 function useSlot(i) {
   if (isSolved('offerings')) return;
@@ -283,6 +305,10 @@ function liftPlank() {
 }
 function knockCupboard() { Sound.play('knock', { vol: 0.5 }); game.knocks = (game.knocks || 0) + 1; if (game.knocks % 2) return say('s_cupboard'); setTimeout(() => { Sound.play('knock', { vol: 0.9, rate: 0.7, at: new THREE.Vector3(4.55, 1.8, -2.4) }); say('s_cupboardBack'); }, 900); }
 function openCistern() { if (!game.cistern) { game.cistern = true; Sound.metal(); move(W.cisternLid.position, 'x', 0.16, 0.6); move(W.cisternLid.rotation, 'y', 0.35, 0.6); } say('s_cistern'); }
+function liftMat() {
+  if (game.mat) return say('s_doormat'); game.mat = true; Sound.paper(); W.wrongKey.visible = true; say('s_doormat');
+  tween(1, k => { W.doormat.rotation.z = Math.sin(Math.min(1, k) * Math.PI) * 0.35; W.doormat.position.x = 7.63 - 0.2 * ease(k); refreshShadows(); }, () => { W.doormat.rotation.z = 0; });
+}
 function pullLever() {
   if (game.lever) return say('s_firebox2'); game.lever = true; Sound.metal(); move(W.fireLever.rotation, 'x', 0.9, 0.3); [0, 0.35, 0.7, 1.05].forEach(d => Sound.play('buzz', { vol: 0.3, delay: d })); say('s_firebox');
   if (!game.hunt) { game.blackout = 0.7; game.ghost = 'strike'; showNeighbour(11.7, 2.1, player.x, player.z); }
@@ -290,15 +316,20 @@ function pullLever() {
 
 /* ---------- PUZZLE: pipes (press and HOLD a valve; order matters) ---------- */
 function holdValve(n) { if (!isSolved('pipes')) { game.valve = { n, time: 0 }; Sound.play('squeak', { vol: 0.6 }); } }
-function releaseValve() { game.valve = null; }
+function releaseValve() { game.valve = null; if (game.valveTurned === Infinity) game.valveTurned = performance.now(); }
+/* A click also arrives after a long hold. Only a short one means: the player does not know how it works yet. */
+function valveClick() {
+  if (performance.now() - (game.valveTurned || -1e4) < 700) return;
+  say(isSolved('pipes') ? 's_valveDone' : 's_valve');
+}
 function updatePipes(dt) {
   if (isSolved('pipes')) return;
   const v = game.valve;
   if (v) {                                            // turning
     v.time += dt; W.valves[v.n - 1].userData.wheel.rotation.z -= dt * 4;
     if (v.time < 0.8) return;
-    game.valve = null; game.turned.push(v.n); game.knockTime = -3; Sound.play('pipe', { vol: 0.5, at: W.valves[v.n - 1].position });
-    say(game.turned.map(x => ['I', 'II', 'III', 'IV'][x - 1]).join(' · '), true);
+    game.valve = null; game.valveTurned = Infinity; game.turned.push(v.n); game.knockTime = -3; Sound.play('pipe', { vol: 0.5, at: W.valves[v.n - 1].position });
+    say(ANSWERS.valves.map((_, i) => ['–', 'I', 'II', 'III', 'IV'][game.turned[i] || 0]).join(' · '), true);          // five places: how many are still missing
     if (game.turned.length < ANSWERS.valves.length) return;
     const right = game.turned.join() === ANSWERS.valves.join(); game.turned = [];
     if (!right || !solve('pipes')) wrong('pipes', 's_valveBad');
@@ -309,7 +340,8 @@ function updatePipes(dt) {
   const before = Math.floor(game.knockTime / 0.7); game.knockTime += dt; const now = Math.floor(game.knockTime / 0.7);
   if (now !== before && now >= 0 && now < CONFIG.knocks.length) {
     const n = CONFIG.knocks[now], pipe = W.valves[n - 1]; Sound.play('pipe', { vol: 0.8, rate: 0.7 + n * 0.15, vary: 0, at: pipe.position });
-    tween(0.45, k => { pipe.position.x = 7.12 - Math.abs(Math.sin(k * 25)) * 0.035 * (1 - k); });
+    tween(0.6, k => { pipe.position.x = 7.12 - Math.abs(Math.sin(k * 28)) * 0.06 * (1 - k); pipe.userData.wheel.scale.setScalar(1 + 0.3 * (1 - k)); });
+    if (now === 0 && !game.heardPipes) { game.heardPipes = true; say('s_knocks'); }
   }
   if (game.knockTime > CONFIG.knocks.length * 0.7 + 3) game.knockTime = -0.4;
 }
@@ -332,9 +364,9 @@ const PROMPTS = {
 };
 for (const i of [1, 2, 3, 4]) PROMPTS['slot' + i] = PROMPTS.slot0;
 for (const i of [2, 3, 4]) PROMPTS['valve' + i] = PROMPTS.valve1;
-const DONE_WHEN = { jar: 'jar', clock: 'clock', drawer2: 'drawer', redbook: 'book', oven: 'stove', 'knob-bird': 'stove', 'knob-fish': 'stove', 'knob-deer': 'stove', fridge: 'fridge', crankbox: 'crank', painting: 'painting', valve1: 'pipes', valve2: 'pipes', valve3: 'pipes', valve4: 'pipes' };
+const DONE_WHEN = { jar: 'jar', clock: 'clock', drawer2: 'drawer', redbook: 'book', oven: 'stove', 'knob-bird': 'stove', 'knob-fish': 'stove', 'knob-deer': 'stove', fridge: 'fridge', crankbox: 'crank', painting: 'painting', valve1: 'pipes', valve2: 'pipes', valve3: 'pipes', valve4: 'pipes', slot0: 'offerings', slot1: 'offerings', slot2: 'offerings', slot3: 'offerings', slot4: 'offerings' };
 function promptFor(id) {
   if (isSolved(DONE_WHEN[id])) return '';
-  const list = PROMPTS[id] && (state.seen.includes(id) || HIDING[id]) ? PROMPTS[id] : [['k_lmb', 'u_use']];
+  const list = PROMPTS[id] && (state.seen.includes(id) || HIDING[id] || id.startsWith('knob-')) ? PROMPTS[id] : [['k_lmb', 'u_use']];
   return list.map(([k, u]) => `<span><kbd>${t(k)}</kbd>${t(u)}</span>`).join('');
 }

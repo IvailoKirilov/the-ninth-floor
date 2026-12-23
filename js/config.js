@@ -20,6 +20,9 @@ const CONFIG = {
   // Phone: heaviest first, the flying one last, then your own floor  -> 4 7 2 9
   phoneOrder: ['deer', 'fish', 'bird'], ownFloor: 9,
 
+  // Fuse box: exactly `up` switches must be on, and together they must take exactly `amps`.
+  fuse: { amps: 16, up: 3, switches: [6, 3, 10, 4, 5, 9] },
+
   // Dinner: only the dove's plate has bones. The recipe text gives the other two:
   // carp = dove / 2,  stag = carp + 3
   doveBones: 4, stagExtra: 3,
@@ -50,7 +53,7 @@ const CONFIG = {
   boilerSeconds: 12,
 
   // Red herrings: false answers with their own reaction. They never count as mistakes.
-  decoys: { phone: '3157', clock: { h: 8, m: 15 }, safe: '1987' },
+  decoys: { phone: '3157', advert: '2479', clock: { h: 8, m: 15 }, safe: '1987', count: 4 },
 
   gazeSeconds: 4,      // how long to look at the painting without moving
   shakesNeeded: 10,    // changes of direction while shaking the jar
@@ -65,6 +68,8 @@ const ANSWERS = {
   arrows: CONFIG.ride.slice(1).map((f, i) => (f > CONFIG.ride[i] ? 'ArrowUp' : 'ArrowDown')),
   boarding: CONFIG.ride.map(f => Object.keys(CONFIG.tenants).find(n => CONFIG.tenants[n].floor === f)).filter(Boolean),
   valves: [...CONFIG.knocks].reverse(),
+  // The set of switches that fits (found by trying all of them, so CONFIG.fuse can be changed freely)
+  breakers: Array.from({ length: 2 ** CONFIG.fuse.switches.length }, (_, n) => CONFIG.fuse.switches.map((a, i) => !!(n >> i & 1))).find(set => set.filter(Boolean).length === CONFIG.fuse.up && CONFIG.fuse.switches.reduce((s, a, i) => s + (set[i] ? a : 0), 0) === CONFIG.fuse.amps),
 };
 ANSWERS.slots = [0, 1, 2, 3, 4].map(i => ANSWERS.boarding[CONFIG.hollows.indexOf(i)] || null);
 
@@ -82,3 +87,4 @@ const ICONS = {
   flatKey: 'M6 8a4 4 0 1 1-.01 8A4 4 0 0 1 6 8zm4 3h12v5h-2v-2.500h-2V16h-2v-2.500h-6z',
   report: 'M5 2h10l4 4v16H5zM8 9h8v1.500H8zM8 13h8v1.500H8zM8 17h5v1.500H8z',
 };
+ANSWERS.lastIn = ANSWERS.boarding.at(-1);

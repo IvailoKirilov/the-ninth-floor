@@ -13,7 +13,8 @@ function openOverlay(kind, html) {
   game.mode = 'overlay'; player.keys.clear(); releaseJar(); updateFocus();
   overlayCleanup = null; $('side').hidden = true;
   // While solving a puzzle, every note found so far stays within reach.
-  $('strip').innerHTML = SOLVING.includes(kind.split(' ')[0]) ? state.notes.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('') : '';
+  // They wait behind ONE button, so that they can never cover the panel, however many there are.
+  $('strip').innerHTML = SOLVING.includes(kind.split(' ')[0]) && state.notes.length ? `<div id="stripList" hidden>${state.notes.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('')}</div><button data-toggle>${t('cluesT')} (${state.notes.length})</button>` : '';
   panel.className = kind; panel.innerHTML = html; overlay.hidden = false;
   document.exitPointerLock?.(); updateHud(); return true;
 }
@@ -23,12 +24,14 @@ function closeOverlay() {
 }
 /* Close only when the dark background itself was clicked:
    target = what was clicked, currentTarget = where the listener is. */
-overlay.addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('.close')) closeOverlay(); });
+// Not while solving: there a missed click must not throw the player out of the puzzle.
+overlay.addEventListener('click', e => { if ((e.target === e.currentTarget && !SOLVING.includes(panel.classList[0])) || e.target.closest('.close')) closeOverlay(); });
 overlay.addEventListener('contextmenu', e => e.preventDefault());
 
 $('strip').addEventListener('click', e => {
+  if (e.target.closest('[data-toggle]')) { $('stripList').hidden = !$('stripList').hidden; Sound.paper(); return; }
   const key = e.target.closest('[data-note]')?.dataset.note, side = $('side'); if (!key) return;
-  const same = !side.hidden && side.dataset.key === key; side.hidden = same; side.dataset.key = key; if (!same) { fillNote(side, key); Sound.paper(); }
+  const same = !side.hidden && side.dataset.key === key; side.hidden = same; side.dataset.key = key; $('stripList').hidden = true; if (!same) { fillNote(side, key); Sound.paper(); }
 });
 
 /* ---------- notes ---------- */
@@ -39,6 +42,8 @@ function noteBody(key) {
     const rows = CONFIG.ride.map((f, i) => `<li><b class="${i === CONFIG.smudged ? 'smudge' : ''}">${i === CONFIG.smudged ? '?' : f}</b><span>${text(f, i)}</span></li>`);
     return `<ol class="ride">${rows.join('')}</ol><p>${t('b_ridelog')}</p>`;
   }
+  // What the tape showed: written down once it has been seen
+  if (key === 'screen') return `<ul class="ride">${Object.keys(CONFIG.tenants).map(n => `<li><b>${CONFIG.tenants[n].floor}</b><span>${t('n_' + n)}</span></li>`).join('')}</ul><p>${t('b_screen')}</p>`;
   if (DRAWN[key]) return `<canvas width="${DRAWN[key][1]}" height="${DRAWN[key][2]}"></canvas><p>${t('b_' + key)}</p>`;
   return `<p>${t('b_' + key)}</p>`;
 }
@@ -142,8 +147,8 @@ function openPhone() {
   const add = d => {
     number += d; Sound.click(); $('dialled').textContent = [0, 1, 2, 3].map(i => number[i] ?? '–').join(' ');
     if (number.length < 4) return;
-    const right = number === ANSWERS.phone, odd = number === CONFIG.decoys.phone; number = ''; timer = -1;
-    setTimeout(() => { if (game.mode !== 'overlay' || !panel.classList.contains('phone')) return; Sound.voice(); if (right && canSolve('phone')) { closeOverlay(); solve('phone'); } else { timer = 0; $('dialled').textContent = '– – – –'; if (odd) say('s_decoyPhone'); else if (isSolved('phone')) say('s_phoneBad'); else wrong('phone', 's_phoneBad'); } }, 700);
+    const right = number === ANSWERS.phone, odd = { [CONFIG.decoys.phone]: 's_decoyPhone', [CONFIG.decoys.advert]: 's_decoyAdvert' }[number]; number = ''; timer = -1;
+    setTimeout(() => { if (game.mode !== 'overlay' || !panel.classList.contains('phone')) return; Sound.voice(); if (right && canSolve('phone')) { closeOverlay(); solve('phone'); } else { timer = 0; $('dialled').textContent = '– – – –'; if (odd) say(odd); else if (isSolved('phone')) say('s_phoneBad'); else wrong('phone', 's_phoneBad'); } }, 700);
   };
   overlayCleanup = () => { W.handset.visible = true; };
 }
@@ -236,7 +241,10 @@ function openRings() {
         step++; lamps(); if (step < CONFIG.waves.length) return;
         playing = true; setTimeout(() => {
           if (!$('waves')) return; const all = clean; step = 0; clean = true; playing = false; lamps();
-          if (all && canSolve('rings')) { closeOverlay(); solve('rings'); } else wrong('rings', 's_ringsBad');
+          if (all && canSolve('rings')) { closeOverlay(); solve('rings'); return; }
+          // Show the mistake inside the panel first, then count it
+          playing = true; Sound.bad(); $('waves').classList.add('bad'); $('ringMsg').innerHTML = t('s_ringsBad');
+          setTimeout(() => { if (!$('waves')) return; playing = false; $('waves').classList.remove('bad'); $('ringMsg').innerHTML = t('ringsHelp'); wrong('rings', 's_ringsBad'); }, 1500);
         }, 700);
       }, heard.length * 260 + 250);
     }, 0);
@@ -248,12 +256,13 @@ function openReport() {
   if (!openOverlay('report', `<form id="repForm" novalidate><h2>${t('repT')}</h2><p>${t('repLift')}</p>
     <label class="row">${t('repTime')}<input id="repTime" inputmode="numeric" autocomplete="off" placeholder="00:00" maxlength="5"></label>
     <label class="row">${t('repCount')}<select id="repCount">${[0, 1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join('')}</select></label>
+    <label class="row">${t('repLast')}<select id="repLast">${['bird', 'wolf', 'fish', 'deer'].map(n => `<option value="${n}">${t('n_' + n)}</option>`).join('')}</select></label>
     <fieldset class="row"><legend>${t('repChecked')}</legend><label><input type="radio" name="checked" value="yes" checked>${t('yes')}</label><label><input type="radio" name="checked" value="no">${t('no')}</label></fieldset>
     <div class="row sign"><span>${t('repSign')}</span><canvas id="sign" width="360" height="100"></canvas>${svgIcon('stamp', 'inkstamp')}</div><div class="btns"><button type="reset">${t('clearSign')}</button><button type="submit">${t('submit')}</button></div><p id="repMsg"></p></form><button class="close">${t('close')}</button>`)) return;
   const time = $('repTime'), form = $('repForm'), sign = $('sign'), g = sign.getContext('2d'); let ink = 0, last = null, honest = false;
   const clear = () => { ink = 0; g.clearRect(0, 0, 360, 100); g.font = '15px "PT Mono", monospace'; g.fillStyle = 'rgba(40,20,10,.62)'; g.textAlign = 'center'; g.fillText(t('signHere'), 180, 56); }; clear();
   time.addEventListener('input', () => { const d = time.value.replace(/\D/g, '').slice(0, 4); time.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; });
-  for (const el of [time, $('repCount')]) el.addEventListener('keydown', e => { if (e.code === 'Escape') closeOverlay(); e.stopPropagation(); });
+  for (const el of [time, $('repCount'), $('repLast')]) el.addEventListener('keydown', e => { if (e.code === 'Escape') closeOverlay(); e.stopPropagation(); });
   form.addEventListener('change', e => { if (e.target.name === 'checked') { honest = e.target.value === 'no'; honest ? Sound.tone(220, 1.5, { type: 'triangle' }) : Sound.bad(); } });
   const at = e => { const r = sign.getBoundingClientRect(); return [(e.clientX - r.left) * 360 / r.width, (e.clientY - r.top) * 100 / r.height]; };
   sign.addEventListener('pointerdown', e => { if (!ink) g.clearRect(0, 0, 360, 100); sign.setPointerCapture(e.pointerId); last = at(e); });
@@ -264,7 +273,8 @@ function openReport() {
     e.preventDefault(); const { h, m } = CONFIG.fallTime, [hh, mm] = time.value.split(':').map(Number);
     if (ink < 80) { Sound.bad(); $('repMsg').innerHTML = t('s_noSign'); return; }
     Sound.play('stamp', { vol: 0.8 });
-    const right = honest && hh % 12 === h % 12 && mm === m && Number($('repCount').value) === Object.keys(CONFIG.tenants).length;
+    const right = honest && hh % 12 === h % 12 && mm === m && Number($('repCount').value) === Object.keys(CONFIG.tenants).length && $('repLast').value === ANSWERS.lastIn;
+    if (!right && Number($('repCount').value) === CONFIG.decoys.count) { Sound.voice(); $('repMsg').innerHTML = t('s_decoyCount'); return; }   // believed the newspaper
     if (!right) {                                                    // never says WHICH answer is wrong
       game.quake = 0.5; if (!honest) game.blackout = 0.6; $('repMsg').innerHTML = t('s_lie');
       panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake'); wrong('report', 's_lie'); return;
