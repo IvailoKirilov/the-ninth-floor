@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Деветият етаж</title>
+<meta name="claude:search" content="The Ninth Floor (Деветият етаж): a first-person 3D escape room in a decaying Bulgarian panel block, in a retro low-poly horror style. The player explores a living room, kitchen, landing and lift, and solves puzzles with clicks, keys, wheel, dragging and forms. Playable in Bulgarian and English with mouse and keyboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-mode="menu">
+<canvas id="view"></canvas>
+
+<!-- DOM twins of the 3D objects. world.js fills these rooms. -->
+<div id="world" hidden>
+  <section id="room-living"></section>
+  <section id="room-kitchen"></section>
+  <section id="room-bath"></section>
+  <section id="room-landing"></section>
+  <section id="room-lift"></section>
+</div>
+
+<div id="hud">
+  <div id="cross"></div><div id="gaze"></div><div id="aim"><div id="label"></div><div id="prompt"></div></div>
+  <p id="say" role="status"></p>
+  <div id="got"></div>
+  <ul id="inv"></ul>
+  <div id="clickme" data-t="clickToPlay" hidden></div>
+</div>
+<aside id="log" hidden><h2 data-t="logT"></h2><ol id="logLines"></ol></aside>
+<div id="counter" hidden>9</div>
+<div id="hide"></div>
+<div id="dark"></div>
+
+<div id="overlay" hidden><div id="panel"></div><div id="side" hidden></div><div id="strip"></div></div>
+
+<main id="menu">
+  <h1 id="menuTitle" data-t="title">Деветият етаж</h1>
+  <p class="tag" data-t="tagline"></p>
+  <nav>
+    <button data-do="resume" data-t="resume" hidden></button>
+    <button data-do="continue" data-t="cont" hidden></button>
+    <button data-do="new" data-t="newGame"></button>
+    <button data-do="controls" data-t="controlsTitle"></button>
+  </nav>
+  <form id="settings">
+    <label><span data-t="sens"></span><input type="range" name="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
+    <label><span data-t="volume"></span><input type="range" name="volume" min="0" max="1" step="0.05" value="0.7"></label>
+    <fieldset><legend data-t="graphics"></legend><label><input type="radio" name="gfx" value="retro" checked><span data-t="retro"></span></label><label><input type="radio" name="gfx" value="clear"><span data-t="clear"></span></label></fieldset>
+    <fieldset><legend>Език / Language</legend><label><input type="radio" name="lang" value="bg"><span>Български</span></label><label><input type="radio" name="lang" value="en"><span>English</span></label></fieldset>
+  </form>
+  <div id="controls" hidden></div>
+  <p class="warn" data-t="warning"></p>
+</main>
+
+<div id="white"></div>
+<section id="end" hidden><h1 data-t="endT"></h1><p data-t="endB"></p><dl id="stats"></dl><button id="again" data-t="again"></button></section>
+<div id="loading" data-t="loading">…</div>
+
+<script src="js/lib/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/text.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sounds.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/world.js"></script>
+<script src="js/details.js"></script>
+<script src="js/models.js"></script>
+<script src="js/mirror.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/player.js"></script>
+<script src="js/events.js"></script>
+<script src="js/hunt.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/overlays.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

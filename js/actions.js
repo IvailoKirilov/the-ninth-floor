@@ -1,0 +1,338 @@
+/* ============================================================
+   ACTIONS – what each 3D object does for each event type.
+   ACTIONS[event type][object id] = function
+   The delegated listener in events.js looks functions up here.
+   ============================================================ */
+const readNote = key => () => { Sound.paper(); openNote(key); };
+const speak = (key, sound) => () => { sound?.(); say(key); };
+
+const ACTIONS = {
+  /* ---------------- simple clicks ---------------- */
+  click: {
+    letter: readNote('letter'), recipe: readNote('recipe'), notice: readNote('notice'),
+    ridelog: readNote('ridelog'),
+    // Pictures: the camera leans in, no window (hunt.js -> inspect)
+    calendar: () => { inspect('calendar', 'b_calendar'); addNote('calendar'); },
+    chalk: () => { inspect('chalk'); addNote('chalk'); },
+    painting: () => (isSolved('painting') ? inspect('painting') : say('s_paintMove')),
+    clock: () => say('s_clockHold'),
+    drawer1: () => { slideDrawer('drawer1'); say('s_drawer1'); setTimeout(readNote('photo'), 500); },
+    drawer2: () => { if (!isSolved('drawer')) { Sound.locked(); jiggle(W.drawer2); say('s_drawer2'); } },
+    drawer3: () => { slideDrawer('drawer3'); say('s_drawer3'); setTimeout(readNote('torn'), 600); },
+    books: () => say('s_books'),
+    redbook: () => { if (!isSolved('book')) { Sound.click(); say('s_book1'); } },
+    radio: () => { Sound.static(); Sound.voice(); say('s_radio'); },
+    window: speak('s_window', () => Sound.creak()),
+    vcr: insertTape,
+    tv: () => { if (game.tapeIn) openTV(); else { Sound.static(); say('s_tvOff'); } },
+    phone: () => openPhone(),
+    kdoor: () => { if (!isSolved('phone')) { Sound.locked(); jiggle(W.kdoor); say('s_kdoor'); } },
+    jar: () => { if (!isSolved('jar')) say('s_jarClick'); },
+    jars: () => say('s_jars'),
+    plates: () => inspect('plates', 's_plates'),
+    fusebox: () => {
+      if (isSolved('fuse')) return;
+      if (!solve('fuse')) { Sound.spark(); say('s_fuseNone'); }
+    },
+    switch: toggleLight,
+    stove: () => say('s_stove'), 'knob-bird': () => say('s_stove'), 'knob-fish': () => say('s_stove'), 'knob-deer': () => say('s_stove'),
+    oven: () => { if (!isSolved('stove')) { Sound.metal(); say('s_ovenShut'); } },
+    fridge: () => { if (!isSolved('fridge')) say('s_fridge'); },
+    safe: () => { if (!isSolved('safe')) openSafe(); },
+    sink: speak('s_sink', () => Sound.play('drip')),
+    fdoor: () => { if (!isSolved('frontdoor') && !solve('frontdoor')) { Sound.locked(); say('s_fdoor'); } },
+    mail: () => openMail(),
+    crankbox: () => { if (!isSolved('crank')) say(canSolve('crank') ? 's_crankHow' : 's_crankNone'); },
+    rings: () => (isSolved('crank') ? openRings() : (Sound.thud(), say('s_ringsOff'))),
+    liftdoor: () => { if (!isSolved('rings')) { Sound.metal(); say('s_liftShut'); } },
+    gate: speak('s_gate', () => Sound.play('gate', { vol: 0.35 })),
+    mirror: () => { inspect('mirror', 'b_cabin'); addNote('cabin'); },
+    // Hiding places
+    wardrobe: () => enterHiding('wardrobe'), undertable: () => enterHiding('undertable'), curtain: () => enterHiding('curtain'), locker: () => enterHiding('locker'),
+    // Hot water: switch outside -> boiler -> red tap -> steam
+    bswitch: toggleBoiler, boiler: () => say(game.heat >= 1 ? 's_boilerHot' : game.boiler ? 's_boilerWarm' : 's_boilerOff'), taphot: openHotTap, tapcold: () => { Sound.play('squeak', { vol: 0.4 }); Sound.play('drip', { delay: 0.4 }); say('s_cold'); },
+    // Red herrings and the cage
+    cage: takeBack, plank: liftPlank, kclock: () => say('s_kclock'), cupboard: knockCupboard, cistern: openCistern, firebox: pullLever,
+    bdoor: openBathDoor, tub: () => say(isSolved('pipes') ? 's_tubEmpty' : 's_tub'), bmirror: () => openBathMirror(),
+    valve1: () => say('s_valve'), valve2: () => say('s_valve'), valve3: () => say('s_valve'), valve4: () => say('s_valve'),
+    slot0: () => useSlot(0), slot1: () => useSlot(1), slot2: () => useSlot(2), slot3: () => useSlot(3), slot4: () => useSlot(4),
+    board: () => (canSolve('report') ? openReport() : say(isSolved('offerings') ? 's_needStamp' : 's_board')),
+  },
+
+  /* ---------------- double click ---------------- */
+  dblclick: {
+    redbook: () => solve('book'),
+    // Combination: wheel on three knobs FIRST, then a double click on the oven.
+    oven: () => {
+      if (isSolved('stove')) return;
+      const right = Object.keys(game.knobs).every(n => game.knobs[n] === ANSWERS.bones[n]);
+      if (!right || !solve('stove')) { jiggle(W.oven); wrong('stove', 's_ovenBad'); }
+    },
+  },
+
+  /* ---------------- right click ---------------- */
+  contextmenu: {
+    drawer2: () => {
+      if (isSolved('drawer')) return;
+      if (!solve('drawer')) { Sound.locked(); jiggle(W.drawer2); say('s_drawer2key'); }
+    },
+  },
+
+  /* ---------------- hold the mouse button on the jar... ---------------- */
+  mousedown: {
+    jar: e => { if (e.button === 0 && canSolve('jar')) { game.shake = { count: 0, dir: 0 }; player.lookLocked = true; Sound.play('jar', { vol: 0.6 }); } },
+    valve1: () => holdValve(1), valve2: () => holdValve(2), valve3: () => holdValve(3), valve4: () => holdValve(4),
+  },
+
+  /* ---------------- wheel ---------------- */
+  wheel: {
+    clock: e => { if (game.clockHeld) turnClock(e.deltaY / 50); else say('s_clockHold'); },
+    'knob-bird': e => turnKnob('bird', e), 'knob-fish': e => turnKnob('fish', e), 'knob-deer': e => turnKnob('deer', e),
+  },
+
+  /* ---------------- keyboard while looking at an object ---------------- */
+  keydown: {
+    clock: e => {
+      if (isSolved('clock')) return;
+      if (e.code === 'KeyR') game.clockHeld = true;
+      if (game.clockHeld && e.code === 'ArrowUp') turnClock(1);
+      if (game.clockHeld && e.code === 'ArrowDown') turnClock(-1);
+    },
+    fridge: e => {
+      if (e.repeat || isSolved('fridge') || !['ArrowUp', 'ArrowDown'].includes(e.code)) return;
+      game.arrows.push(e.code);
+      Sound.tone(e.code === 'ArrowUp' ? 330 : 220, 0.25, { type: 'triangle' });
+      say(game.arrows.map(a => (a === 'ArrowUp' ? '↑' : '↓')).join(' '), true);
+      if (game.arrows.length < ANSWERS.arrows.length) return;
+      const right = game.arrows.every((a, i) => a === ANSWERS.arrows[i]);
+      game.arrows = [];
+      if (!right || !solve('fridge')) { jiggle(W.fridgeDoor); wrong('fridge', 's_fridgeBad'); }
+    },
+    crankbox: turnCrank,
+  },
+  keyup: {
+    // Letting go of R = "this is my answer".
+    clock: e => { if (e.code === 'KeyR' && game.clockHeld) { game.clockHeld = false; checkClock(); } },
+  },
+
+  /* ---------------- looking at / looking away ---------------- */
+  mouseover: {
+    jar: () => { if (!isSolved('jar')) tween(0.6, k => { W.jar.rotation.z = Math.sin(k * 22) * 0.09 * (1 - k); }); },
+    painting: () => { if (!isSolved('painting')) game.gaze = 0.001; },
+  },
+  mouseout: {
+    valve1: () => releaseValve(), valve2: () => releaseValve(), valve3: () => releaseValve(), valve4: () => releaseValve(),
+    painting: () => { game.gaze = 0; }, clock: () => { if (game.clockHeld) { game.clockHeld = false; checkClock(); } } },
+};
+
+/* ---------- PUZZLE: portrait (time + no mousemove) ---------- */
+function gazeMoved(e) {
+  if (game.gaze && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) { if (game.gaze > 1.2) say('s_paintMove'); game.gaze = 0.001; }
+}
+function updateGaze(dt) {
+  if (!game.gaze || !focusEl) return;
+  const before = Math.floor(game.gaze); game.gaze += dt;
+  if (Math.floor(game.gaze) > before) Sound.tone(70, 0.2, { vol: 0.35, to: 45 });     // he counts
+  if (game.gaze >= CONFIG.gazeSeconds) { game.gaze = 0; solve('painting'); }
+}
+
+/* ---------- PUZZLE: clock (hold R + wheel, then release R) ---------- */
+function turnClock(steps) {
+  if (isSolved('clock')) return;
+  game.clockRest += steps; const whole = Math.trunc(game.clockRest); game.clockRest -= whole;
+  if (!whole) return;
+  game.minutes = (game.minutes + whole * 5 + 720) % 720;                             // 5 minutes per step
+  setHands(game.minutes); Sound.ratchet();
+}
+function setHands(min) { W.minuteHand.rotation.z = -min / 60 * Math.PI * 2; W.hourHand.rotation.z = -min / 720 * Math.PI * 2; }
+function checkClock() {
+  if (isSolved('clock') || game.minutes === 0) return;
+  const target = (CONFIG.fallTime.h % 12) * 60 + CONFIG.fallTime.m;
+  if (Math.abs(game.minutes - target) <= 5 && solve('clock')) return;
+  const odd = CONFIG.decoys.clock; if (game.minutes === (odd.h % 12) * 60 + odd.m) { Sound.voice(); say('s_decoyClock'); } else wrong('clock', 's_clockLocked');
+  const from = game.minutes; game.minutes = 0; tween(1, k => setHands(from * (1 - k)));
+}
+
+/* ---------- PUZZLE: tape ---------- */
+function insertTape() {
+  if (game.tapeIn) return openTV();
+  if (!has('tape')) return say('s_vcrNone');
+  game.tapeIn = true; Sound.place(); Sound.static(); say('s_vcr'); addNote('tapebox');
+}
+
+/* ---------- PUZZLE: jar (mousedown + shaking mousemove, before mouseup) ---------- */
+const JAR_LID_Y = 0.2075;
+function shakeJar(e) {
+  const s = game.shake; if (!s) return;
+  W.jar.rotation.z = THREE.MathUtils.clamp(e.movementX * 0.02, -0.35, 0.35);
+  const dir = Math.abs(e.movementX) > 3 ? Math.sign(e.movementX) : 0;
+  if (!dir || dir === s.dir) return;
+  s.dir = dir; if (s.count % 4 === 3) Sound.play('jar', { vol: 0.6, vary: 0.2 });
+  W.jarLid.position.y = JAR_LID_Y + s.count * 0.0035;                                  // the lid visibly climbs
+  if (++s.count >= CONFIG.shakesNeeded) { releaseJar(); solve('jar'); }
+}
+function releaseJar() { if (!game.shake) return; game.shake = null; player.lookLocked = false; W.jar.rotation.z = 0; if (!isSolved('jar')) W.jarLid.position.y = JAR_LID_Y; }
+
+/* ---------- PUZZLE: stove ---------- */
+function turnKnob(name, e) {
+  if (isSolved('stove')) return;
+  const now = performance.now(); if (now - game.knobTime < 90) return; game.knobTime = now;   // trackpads send many events
+  const v = game.knobs[name] = (game.knobs[name] + (e.deltaY > 0 ? 1 : -1) + 7) % 7;
+  showKnob(name); Sound.ratchet(); say(`${t('a_' + name)}: ${v}`, true);
+}
+function showKnob(name) {
+  const v = game.knobs[name]; W.knobs[name].rotation.z = -v * 0.75;
+  W.burners[Object.keys(W.knobs).indexOf(name)].emissiveIntensity = v * 0.35;
+}
+
+/* ---------- light switch ---------- */
+function toggleLight() {
+  Sound.switch();
+  if (!isSolved('fuse')) return say('s_switchDark');
+  game.light = !game.light; W.switchKey.rotation.x = game.light ? 0 : 0.5;
+  if (game.light) { if (game.ghost === 'dark') hideNeighbour(); return; }
+  say(player.flashOn ? 's_flashGlow' : 's_lightOff');
+  if (!isSolved('safe')) { game.ghost = 'dark'; showNeighbour(6.75, -1.6, 4.5, 1.6); }
+}
+const kitchenIsDark = () => isSolved('fuse') && !game.light && !player.flashOn;
+
+/* ---------- PUZZLE: generator (Q, E, Q, E... before the charge drains) ---------- */
+function turnCrank(e) {
+  if (e.repeat || !['KeyQ', 'KeyE'].includes(e.code) || isSolved('crank')) return;
+  if (!canSolve('crank')) return say('s_crankNone');
+  W.crankHandle.visible = true;
+  if (e.code === game.lastCrank) return;                                              // must alternate
+  game.lastCrank = e.code; game.charge += 1 / CONFIG.crankTurns; game.crankAngle -= Math.PI; Sound.play('crank', { vol: 0.6, rate: 0.8 + game.charge * 0.5 });
+  if (game.charge > 0.25 && game.charge < 0.33) say('s_crankSlow');
+  if (game.charge >= 1) { solve('crank'); return; }
+  const spots = [[0.75, 8.6, -0.35], [0.5, 8.5, 0.6], [0.25, 8, 1.4]];
+  const spot = spots.find(s => game.charge >= s[0]);
+  if (spot && game.ghostSpot !== spot[0]) { game.ghostSpot = spot[0]; game.ghost = 'crank'; game.blackout = 0.35; showNeighbour(spot[1], spot[2], player.x, player.z); }
+}
+
+/* ---------- PUZZLE: three figures (number key FIRST, then click a hollow) ---------- */
+const FIGURES = ['bird', 'fish', 'deer'];
+function pickFigure(n) {
+  const mine = inventory().filter(i => FIGURES.includes(i) && !game.slots.includes(i));
+  if (mine[n]) { game.held = mine[n]; Sound.click(); updateHud(); }
+}
+function useSlot(i) {
+  if (isSolved('offerings')) return;
+  if (game.slots[i]) { game.slots[i] = null; Sound.click(); }
+  else if (game.held) { game.slots[i] = game.held; game.held = null; Sound.place(); }
+  else return say(inventory().some(x => FIGURES.includes(x)) ? 's_slotPick' : 's_slotNone');
+  drawSlots(); updateHud();
+  if (game.slots.filter(Boolean).length < 3) return;                                   // two hollows stay empty
+  if (game.slots.every((s, n) => s === ANSWERS.slots[n]) && solve('offerings')) return;
+  game.busy = true;
+  setTimeout(() => { game.busy = false; game.slots = [null, null, null, null, null]; drawSlots(); updateHud(); game.quake = 0.6; wrong('offerings', 's_slotBad'); }, 700);
+}
+function drawSlots() {
+  W.slots.forEach((s, i) => { if (s.userData.fig) { s.remove(s.userData.fig); s.userData.fig = null; } if (game.slots[i]) s.userData.fig = boneFigure(s, game.slots[i], 0, 0.05, 0.03, 0.13); });
+}
+
+/* ---------- keys that work everywhere ---------- */
+function globalKey(e) {
+  switch (e.code) {
+    case 'KeyF': player.flashOn = !player.flashOn; Sound.click(); if (kitchenIsDark() && currentRoom() === 'kitchen') say('s_lightOff'); break;
+    case 'Tab': case 'KeyJ': openJournal(); break;
+    case 'KeyH': showHint(); break;
+    case 'KeyK': openControls(); break;
+    case 'KeyL': game.log = !game.log; $('log').hidden = !game.log; break;
+    case 'Digit1': case 'Digit2': case 'Digit3': pickFigure(Number(e.code.slice(-1)) - 1); break;
+  }
+}
+function showHint() {
+  const open = Object.keys(PUZZLES).filter(canSolve), id = open.find(p => PUZZLES[p].room === currentRoom()) || open[0];
+  if (state.stolen) return say('h_stolen');
+  if (!id) return say('s_noHint');
+  // First press: a nudge. Second press for the same puzzle: the method.
+  const again = state.hintFor === id; state.hintFor = again ? null : id; state.hints++; say((again ? 'h_' : 'n1_') + id);
+}
+
+/* ---------- bathroom door ---------- */
+function openBathDoor() {
+  if (game.bathOpen) return;
+  if (!isSolved('fuse')) { Sound.locked(); return say('s_bdoor'); }
+  game.bathOpen = true; Sound.door(); move(W.bdoor.rotation, 'y', -1.7, 1.4); W.bdoorBlock.on = false;
+}
+
+/* ---------- hot water for the mirror ---------- */
+function toggleBoiler() {
+  Sound.switch(); game.boiler = !game.boiler; W.boilerKey.rotation.x = game.boiler ? 0.35 : 0; if (!game.boiler) game.heat = 0; say(game.boiler ? 's_boilerOn' : 's_boilerCut');
+}
+function openHotTap() {
+  Sound.play('squeak', { vol: 0.5 }); tween(0.5, k => { W.taphot.rotation.y = k * 2.4 * (game.hot ? 1 : -1); });
+  if (game.hot) { game.hot = false; W.stream.visible = false; return say('s_tapShut'); }
+  if (game.heat < 1) { Sound.play('drip', { delay: 0.4 }); return say(game.boiler ? 's_warming' : 's_noHot'); }
+  game.hot = true; W.stream.visible = true; Sound.play('drain', { vol: 0.35, rate: 1.25 }); say('s_hot');
+}
+function updateWater(dt, time) {
+  const was = game.heat; if (game.boiler) game.heat = Math.min(1, game.heat + dt / CONFIG.boilerSeconds);
+  if (was < 1 && game.heat === 1 && currentRoom() !== 'living') Sound.switch();                   // the thermostat clicks
+  W.switchLamp.material.emissiveIntensity = game.boiler ? 1.6 : 0; W.boilerLamp.material.emissiveIntensity = game.boiler && game.heat < 1 ? 1.6 : 0;
+  game.steam = THREE.MathUtils.clamp(game.steam + (game.hot ? dt / 6 : -dt / 90), 0, 1);
+  updateSteam(dt, time); updateMirror(dt);                            // mirror.js
+}
+
+/* ---------- red herrings: always an answer, never a punishment ---------- */
+function liftPlank() {
+  if (game.plank) return say('s_plank'); game.plank = true; Sound.creak(); move(W.plank.rotation, 'z', 0.5, 0.7); move(W.plank.position, 'y', 0.14, 0.7); say('s_plank');
+}
+function knockCupboard() { Sound.play('knock', { vol: 0.5 }); game.knocks = (game.knocks || 0) + 1; if (game.knocks % 2) return say('s_cupboard'); setTimeout(() => { Sound.play('knock', { vol: 0.9, rate: 0.7, at: new THREE.Vector3(4.55, 1.8, -2.4) }); say('s_cupboardBack'); }, 900); }
+function openCistern() { if (!game.cistern) { game.cistern = true; Sound.metal(); move(W.cisternLid.position, 'x', 0.16, 0.6); move(W.cisternLid.rotation, 'y', 0.35, 0.6); } say('s_cistern'); }
+function pullLever() {
+  if (game.lever) return say('s_firebox2'); game.lever = true; Sound.metal(); move(W.fireLever.rotation, 'x', 0.9, 0.3); [0, 0.35, 0.7, 1.05].forEach(d => Sound.play('buzz', { vol: 0.3, delay: d })); say('s_firebox');
+  if (!game.hunt) { game.blackout = 0.7; game.ghost = 'strike'; showNeighbour(11.7, 2.1, player.x, player.z); }
+}
+
+/* ---------- PUZZLE: pipes (press and HOLD a valve; order matters) ---------- */
+function holdValve(n) { if (!isSolved('pipes')) { game.valve = { n, time: 0 }; Sound.play('squeak', { vol: 0.6 }); } }
+function releaseValve() { game.valve = null; }
+function updatePipes(dt) {
+  if (isSolved('pipes')) return;
+  const v = game.valve;
+  if (v) {                                            // turning
+    v.time += dt; W.valves[v.n - 1].userData.wheel.rotation.z -= dt * 4;
+    if (v.time < 0.8) return;
+    game.valve = null; game.turned.push(v.n); game.knockTime = -3; Sound.play('pipe', { vol: 0.5, at: W.valves[v.n - 1].position });
+    say(game.turned.map(x => ['I', 'II', 'III', 'IV'][x - 1]).join(' · '), true);
+    if (game.turned.length < ANSWERS.valves.length) return;
+    const right = game.turned.join() === ANSWERS.valves.join(); game.turned = [];
+    if (!right || !solve('pipes')) wrong('pipes', 's_valveBad');
+    return;
+  }
+  if (currentRoom() !== 'bath' || game.mode !== 'play') return;
+  // The pipes repeat their knocking: one knock every 0.7 s, then a long pause.
+  const before = Math.floor(game.knockTime / 0.7); game.knockTime += dt; const now = Math.floor(game.knockTime / 0.7);
+  if (now !== before && now >= 0 && now < CONFIG.knocks.length) {
+    const n = CONFIG.knocks[now], pipe = W.valves[n - 1]; Sound.play('pipe', { vol: 0.8, rate: 0.7 + n * 0.15, vary: 0, at: pipe.position });
+    tween(0.45, k => { pipe.position.x = 7.12 - Math.abs(Math.sin(k * 25)) * 0.035 * (1 - k); });
+  }
+  if (game.knockTime > CONFIG.knocks.length * 0.7 + 3) game.knockTime = -0.4;
+}
+
+/* ---------- punishment for guessing ---------- */
+function punish() {
+  const spots = { living: [[2.3, 0.2], [-2.2, -0.6], [1.7, -1.6]], kitchen: [[6.6, 0.8], [3.9, 1.9], [6.6, -1.4]], bath: [[6.4, 3.1], [5.7, 4.6]], landing: [[8, 1.4], [11.6, 1.6], [9.5, -1.6]], lift: [[10, -1.2]] }[currentRoom()];
+  const far = s => Math.hypot(s[0] - player.x, s[1] - player.z), spot = spots.filter(s => far(s) > 1).sort((a, b) => far(a) - far(b))[0] || spots[0];
+  game.blackout = 0.9; game.ghost = 'strike'; showNeighbour(spot[0], spot[1], player.x, player.z); Sound.scare();
+}
+
+/* ---------- control prompts: [key, text] for objects that need more than a click ---------- */
+const PROMPTS = {
+  wardrobe: [['k_lmb', 'u_hide']], undertable: [['k_lmb', 'u_hide']], curtain: [['k_lmb', 'u_hide']], locker: [['k_lmb', 'u_hide']],
+  jar: [['k_lmb', 'u_shake']], clock: [['R', 'u_hold'], ['k_wheel', 'u_hands'], ['R', 'u_release']],
+  drawer2: [['k_lmb', 'u_pull'], ['k_rmb', 'u_pullOther']], redbook: [['k_lmb', 'u_read'], ['k_dbl', 'u_tug']],
+  oven: [['k_dbl', 'u_openHard']], 'knob-bird': [['k_wheel', 'u_turn']], 'knob-fish': [['k_wheel', 'u_turn']], 'knob-deer': [['k_wheel', 'u_turn']],
+  fridge: [['↑ ↓', 'u_direction']], crankbox: [['Q', 'u_left'], ['E', 'u_right']], painting: [['k_mouse', 'u_still']],
+  slot0: [['1 2 3', 'u_pick'], ['k_lmb', 'u_place']], valve1: [['k_lmbHold', 'u_turn']],
+};
+for (const i of [1, 2, 3, 4]) PROMPTS['slot' + i] = PROMPTS.slot0;
+for (const i of [2, 3, 4]) PROMPTS['valve' + i] = PROMPTS.valve1;
+const DONE_WHEN = { jar: 'jar', clock: 'clock', drawer2: 'drawer', redbook: 'book', oven: 'stove', 'knob-bird': 'stove', 'knob-fish': 'stove', 'knob-deer': 'stove', fridge: 'fridge', crankbox: 'crank', painting: 'painting', valve1: 'pipes', valve2: 'pipes', valve3: 'pipes', valve4: 'pipes' };
+function promptFor(id) {
+  if (isSolved(DONE_WHEN[id])) return '';
+  const list = PROMPTS[id] && (state.seen.includes(id) || HIDING[id]) ? PROMPTS[id] : [['k_lmb', 'u_use']];
+  return list.map(([k, u]) => `<span><kbd>${t(k)}</kbd>${t(u)}</span>`).join('');
+}

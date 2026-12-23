@@ -1,0 +1,87 @@
+/* ============================================================
+   STATE – one shared source of truth for the whole game.
+   Every puzzle says what it REQUIRES, what it GIVES and what it USES.
+   solve() is the only function that can mark a puzzle as solved, and it
+   refuses when the requirements are missing. That is why nobody can jump
+   straight to the final mechanism.
+   ============================================================ */
+const PUZZLES = {
+  // Living room
+  painting:  { room: 'living',  requires: [] },
+  clock:     { room: 'living',  requires: ['painting'], gives: ['clockKey'] },
+  drawer:    { room: 'living',  requires: ['clock'],    uses: ['clockKey'], gives: ['tape'] },
+  tv:        { room: 'living',  requires: ['drawer'],   uses: ['tape'] },
+  phone:     { room: 'living',  requires: ['tv'] },
+  book:      { room: 'living',  requires: [],           gives: ['bird'] },
+  // Kitchen
+  jar:       { room: 'kitchen', requires: ['phone'],    gives: ['fuse'] },
+  fuse:      { room: 'kitchen', requires: ['jar'],      uses: ['fuse'] },
+  stove:     { room: 'kitchen', requires: ['fuse'],     gives: ['fish'] },
+  fridge:    { room: 'kitchen', requires: ['fuse'],     gives: ['crank'] },
+  safe:      { room: 'kitchen', requires: ['fuse'],     gives: ['flatKey'] },
+  frontdoor: { room: 'kitchen', requires: ['safe'],     uses: ['flatKey'] },
+  // Bathroom
+  bmirror:   { room: 'bath',    requires: ['fuse'] },
+  pipes:     { room: 'bath',    requires: ['bmirror'],  gives: ['stamp'] },
+  // Landing
+  mail:      { room: 'landing', requires: ['frontdoor', 'tv'],     gives: ['deer', 'report'] },
+  crank:     { room: 'landing', requires: ['frontdoor', 'fridge'], uses: ['crank'] },
+  rings:     { room: 'landing', requires: ['crank'] },
+  // Lift = finale: needs something from every room
+  offerings: { room: 'lift',    requires: ['rings', 'book', 'stove', 'mail'], uses: ['bird', 'fish', 'deer'] },
+  report:    { room: 'lift',    requires: ['offerings', 'clock', 'pipes'], uses: ['report', 'stamp'] },
+};
+
+const SAVE_KEY = 'ninth-floor-save-2';
+const freshState = () => ({ solved: [], notes: [], seen: [], stolen: null, seconds: 0, hints: 0, events: 0 });
+let state = freshState();
+
+const isSolved = id => state.solved.includes(id);
+const canSolve = id => !isSolved(id) && PUZZLES[id].requires.every(isSolved) && (PUZZLES[id].uses || []).every(has);
+
+/* The inventory is CALCULATED from the solved puzzles, so it can never be out of sync. */
+function inventory() {
+  const given = state.solved.flatMap(id => PUZZLES[id].gives || []);
+  const used = state.solved.flatMap(id => PUZZLES[id].uses || []);
+  return given.filter(item => !used.includes(item) && item !== state.stolen);     // stolen = in the birdcage (hunt.js)
+}
+const has = item => inventory().includes(item);
+
+function solve(id) {
+  if (!canSolve(id)) return false;
+  state.solved.push(id);
+  game.strikes[id] = 0;
+  save();
+  EFFECTS[id](false);                       // change the 3D world (effects.js)
+  showItems(PUZZLES[id].gives || []);
+  return true;
+}
+
+/* ---------- wrong answers ----------
+   Guessing must cost something, more each time:
+   1st mistake: only a line.  2nd: the lights fail and he shows himself.  3rd: he comes for you. */
+function wrong(id, line) {
+  const n = game.strikes[id] = (game.strikes[id] || 0) + 1; Sound.bad();
+  if (n < CONFIG.strikes - 1) { say(line); return; }
+  closeOverlay();
+  if (n < CONFIG.strikes) { punish(); say('s_strike'); return; }
+  game.strikes[id] = 0; startHunt();
+}
+
+function addNote(key) { if (!state.notes.includes(key)) { state.notes.push(key); save(); } }
+
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* storage may be blocked */ }
+}
+function loadSave() {
+  try {
+    const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!data || !Array.isArray(data.solved)) return null;
+    // Re-check the order so that an edited save cannot skip puzzles either.
+    const ok = [];
+    for (const id of data.solved)
+      if (PUZZLES[id] && PUZZLES[id].requires.every(r => ok.includes(r))) ok.push(id);
+    return { ...freshState(), ...data, solved: ok };
+  } catch { return null; }
+}
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } }

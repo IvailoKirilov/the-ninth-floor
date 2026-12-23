@@ -1,0 +1,268 @@
+/* ============================================================
+   OVERLAYS – close-up panels made of ordinary HTML.
+   Here the DOM events are 100% native: forms, sliders, drag & drop,
+   pointer dragging, nested elements.
+   ============================================================ */
+const overlay = $('overlay'), panel = $('panel');
+let overlayCleanup = null;
+const SOLVING = ['tv', 'phone', 'safe', 'mail', 'rings', 'report'];
+const svgIcon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${ICONS[name]}"/></svg>`;
+
+function openOverlay(kind, html) {
+  if (game.mode !== 'play' && game.mode !== 'overlay') return false;
+  game.mode = 'overlay'; player.keys.clear(); releaseJar(); updateFocus();
+  overlayCleanup = null; $('side').hidden = true;
+  // While solving a puzzle, every note found so far stays within reach.
+  $('strip').innerHTML = SOLVING.includes(kind.split(' ')[0]) ? state.notes.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('') : '';
+  panel.className = kind; panel.innerHTML = html; overlay.hidden = false;
+  document.exitPointerLock?.(); updateHud(); return true;
+}
+function closeOverlay() {
+  if (game.mode !== 'overlay') return;
+  overlayCleanup?.(); overlayCleanup = null; overlay.hidden = true; panel.innerHTML = ''; game.mode = 'play'; grabMouse(); updateHud();
+}
+/* Close only when the dark background itself was clicked:
+   target = what was clicked, currentTarget = where the listener is. */
+overlay.addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('.close')) closeOverlay(); });
+overlay.addEventListener('contextmenu', e => e.preventDefault());
+
+$('strip').addEventListener('click', e => {
+  const key = e.target.closest('[data-note]')?.dataset.note, side = $('side'); if (!key) return;
+  const same = !side.hidden && side.dataset.key === key; side.hidden = same; side.dataset.key = key; if (!same) { fillNote(side, key); Sound.paper(); }
+});
+
+/* ---------- notes ---------- */
+function noteBody(key) {
+  if (key === 'ridelog') {
+    // Who gets in on this floor? Empty floors say so too, so every line has a text.
+    const text = (f, i) => { const who = ANSWERS.boarding.find(n => CONFIG.tenants[n].floor === f); return t(i === 0 ? 'rideStart' : i === CONFIG.smudged ? 'rideSmudge' : f === 9 ? 'ride9' : f === 0 ? 'ride0' : who ? 'ride_' + who : 'rideNone'); };
+    const rows = CONFIG.ride.map((f, i) => `<li><b class="${i === CONFIG.smudged ? 'smudge' : ''}">${i === CONFIG.smudged ? '?' : f}</b><span>${text(f, i)}</span></li>`);
+    return `<ol class="ride">${rows.join('')}</ol><p>${t('b_ridelog')}</p>`;
+  }
+  if (DRAWN[key]) return `<canvas width="${DRAWN[key][1]}" height="${DRAWN[key][2]}"></canvas><p>${t('b_' + key)}</p>`;
+  return `<p>${t('b_' + key)}</p>`;
+}
+/* Notes that are pictures: [draw function, width, height] */
+const DRAWN = { chalk: [(g, w, h) => drawChalk(g, w, h, true), 900, 394], tapebox: [drawTapebox, 520, 340], calendar: [drawCalendar, 300, 420], cabin: [drawCabin, 640, 400] };
+function fillNote(where, key) {
+  where.innerHTML = `<h2>${t('t_' + key)}</h2>${noteBody(key)}`;
+  if (DRAWN[key]) { const [draw, w, h] = DRAWN[key]; draw(where.querySelector('canvas').getContext('2d'), w, h); }
+}
+function openNote(key) {
+  if (!openOverlay('note ' + key, '')) return;
+  fillNote(panel, key); panel.insertAdjacentHTML('beforeend', `<button class="close">${t('close')}</button>`); addNote(key);
+}
+
+/* ---------- controls (key K, menu, journal) ---------- */
+function controlsHTML() {
+  const rows = [['W A S D', 'c_move'], ['Shift', 'c_run'], ['k_mouse', 'c_look'], ['k_lmb', 'c_lmb'], ['k_lmbHold', 'c_hold'], ['k_dbl', 'c_dbl'], ['k_rmb', 'c_rmb'], ['k_wheel', 'c_wheel'], ['R', 'c_r'], ['Q  E', 'c_qe'], ['↑ ↓', 'c_arrows'], ['1 2 3', 'c_pick'], ['k_space', 'c_space'], ['F', 'c_flash'], ['Tab', 'c_tab'], ['H', 'c_hint'], ['K', 'c_controls'], ['L', 'c_log'], ['Esc', 'c_esc']];
+  return `<dl class="keysheet">${rows.map(([k, c]) => `<div><dt><kbd>${t(k)}</kbd></dt><dd>${t(c)}</dd></div>`).join('')}</dl>`;
+}
+function openControls() { openOverlay('sheet', `<h2>${t('controlsTitle')}</h2>${controlsHTML()}<button class="close">${t('close')}</button>`); }
+
+/* ---------- journal (Tab) ---------- */
+function openJournal() {
+  const rooms = ['living', 'kitchen', 'bath', 'landing', 'lift'], ids = Object.keys(PUZZLES), left = ids.length - state.solved.length;
+  openOverlay('journal', `<h2>${t('journal')}</h2><p class="left">${t('solvedN')}: <b>${state.solved.length} / ${ids.length}</b>. ${t('leftT')}: <b>${left}</b></p>
+    <div class="cols"><div>${rooms.map(r => `<h3>${t(r)}</h3><ul>${ids.filter(i => PUZZLES[i].room === r).map(i => `<li class="${isSolved(i) ? 'done' : ''}">${isSolved(i) || canSolve(i) ? t('p_' + i) : '…'}</li>`).join('')}</ul>`).join('')}</div>
+    <div><h3>${t('itemsT')}</h3>${inventory().length ? `<ul class="items">${inventory().map(i => `<li>${itemIcon(i)}<span>${t('i_' + i)}<small>${t('d_' + i)}</small></span></li>`).join('')}</ul>` : `<p>${t('noItems')}</p>`}
+    <h3>${t('cluesT')}</h3><div id="noteList">${state.notes.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('') || `<p>${t('noClues')}</p>`}</div></div></div><button class="ghost" id="toKeys">${t('controlsTitle')}</button><button class="close">${t('close')}</button>`);
+  $('toKeys').addEventListener('click', openControls);
+  // Delegation: one listener for all note buttons, however many there are.
+  $('noteList')?.addEventListener('click', e => { const b = e.target.closest('[data-note]'); if (b) openNote(b.dataset.note); });
+}
+
+/* ---------- television: input = while dragging, change = when released ---------- */
+function openTV() {
+  const start = { tracking: 12, hold: 84, contrast: 22 }, done = isSolved('tv'), cur = {};
+  for (const k in start) cur[k] = done ? CONFIG.tv[k] : (game.tvKnobs?.[k] ?? start[k]);
+  if (!openOverlay('tv', `<h2>${t('tvT')}</h2><div class="set"><canvas id="screen" width="320" height="220"></canvas><form id="tuner">${Object.keys(start).map(k => `<label>${t(k)}<input type="range" name="${k}" min="0" max="100" value="${cur[k]}" ${done ? 'disabled' : ''}></label>`).join('')}</form></div><p id="tvMsg">${t(done ? 'tvDone' : 'tvHelp')}</p><button class="close">${t('close')}</button>`)) return;
+  const g = $('screen').getContext('2d'), form = $('tuner');
+  const error = () => Object.keys(start).reduce((s, k) => s + Math.max(0, Math.abs(cur[k] - CONFIG.tv[k]) - CONFIG.tv.tolerance), 0);
+  // Every small movement redraws the picture. The event bubbles from the slider to the form.
+  form.addEventListener('input', e => { cur[e.target.name] = Number(e.target.value); game.tvKnobs = { ...cur }; Sound.play('static', { vol: 0.03 }); });
+  // Only letting go counts as an answer.
+  form.addEventListener('change', () => { if (error() === 0 && solve('tv')) { for (const i of form.elements) i.disabled = true; $('tvMsg').innerHTML = t('tvDone'); } });
+  const timer = setInterval(() => drawTV(g, 320, 220, cur, error()), 70);
+  overlayCleanup = () => clearInterval(timer);
+}
+function drawTV(g, w, h, cur, err) {
+  const bad = err > 22 ? 1 : err / 40, roll = (cur.hold - CONFIG.tv.hold) * (Math.abs(cur.hold - CONFIG.tv.hold) > CONFIG.tv.tolerance ? performance.now() * 0.004 : 0);
+  // Too far from the right place: only snow, so the marks on the tape box are needed.
+  if (bad === 1) { const s = g.createImageData(w, h); for (let i = 0; i < s.data.length; i += 4) { const v = Math.random() * 170; s.data[i] = v * 0.9; s.data[i + 1] = v; s.data[i + 2] = v * 0.95; s.data[i + 3] = 255; } g.putImageData(s, 0, 0); return; }
+  fill(g, w, h, '#0c1210'); g.save(); g.translate(0, ((roll % h) + h) % h);
+  for (const oy of [0, -h]) {
+    g.save(); g.translate(0, oy); fill(g, w, h, '#46524a'); g.fillStyle = '#2a332d'; g.fillRect(0, h * 0.78, w, h * 0.22); g.fillStyle = '#5a675d'; for (let i = 0; i < 4; i++) g.fillRect(i * w / 3 - 2, 0, 4, h * 0.78);
+    CONFIG.tvOrder.forEach((n, i) => {
+      const x = w * (i * 2 + 1) / 6; g.fillStyle = '#10130f'; g.beginPath(); g.ellipse(x, h * 0.92, 34, 68, 0, 0, 7); g.fill(); icon(g, n, x, h * 0.42, 74, '#10130f');
+      g.fillStyle = '#e8edcf'; g.font = '15px "PT Mono", monospace'; g.textAlign = 'center'; g.fillText(t('floor'), x, h * 0.78); g.font = 'bold 34px "PT Mono", monospace'; g.fillText(CONFIG.tenants[n].floor, x, h * 0.94);
+    });
+    g.restore();
+  }
+  g.restore();
+  const c = Math.abs(cur.contrast - CONFIG.tv.contrast); if (c > CONFIG.tv.tolerance) { g.fillStyle = cur.contrast > CONFIG.tv.contrast ? `rgba(235,240,225,${c / 60})` : `rgba(0,0,0,${c / 60})`; g.fillRect(0, 0, w, h); }
+  const img = g.getImageData(0, 0, w, h), d = img.data, out = new Uint8ClampedArray(d), tr = Math.max(0, Math.abs(cur.tracking - CONFIG.tv.tracking) - CONFIG.tv.tolerance), noise = 22 + bad * 420;
+  for (let y = 0; y < h; y++) {
+    const shift = Math.round(Math.sin(y * 0.13 + performance.now() * 0.01) * tr * 0.8 + (Math.random() < tr / 90 ? (Math.random() - 0.5) * tr * 2 : 0)), line = y % 3 ? 1 : 0.72;
+    for (let x = 0; x < w; x++) { const s = (y * w + ((x + shift) % w + w) % w) * 4, i = (y * w + x) * 4, n = (Math.random() - 0.5) * noise; for (let c2 = 0; c2 < 3; c2++) out[i + c2] = (d[s + c2] + n) * line; }
+  }
+  img.data.set(out); g.putImageData(img, 0, 0);
+}
+
+/* ---------- rotary phone: pointerdown -> pointermove -> pointerup ---------- */
+function openPhone() {
+  const holes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((d, i) => { const a = (60 - i * 30) * Math.PI / 180, x = 150 + Math.sin(a) * 98, y = 150 - Math.cos(a) * 98; return { d, x, y, travel: 60 + i * 30 }; });
+  if (!openOverlay('phone', `<h2>${t('o_phone')}</h2><svg id="dial" viewBox="0 0 300 300"><path d="${polyPath(150, 150, 148, 14)}" class="base"/>${wedges(150, 150, 148, 14)}${holes.map(h => `<text x="${h.x}" y="${h.y + 8}">${h.d}</text>`).join('')}<g id="wheel"><path fill-rule="evenodd" class="disc" d="${polyPath(150, 150, 134, 14)}${holes.map(h => polyPath(h.x, h.y, 23, 7)).join('')}"/>${holes.map(h => `<path data-d="${h.d}" d="${polyPath(h.x, h.y, 23, 7)}" class="hole"/>`).join('')}</g><path d="${polyPath(150, 150, 52, 9)}" class="hub"/>${wedges(150, 150, 52, 9)}<text x="150" y="158" class="num">37</text><path class="stop" d="M284 236l-58-36 6-10 60 32z"/></svg><output id="dialled">– – – –</output><p>${t('phoneHelp')}</p><button class="close">${t('close')}</button>`)) return;
+  Sound.tone(425, 1.2, { vol: 0.06 }); W.handset.visible = false;
+  const dial = $('dial'), wheel = $('wheel'); let grab = null, number = '', timer = 0;
+  const angle = e => { const r = dial.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI; };
+  const turn = a => { wheel.style.transform = `rotate(${a}deg)`; };
+  // Delegation again: one listener on the dial, the hole is event.target.
+  dial.addEventListener('pointerdown', e => {
+    const d = e.target.dataset.d; if (d === undefined || timer) return;
+    dial.setPointerCapture(e.pointerId);                       // keep getting events outside the dial
+    grab = { d, last: angle(e), turned: 0, travel: holes.find(h => h.d === Number(d)).travel };
+  });
+  dial.addEventListener('pointermove', e => {
+    if (!grab) return;
+    const a = angle(e), step = ((a - grab.last + 540) % 360) - 180; grab.last = a;
+    const was = Math.floor(grab.turned / 15); grab.turned = Math.min(grab.travel, Math.max(0, grab.turned + step)); if (Math.floor(grab.turned / 15) !== was) Sound.ratchet(); turn(grab.turned);
+  });
+  const release = () => {
+    if (!grab) return; const { d, turned, travel } = grab; grab = null; Sound.play('dial', { vol: 0.5, rate: 1.2 });
+    timer = setInterval(() => {}, 1e6); const t0 = performance.now(), back = () => { const k = Math.min(1, (performance.now() - t0) / (turned * 3 + 60)); turn(turned * (1 - k)); if (k < 1) requestAnimationFrame(back); else { clearInterval(timer); timer = 0; if (turned > travel - 10) add(d); } }; back();
+  };
+  dial.addEventListener('pointerup', release); dial.addEventListener('pointercancel', release);
+  const add = d => {
+    number += d; Sound.click(); $('dialled').textContent = [0, 1, 2, 3].map(i => number[i] ?? '–').join(' ');
+    if (number.length < 4) return;
+    const right = number === ANSWERS.phone, odd = number === CONFIG.decoys.phone; number = ''; timer = -1;
+    setTimeout(() => { if (game.mode !== 'overlay' || !panel.classList.contains('phone')) return; Sound.voice(); if (right && canSolve('phone')) { closeOverlay(); solve('phone'); } else { timer = 0; $('dialled').textContent = '– – – –'; if (odd) say('s_decoyPhone'); else if (isSolved('phone')) say('s_phoneBad'); else wrong('phone', 's_phoneBad'); } }, 700);
+  };
+  overlayCleanup = () => { W.handset.visible = true; };
+}
+
+/* ---------- safe: a form (input, submit, preventDefault) ---------- */
+function openSafe() {
+  if (!openOverlay('safe' + (kitchenIsDark() ? ' dark' : ''), `<p class="sticker">${t('b_safe')}</p><form id="safeForm"><label for="code">${t('safeT')}</label><input id="code" inputmode="numeric" autocomplete="off" maxlength="4"><button>${t('open')}</button></form><p id="safeMsg"></p><button class="close">${t('close')}</button>`)) return;
+  const code = $('code'); code.focus();
+  code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, ''); Sound.click(); });   // digits only
+  code.addEventListener('keydown', e => { if (e.code === 'Escape') closeOverlay(); e.stopPropagation(); });  // typing must not trigger game keys
+  $('safeForm').addEventListener('submit', e => {
+    e.preventDefault();                                          // a form normally reloads the page
+    const right = code.value === CONFIG.safeCode;
+    if (right && kitchenIsDark() && canSolve('safe')) { closeOverlay(); solve('safe'); hideNeighbour(true); return; }
+    const odd = code.value === CONFIG.decoys.safe;
+    if (isSolved('fuse') && !right && !odd) wrong('safe', 's_safeBad'); else Sound.bad();
+    if (game.mode !== 'overlay') return;                         // thrown out for guessing
+    panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake'); code.select();
+    $('safeMsg').innerHTML = t(!isSolved('fuse') ? 's_noPower' : right ? 's_safeLight' : odd ? 's_decoySafe' : 's_safeBad');
+  });
+}
+
+/* ---------- mailboxes: drag & drop ----------
+   game.mail remembers where each letter is: { bird: 2, wolf: null... } (null = on the pile).
+   Nothing is checked until the player presses the button, so single letters cannot be guessed. */
+function openMail() {
+  if (isSolved('mail')) return say('s_mail');
+  const people = ['fish', 'wolf', 'bird', 'fox', 'deer'], where = game.mail;
+  if (!openOverlay('mail', `<div id="letters"></div><div id="boxes"></div><p id="mailMsg">${t('mailHelp')}</p><button id="deliver">${t('deliver')}</button><button class="close">${t('close')}</button>`)) return;
+  const envelope = n => `<div class="env" draggable="true" data-to="${n}">${t('n_' + n)}</div>`;
+  const draw = () => {
+    $('letters').innerHTML = people.filter(n => !where[n]).map(envelope).join('');
+    $('boxes').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(f => `<div class="mbox" data-floor="${f}"><b>${f}</b>${people.filter(n => where[n] === f).map(envelope).join('')}</div>`).join('');
+  };
+  draw();
+  // Delegation: the whole panel listens, event.target.closest() finds the letter or the box.
+  const start = e => { const env = e.target.closest('.env'); if (!env) return; e.dataTransfer.setData('text/plain', env.dataset.to); e.dataTransfer.effectAllowed = 'move'; Sound.paper(); };
+  const area = panel, place = e => e.target.closest('.mbox, #letters');
+  const over = e => { const p = place(e); for (const m of $('boxes').children) m.classList.toggle('over', m === p); if (p) e.preventDefault(); };   // preventDefault = "you may drop here"
+  const leave = e => place(e)?.classList.remove('over');
+  const drop = e => { const p = place(e), who = e.dataTransfer.getData('text/plain'); if (!p || !people.includes(who)) return; e.preventDefault(); where[who] = Number(p.dataset.floor) || null; Sound.paper(); draw(); };
+  area.addEventListener('dragstart', start); area.addEventListener('dragover', over); area.addEventListener('dragleave', leave); area.addEventListener('drop', drop);
+  overlayCleanup = () => { area.removeEventListener('dragstart', start); area.removeEventListener('dragover', over); area.removeEventListener('dragleave', leave); area.removeEventListener('drop', drop); };
+  $('deliver').addEventListener('click', () => {
+    const right = people.every(n => (where[n] || null) === (CONFIG.tenants[n]?.floor || null));
+    if (right && canSolve('mail')) { closeOverlay(); solve('mail'); return; }
+    if (right) { say('s_mailNo'); return; }
+    wrong('mail', 's_mailBad');
+  });
+}
+
+/* ---------- RESONATOR: the puzzle IS capturing and bubbling ----------
+   Four rings are nested <div>s: ring1 > ring2 > ring3 > ring4.
+   Each ring has TWO click listeners:
+     capture listener – runs on the way DOWN  (outer -> clicked ring)
+     bubble  listener – runs on the way UP    (clicked ring -> outer)
+   The switch "Inward / Outward" decides which of the two makes sound.
+   The felt calls event.stopPropagation(), so the wave dies at that ring. */
+function openRings() {
+  if (isSolved('rings')) return say('s_rings');
+  if (!openOverlay('rings', `<h2>${t('o_rings')}</h2><div class="rs"><div class="ring" data-ring="1"><div class="ring" data-ring="2"><div class="ring" data-ring="3"><div class="ring" data-ring="4"></div></div></div></div>
+    <form id="ringForm"><fieldset><legend>${t('direction')}</legend><label><input type="radio" name="dir" value="capture" checked>${t('inward')}</label><label><input type="radio" name="dir" value="bubble">${t('outward')}</label></fieldset><fieldset><legend>${t('felt')}</legend>${[0, 1, 2, 3, 4].map(i => `<label><input type="radio" name="felt" value="${i}" ${i ? '' : 'checked'}>${i || t('none')}</label>`).join('')}</fieldset><div id="waves"></div></form></div><p id="ringMsg">${t('ringsHelp')}</p><button class="close">${t('close')}</button>`)) return;
+  const rings = [...panel.querySelectorAll('.ring')], form = $('ringForm');
+  let direction = 'capture', felt = 0, wave = [], step = 0, clean = true, playing = false;
+  const lamps = () => { $('waves').innerHTML = CONFIG.waves.map((w, i) => `<span class="${i < step ? 'on' : ''}">${'I'.repeat(i + 1)}</span>`).join(''); };
+  const showFelt = () => rings.forEach(r => r.classList.toggle('felt', Number(r.dataset.ring) === felt)); lamps();
+  form.addEventListener('change', e => { if (e.target.name === 'dir') direction = e.target.value; else felt = Number(e.target.value); showFelt(); Sound.click(); });
+
+  function sound(e, phase) {
+    if (playing || direction !== phase) return;
+    const ring = Number(e.currentTarget.dataset.ring);          // currentTarget = the ring that is hearing the event now
+    wave.push(ring); logEvent(e, phase); state.events++;
+    if (ring === felt) e.stopPropagation();                      // the felt stops the wave here
+  }
+  for (const r of rings) {
+    r.addEventListener('click', e => sound(e, 'capture'), { capture: true });
+    r.addEventListener('click', e => sound(e, 'bubble'));
+  }
+  // All listeners above run at once; play the result as a melody right after them.
+  panel.querySelector('.rs').addEventListener('click', e => { if (e.target.closest('.ring')) queueMicrotask(play); }, { capture: true });
+  function play() {
+    if (playing) return; 
+    setTimeout(() => {
+      if (!wave.length) return; const heard = wave; wave = []; playing = true;
+      heard.forEach((n, i) => setTimeout(() => { Sound.chime(n); const r = rings[n - 1]; r.classList.add('lit'); setTimeout(() => r.classList.remove('lit'), 420); }, i * 260));
+      setTimeout(() => {
+        playing = false; if (!$('waves')) return;
+        // The lamp only says "heard". Right or wrong is known after all three waves.
+        if (heard.join() !== CONFIG.waves[step].join()) clean = false;
+        step++; lamps(); if (step < CONFIG.waves.length) return;
+        playing = true; setTimeout(() => {
+          if (!$('waves')) return; const all = clean; step = 0; clean = true; playing = false; lamps();
+          if (all && canSolve('rings')) { closeOverlay(); solve('rings'); } else wrong('rings', 's_ringsBad');
+        }, 700);
+      }, heard.length * 260 + 250);
+    }, 0);
+  }
+}
+
+/* ---------- FINAL FORM: input + change + pointer signature + submit ---------- */
+function openReport() {
+  if (!openOverlay('report', `<form id="repForm" novalidate><h2>${t('repT')}</h2><p>${t('repLift')}</p>
+    <label class="row">${t('repTime')}<input id="repTime" inputmode="numeric" autocomplete="off" placeholder="00:00" maxlength="5"></label>
+    <label class="row">${t('repCount')}<select id="repCount">${[0, 1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join('')}</select></label>
+    <fieldset class="row"><legend>${t('repChecked')}</legend><label><input type="radio" name="checked" value="yes" checked>${t('yes')}</label><label><input type="radio" name="checked" value="no">${t('no')}</label></fieldset>
+    <div class="row sign"><span>${t('repSign')}</span><canvas id="sign" width="360" height="100"></canvas>${svgIcon('stamp', 'inkstamp')}</div><div class="btns"><button type="reset">${t('clearSign')}</button><button type="submit">${t('submit')}</button></div><p id="repMsg"></p></form><button class="close">${t('close')}</button>`)) return;
+  const time = $('repTime'), form = $('repForm'), sign = $('sign'), g = sign.getContext('2d'); let ink = 0, last = null, honest = false;
+  const clear = () => { ink = 0; g.clearRect(0, 0, 360, 100); g.font = '15px "PT Mono", monospace'; g.fillStyle = 'rgba(40,20,10,.62)'; g.textAlign = 'center'; g.fillText(t('signHere'), 180, 56); }; clear();
+  time.addEventListener('input', () => { const d = time.value.replace(/\D/g, '').slice(0, 4); time.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; });
+  for (const el of [time, $('repCount')]) el.addEventListener('keydown', e => { if (e.code === 'Escape') closeOverlay(); e.stopPropagation(); });
+  form.addEventListener('change', e => { if (e.target.name === 'checked') { honest = e.target.value === 'no'; honest ? Sound.tone(220, 1.5, { type: 'triangle' }) : Sound.bad(); } });
+  const at = e => { const r = sign.getBoundingClientRect(); return [(e.clientX - r.left) * 360 / r.width, (e.clientY - r.top) * 100 / r.height]; };
+  sign.addEventListener('pointerdown', e => { if (!ink) g.clearRect(0, 0, 360, 100); sign.setPointerCapture(e.pointerId); last = at(e); });
+  sign.addEventListener('pointermove', e => { if (!last) return; const p = at(e); g.strokeStyle = '#1c1a3c'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); ink += Math.hypot(p[0] - last[0], p[1] - last[1]); last = p; });
+  sign.addEventListener('pointerup', () => { last = null; });
+  form.addEventListener('reset', e => { e.preventDefault(); clear(); });
+  form.addEventListener('submit', e => {
+    e.preventDefault(); const { h, m } = CONFIG.fallTime, [hh, mm] = time.value.split(':').map(Number);
+    if (ink < 80) { Sound.bad(); $('repMsg').innerHTML = t('s_noSign'); return; }
+    Sound.play('stamp', { vol: 0.8 });
+    const right = honest && hh % 12 === h % 12 && mm === m && Number($('repCount').value) === Object.keys(CONFIG.tenants).length;
+    if (!right) {                                                    // never says WHICH answer is wrong
+      game.quake = 0.5; if (!honest) game.blackout = 0.6; $('repMsg').innerHTML = t('s_lie');
+      panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake'); wrong('report', 's_lie'); return;
+    }
+    closeOverlay(); solve('report');
+  });
+}

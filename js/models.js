@@ -1,0 +1,185 @@
+/* ============================================================
+   MODELS – features on the big objects: seams, handles, screws,
+   grilles. Few polygons, but the parts a real object would have.
+   Also: the shaft outside the window and the walled-up stairs.
+   ============================================================ */
+const partOf = id => { let o; scene.traverse(q => { if (q.userData.el?.dataset.id === id) o = q; }); return o; };
+const knobAt = (p, r, d, mat, x, y, z, n = 8) => { const c = cyl(p, r, r, d, mat, x, y - d / 2, z, n); c.rotation.x = Math.PI / 2; return c; };      // round thing that faces +z
+function bolts(p, w, h, y0, z, mat = MAT.black) { for (const x of [-w / 2, w / 2]) for (const y of [y0, y0 + h]) knobAt(p, 0.011, 0.01, mat, x, y, z, 6); }
+function grille(p, n, w, step, x, y, z, mat = MAT.black) { for (let i = 0; i < n; i++) box(p, w, 0.008, 0.006, mat, x, y + i * step, z); }
+function border(p, w, h, t, mat, x, y, z, d = 0.012) { for (const s of [-1, 1]) { box(p, t, h, d, mat, x + s * (w - t) / 2, y, z); box(p, w, t, d, mat, x, s > 0 ? y + h - t : y, z); } }
+/* Tap handle with four arms */
+function tapCross(p, x, y, z, mat, r = 0.035) { cyl(p, 0.01, 0.013, 0.04, MAT.chrome, x, y, z, 6); for (const a of [0, Math.PI / 2]) box(p, r * 2, 0.014, 0.014, mat, x, y + 0.04, z).rotation.y = a; }
+
+/* ---------- THE NEIGHBOUR ---------- */
+function createNeighbour() {
+  const g = W.neighbour = new THREE.Group(); scene.add(g); g.visible = false;
+  const lapel = material({ color: 0x4a4034, map: TX.cloth }), shirt = MAT.white;
+  for (const s of [-1, 1]) {
+    cyl(g, 0.085, 0.07, 0.45, MAT.dark, s * 0.1, 0.42, 0, 6); cyl(g, 0.07, 0.062, 0.4, MAT.dark, s * 0.1, 0.06, 0.005, 6); cyl(g, 0.074, 0.074, 0.05, MAT.black, s * 0.1, 0.07, 0.005, 6);            // thigh, shin, cuff
+    box(g, 0.1, 0.055, 0.2, MAT.black, s * 0.1, 0.02, 0.035); box(g, 0.095, 0.045, 0.09, MAT.black, s * 0.1, 0.02, 0.16); box(g, 0.1, 0.02, 0.29, MAT.dark, s * 0.1, 0, 0.06);                       // shoe and sole
+    // Arm: shoulder, elbow, cuff, and a hand with fingers that are too long
+    const arm = group(g, s * 0.24, 1.41, 0); arm.rotation.z = s * 0.1; mesh(arm, new THREE.SphereGeometry(0.075, 6, 5), MAT.coat, 0, 0, 0); cyl(arm, 0.068, 0.058, 0.36, MAT.coat, 0, -0.36, 0, 6);
+    const fore = group(arm, 0, -0.35, 0); fore.rotation.x = -0.22; cyl(fore, 0.06, 0.05, 0.32, MAT.coat, 0, -0.32, 0, 6); cyl(fore, 0.057, 0.057, 0.05, lapel, 0, -0.32, 0, 6); cyl(fore, 0.036, 0.036, 0.03, shirt, 0, -0.345, 0, 6);
+    box(fore, 0.035, 0.1, 0.075, MAT.skin, 0, -0.44, 0.005); for (let i = 0; i < 4; i++) { const f = box(fore, 0.014, 0.12 - Math.abs(i - 1.4) * 0.012, 0.014, MAT.skin, 0, -0.55 + Math.abs(i - 1.4) * 0.012, -0.022 + i * 0.019); f.rotation.x = 0.05 - i * 0.03; } box(fore, 0.014, 0.075, 0.016, MAT.skin, -s * 0.012, -0.47, 0.055).rotation.x = -0.4;
+  }
+  // Long coat, open over a shirt and a tie
+  cyl(g, 0.2, 0.235, 0.5, MAT.coat, 0, 0.95, 0, 8); cyl(g, 0.235, 0.29, 0.42, MAT.coat, 0, 0.54, 0, 8); cyl(g, 0.07, 0.22, 0.1, MAT.coat, 0, 1.44, 0, 8); box(g, 0.44, 0.045, 0.035, MAT.black, 0, 0.94, 0.215);
+  box(g, 0.12, 0.34, 0.02, shirt, 0, 1.12, 0.2); box(g, 0.036, 0.3, 0.02, MAT.red, 0, 1.13, 0.214); box(g, 0.05, 0.035, 0.026, MAT.red, 0, 1.425, 0.208);
+  for (const s of [-1, 1]) {
+    const l = box(g, 0.075, 0.36, 0.022, lapel, s * 0.075, 1.09, 0.206); l.rotation.z = s * -0.2; box(g, 0.09, 0.05, 0.022, lapel, s * 0.105, 1.38, 0.195).rotation.z = s * 0.5;      // lapel, collar
+    box(g, 0.12, 0.035, 0.02, lapel, s * 0.14, 0.82, 0.225).rotation.y = s * 0.35;                                                                                                  // pocket
+  }
+  for (const y of [1.0, 0.86, 0.72]) knobAt(g, 0.013, 0.012, MAT.brass, 0.045, y, 0.245 + (1 - y) * 0.09, 7);
+  box(g, 0.012, 0.42, 0.01, MAT.black, 0, 0.55, 0.262).rotation.x = -0.12; box(g, 0.05, 0.09, 0.006, MAT.paper, -0.15, 0.85, 0.222).rotation.set(0, -0.35, 0.12);
+  cyl(g, 0.055, 0.06, 0.06, MAT.skin, 0, 1.5, 0, 7);
+  const cage = W.cageHead = birdcage(g, 0, 1.56, 0);
+  mesh(cage, new THREE.TorusGeometry(0.035, 0.007, 4, 9), MAT.brass, 0, 0.45, 0); border(cage, 0.1, 0.14, 0.01, MAT.brass, 0, 0.03, 0.158, 0.01); box(cage, 0.02, 0.02, 0.02, MAT.black, 0.055, 0.09, 0.165); rod(cage, 0.006, MAT.brass, [-0.14, 0.045, 0], [0.14, 0.045, 0], 4);
+  W.cageBird = boneFigure(cage, 'bird', 0, 0.04, 0, 0.16);
+  W.cageBird.children.forEach(m => { m.material.emissive.set(0xffb648); m.material.emissiveIntensity = 0.55; m.material.emissiveMap = m.material.map; });
+}
+
+function featuresLiving() {
+  const g = W.living;
+  // Television: frame, speaker, name plate, legs. Video: flap, buttons
+  const tv = partOf('tv'); border(tv, 0.6, 0.53, 0.035, MAT.dark, -0.08, 0.045, 0.226, 0.02); grille(tv, 6, 0.1, 0.017, 0.3, 0.07, 0.213); box(tv, 0.12, 0.016, 0.006, MAT.brass, -0.08, 0.02, 0.214); for (const s of [-1, 1]) box(tv, 0.05, 0.03, 0.36, MAT.black, s * 0.33, -0.015, 0);
+  for (const y of [0.46, 0.34, 0.22]) box(tv, 0.006, 0.03, 0.012, MAT.black, 0.3, y - 0.015, 0.243); const vcr = partOf('vcr'); for (let i = 0; i < 4; i++) box(vcr, 0.022, 0.012, 0.01, MAT.chrome, 0.06 + i * 0.035, 0.022, 0.18); box(vcr, 0.48, 0.004, 0.004, MAT.dark, 0, 0.082, 0.181);
+  const stand = group(g, 2.72, 0, -1, FACE.west); box(stand, 0.008, 0.33, 0.006, MAT.black, 0, 0.02, 0.25); for (const s of [-1, 1]) { box(stand, 0.02, 0.09, 0.02, MAT.brass, s * 0.05, 0.16, 0.26); border(stand, 0.44, 0.28, 0.02, MAT.dark, s * 0.25, 0.04, 0.252, 0.006); }
+  // Radio: scale with a needle, ribs, handle
+  const ra = partOf('radio'); for (let i = 0; i < 9; i++) box(ra, 0.006, 0.2, 0.008, MAT.dark, -0.22 + i * 0.03, 0.04, 0.106); box(ra, 0.004, 0.045, 0.004, MAT.red, 0.19, 0.182, 0.107); for (let i = 0; i < 6; i++) box(ra, 0.002, 0.012, 0.003, MAT.black, 0.1 + i * 0.024, 0.185, 0.107); border(ra, 0.57, 0.29, 0.016, MAT.dark, 0, -0.004, 0.1); rod(ra, 0.007, MAT.chrome, [-0.18, 0.28, 0], [-0.18, 0.32, 0]); rod(ra, 0.007, MAT.chrome, [0.18, 0.28, 0], [0.18, 0.32, 0]); rod(ra, 0.01, MAT.black, [-0.18, 0.32, 0], [0.18, 0.32, 0]);
+  // Telephone: finger holes, cradle, curly cord
+  const ph = partOf('phone'), dial = group(ph, 0, 0.082, 0.077); dial.rotation.x = 0.95; for (let i = 0; i < 10; i++) { const a = 0.6 + i * 0.52; cyl(dial, 0.009, 0.009, 0.004, MAT.black, Math.sin(a) * 0.047, 0.006, Math.cos(a) * 0.047, 6); }
+  for (const s of [-1, 1]) box(ph, 0.02, 0.045, 0.07, MAT.red, s * 0.07, 0.115, -0.03); let last = [-0.12, 0.03, -0.02]; for (let i = 1; i <= 14; i++) { const k = i / 14, p = [-0.12 - Math.sin(k * 3.14) * 0.07 + Math.sin(i * 2.4) * 0.008, 0.03 + k * 0.1 - Math.sin(k * 3.14) * 0.05, -0.02 + Math.cos(i * 2.4) * 0.008]; rod(ph, 0.004, MAT.black, last, p, 4); last = p; }
+  // Sofa: buttons, seams, wooden arms and feet
+  const so = group(g, 0, 0, 2.05, FACE.north), back = group(so, 0, 0.67, -0.33); back.rotation.x = -0.12; for (let i = 0; i < 7; i++) for (const y of [-0.02, 0.14]) knobAt(back, 0.014, 0.012, MAT.dark, -0.75 + i * 0.25, y, 0.113, 6); box(back, 1.8, 0.018, 0.02, MAT.dark, 0, 0.235, 0.105);
+  for (const s of [-1, 1]) { box(so, 0.21, 0.035, 0.8, MAT.wood, s * 0.95, 0.67, 0.02); box(so, 0.8, 0.012, 0.012, MAT.dark, s * 0.42, 0.485, 0.383); for (const z of [-0.34, 0.36]) cyl(so, 0.03, 0.02, 0.06, MAT.wood, s * 0.88, -0.005, z, 6); } box(so, 1.78, 0.012, 0.012, MAT.dark, 0, 0.4, 0.402);
+  // Cabinet: frame of the glass door, panels, key
+  const cab = partOf('cabinet'); border(cab, 0.9, 0.57, 0.03, MAT.wood, 0.92, 0.845, 0.21); box(cab, 0.012, 0.03, 0.02, MAT.brass, 0.52, 1.1, 0.225); for (const [x, w] of [[-0.26, 0.4], [0.21, 0.4], [0.92, 0.82]]) border(cab, w, 0.62, 0.025, MAT.wood, x, 0.13, 0.224, 0.008);
+  // Floor lamp: rims, pull cord
+  const la = group(g, -2.6, 0, -2.1); cyl(la, 0.243, 0.243, 0.014, MAT.brass, 0, 1.418, 0, 10); cyl(la, 0.133, 0.133, 0.014, MAT.brass, 0, 1.685, 0, 10); cyl(la, 0.03, 0.03, 0.03, MAT.brass, 0, 0.75, 0, 7); rod(la, 0.003, MAT.brass, [0.07, 1.45, 0.07], [0.07, 1.24, 0.07], 4); ball(la, 0.013, MAT.white, 0.07, 1.23, 0.07, 5);
+  // Clock: columns, crown, keyhole
+  const cl = partOf('clock'); for (const s of [-1, 1]) { cyl(cl, 0.014, 0.014, 0.8, MAT.brass, s * 0.162, -0.28, 0.076, 6); ball(cl, 0.028, MAT.brass, s * 0.17, 0.69, 0.02, 6); } box(cl, 0.2, 0.07, 0.1, MAT.wood, 0, 0.66, 0.02); ball(cl, 0.035, MAT.brass, 0, 0.76, 0.02, 6); mesh(cl, new THREE.TorusGeometry(0.16, 0.012, 5, 16), MAT.brass, 0, 0.33, 0.073);
+  // Radiator: pipes, valve. Window: sill, handle
+  const w = group(g, -2.98, 0.95, 0.5, FACE.east); rod(w, 0.016, MAT.enamel, [0.5, -0.95, 0.06], [0.5, -0.45, 0.06], 6); rod(w, 0.016, MAT.enamel, [0.5, -0.45, 0.06], [0.44, -0.45, 0.06], 6); cyl(w, 0.03, 0.03, 0.03, MAT.red, 0.5, -0.46, 0.09, 8).rotation.x = Math.PI / 2; for (const y of [-0.82, -0.4]) box(w, 0.92, 0.03, 0.04, MAT.enamel, 0, y, 0.07);
+  box(w, 1.34, 0.035, 0.2, MAT.white, 0, -0.06, 0.09); box(w, 0.025, 0.1, 0.03, MAT.brass, 0, 0.5, 0.065);
+  // Coffee table: lower shelf
+  const ta = group(g, 0, 0, 0.72); box(ta, 0.9, 0.02, 0.4, MAT.wood, 0, 0.15, 0); box(ta, 0.24, 0.02, 0.32, MAT.paper, -0.2, 0.17, 0).rotation.y = 0.2;
+}
+function featuresKitchen() {
+  const g = W.kitchen, fd = W.fridgeDoor;
+  // Fridge: seal, hinges, maker's plate, grille below, feet
+  border(fd, 0.68, 1.6, 0.016, MAT.dark, 0.33, 0.05, -0.036); for (const y of [0.12, 1.55]) box(fd, 0.05, 0.05, 0.09, MAT.chrome, 0.02, y, 0.002); box(fd, 0.14, 0.03, 0.008, MAT.chrome, 0.53, 1.53, 0.038); for (const x of [0.1, 0.3]) box(fd, 0.02, 0.05, 0.03, MAT.chrome, x, 1.495, 0.04);
+  const fr = partOf('fridge'); grille(fr, 3, 0.56, 0.014, 0, 0.005, 0.31); for (const s of [-1, 1]) cyl(fr, 0.02, 0.025, 0.04, MAT.black, s * 0.28, 0, 0.26, 6);
+  // Stove: rims, splash plate, window frame, handle mounts, drawer
+  const st = partOf('stove'); for (const [x, z] of [[-0.14, -0.13], [0.14, -0.13], [-0.14, 0.13], [0.14, 0.13]]) { mesh(st, new THREE.TorusGeometry(0.103, 0.006, 4, 14), MAT.chrome, x, 0.893, z).rotation.x = Math.PI / 2; } box(st, 0.6, 0.1, 0.02, MAT.enamel, 0, 0.88, -0.29); box(st, 0.5, 0.012, 0.012, MAT.black, 0, 0.09, 0.295);
+  border(W.oven, 0.4, 0.28, 0.02, MAT.chrome, 0, 0.13, 0.022, 0.008); for (const s of [-1, 1]) box(W.oven, 0.02, 0.03, 0.05, MAT.chrome, s * 0.18, 0.467, 0.022);
+  // The pot stands on the one burner no knob belongs to.
+  const pot = group(st, 0.14, 0.9, 0.13, 0.5); cyl(pot, 0.1, 0.09, 0.12, MAT.red, 0, 0, 0, 10); cyl(pot, 0.104, 0.104, 0.012, MAT.black, 0, 0.118, 0, 10); cyl(pot, 0.02, 0.1, 0.02, MAT.red, 0, 0.13, 0, 10); ball(pot, 0.016, MAT.black, 0, 0.16, 0, 6); for (const s of [-1, 1]) { box(pot, 0.012, 0.012, 0.06, MAT.black, s * 0.125, 0.08, 0); for (const z of [-0.025, 0.025]) box(pot, 0.03, 0.012, 0.01, MAT.black, s * 0.11, 0.08, z); }
+  // Kitchen sink: taps, drain, draining board
+  const si = partOf('sink'); tapCross(si, -0.09, 0.045, -0.18, MAT.white); tapCross(si, 0.09, 0.045, -0.18, MAT.white); cyl(si, 0.03, 0.03, 0.004, MAT.chrome, 0, 0.055, 0.02, 8); border(si, 0.57, 0.01, 0.01, MAT.chrome, 0, 0.045, 0.21);
+  // Table apron, safe hinges and bolts, fuse-box labels
+  const tb = partOf('plates'); for (const s of [-1, 1]) { box(tb, 1.24, 0.08, 0.025, MAT.lightwood, 0, 0.64, s * 0.36); box(tb, 0.025, 0.08, 0.68, MAT.lightwood, s * 0.63, 0.64, 0); }
+  bolts(W.safeDoor, 0.42, 0.42, 0.035, 0.022, MAT.chrome); W.safeDoor.children.length; for (let i = 0; i < 3; i++) box(W.safeDoor, 0.012, 0.13, 0.012, MAT.chrome, 0.36, 0.155, 0.082).rotation.z = i * Math.PI / 3; for (const y of [0.06, 0.37]) cyl(partOf('safe'), 0.018, 0.018, 0.07, MAT.chrome, -0.255, y, 0.12, 6);
+  const fb = partOf('fusebox'); bolts(fb, 0.38, 0.5, 0.025, 0.045); for (let i = 0; i < 3; i++) box(fb, 0.05, 0.02, 0.004, MAT.paper, -0.1 + i * 0.1, 0.18, 0.047);
+}
+function featuresBath() {
+  const g = W.bath, tub = partOf('tub');
+  // Tub: rolled rim, overflow, drain, taps, shower head with a hose
+  for (const s of [-1, 1]) { rod(tub, 0.035, MAT.enamel, [s * 0.35, 0.575, -0.87], [s * 0.35, 0.575, 0.87], 7); rod(tub, 0.035, MAT.enamel, [-0.35, 0.575, s * 0.87], [0.35, 0.575, s * 0.87], 7); } knobAt(tub, 0.03, 0.01, MAT.chrome, 0, 0.44, -0.82, 8); cyl(tub, 0.03, 0.03, 0.006, MAT.black, 0, 0.162, -0.6, 8);
+  tapCross(tub, -0.24, 0.6, -0.86, MAT.red); tapCross(tub, -0.1, 0.6, -0.86, MAT.blue); box(tub, 0.06, 0.03, 0.09, MAT.chrome, -0.18, 0.9, -0.78); cyl(tub, 0.05, 0.02, 0.04, MAT.chrome, -0.18, 0.86, -0.74, 8);
+  let p = [-0.3, 0.64, -0.8]; for (let i = 1; i <= 8; i++) { const k = i / 8, q = [-0.3 + Math.sin(k * 3.14) * 0.1 + k * 0.12, 0.64 + k * 0.27 - Math.sin(k * 3.14) * 0.12, -0.78]; rod(tub, 0.007, MAT.chrome, p, q, 5); p = q; }
+  // Curtain rings
+  for (const z of [3.54, 3.62, 3.7, 4.47, 4.62, 4.77, 4.92, 5.07, 5.22]) { mesh(g, new THREE.TorusGeometry(0.024, 0.004, 4, 8), MAT.chrome, 5.38, 2.088, z); }
+  // Toilet: foot, hinges, chain
+  const wc = partOf('cistern'); cyl(wc, 0.13, 0.16, 0.06, MAT.enamel, 0, 0, 0.08, 9); for (const s of [-1, 1]) box(wc, 0.03, 0.03, 0.04, MAT.chrome, s * 0.07, 0.4, -0.06); rod(wc, 0.004, MAT.chrome, [0.18, 0.9, -0.05], [0.18, 0.6, -0.05], 4); cyl(wc, 0.012, 0.016, 0.06, MAT.wood, 0.18, 0.55, -0.05, 6);
+  // Sink: raised rim, drain, soap in a dish
+  const sk = group(g, 6.25, 0, 5.06, FACE.north); border(sk, 0.54, 0.02, 0.02, MAT.enamel, 0, 0.845, 0.2, 0.03); for (const s of [-1, 1]) box(sk, 0.055, 0.018, 0.4, MAT.enamel, s * 0.245, 0.848, 0); cyl(sk, 0.022, 0.022, 0.005, MAT.chrome, 0, 0.856, 0.03, 8); box(sk, 0.09, 0.012, 0.06, MAT.chrome, 0.225, 0.866, 0.12); box(sk, 0.06, 0.02, 0.04, MAT.white, 0.225, 0.876, 0.12);
+  // Boiler: straps, thermometer
+  const bo = partOf('boiler'); for (const z of [-0.33, 0.33]) mesh(bo, new THREE.TorusGeometry(0.243, 0.008, 4, 12), MAT.metal, 0, 0, z); const th = group(bo, 0.24, 0.02, -0.12, FACE.east); knobAt(th, 0.055, 0.02, MAT.chrome, 0, 0, 0, 10); knobAt(th, 0.045, 0.006, MAT.white, 0, 0, 0.012, 10); box(th, 0.005, 0.035, 0.004, MAT.red, 0, 0, 0.017).rotation.z = 0.7;
+}
+function featuresLanding() {
+  const g = W.landing;
+  bolts(partOf('rings'), 0.53, 0.62, 0.04, 0.052); bolts(partOf('crankbox'), 0.48, 0.58, 0.035, 0.112); grille(partOf('crankbox'), 4, 0.16, 0.02, 0.12, 0.05, 0.112);
+  // Call button of the lift
+  const cb = group(g, 10.77, 1.12, -2.485); box(cb, 0.11, 0.2, 0.02, MAT.chrome, 0, 0, 0); knobAt(cb, 0.026, 0.02, material({ color: 0x2a0503, emissive: 0xff3a14, emissiveIntensity: 0.7 }), 0, 0.12, 0.014, 9); box(cb, 0.05, 0.012, 0.004, MAT.black, 0, 0.045, 0.012); bolts(cb, 0.08, 0.17, 0.015, 0.01);
+  // Front door: hinges, spy-hole, chain. Kitchen and bathroom doors: hinges, keyhole
+  for (const d of [W.kdoor, W.bdoor, W.fdoor]) { for (const y of [0.25, 1.75]) cyl(d, 0.014, 0.014, 0.12, MAT.chrome, 0, y, -0.004, 6); for (const s of [-1, 1]) box(d, 0.004, 0.03, 0.012, MAT.black, s * 0.037, 0.965, 0.8); }
+  const eye = cyl(W.fdoor, 0.016, 0.016, 0.07, MAT.brass, 0, 1.45, 0.445, 7); eye.rotation.z = Math.PI / 2; for (let i = 0; i < 7; i++) box(W.fdoor, 0.006, 0.022, 0.012, MAT.brass, -0.036, 1.28 - i * 0.02, 0.82 - Math.abs(i - 3) * 0.008).rotation.x = i % 2 ? 0.5 : -0.5;
+  // Locker: hasp. Fire box: diagonal label. Gate: chain and padlock
+  const lo = partOf('locker'); box(lo, 0.05, 0.06, 0.03, MAT.brass, 0, 1.2, 0.29); mesh(lo, new THREE.TorusGeometry(0.018, 0.005, 4, 8), MAT.chrome, 0, 1.265, 0.29);
+  const gt = partOf('gate'); for (let i = 0; i < 9; i++) box(gt, 0.012, 0.03, 0.02, MAT.chrome, -0.32 + i * 0.022, 1.09 - Math.sin(i / 8 * 3.14) * 0.06, 0.03).rotation.z = i % 2 ? 0.9 : -0.6; box(gt, 0.07, 0.085, 0.03, MAT.brass, -0.23, 0.92, 0.035); mesh(gt, new THREE.TorusGeometry(0.024, 0.007, 4, 8), MAT.chrome, -0.23, 1.01, 0.035);
+  // Bare bulb: socket and wire basket
+  cyl(g, 0.024, 0.02, 0.05, MAT.black, 10, 2.305, 0.3, 7); for (const y of [2.29, 2.25]) mesh(g, new THREE.TorusGeometry(0.075, 0.003, 4, 10), MAT.black, 10, y, 0.3).rotation.x = Math.PI / 2;
+}
+
+/* ---------- OUTSIDE THE WINDOW: a real shaft, 2.6 m deep ----------
+   The floors slide upwards past the window and start again after one floor (P metres),
+   so the movement never ends. Every floor that passes has the number 9. */
+const SHAFT_P = 4;
+function buildShaft(g) {
+  const s = W.shaft = group(g, -3.1, 0, 0), wall = material({ map: TX.concrete, color: 0xa3b0a6, emissive: 0x4a5c52, emissiveMap: TX.concrete }), rust = material({ color: 0x6b4430, emissive: 0x1c100a }), beam = material({ map: TX.concrete, emissive: 0x2b3630, emissiveMap: TX.concrete }), door = material({ map: TX.metal, emissive: 0x3a4640, emissiveMap: TX.metal }), warm = material({ color: 0x1a1006, emissive: 0xffa844, emissiveIntensity: 1 }), cold = material({ color: 0x101a14, emissive: 0xa8d8b0, emissiveIntensity: 0.9 });
+  const nine = makeTexture(64, 64, c => { c.font = '62px "Oranienbaum", serif'; c.fillStyle = '#c9bfa0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('9', 32, 34); }, 30, 30);
+  W.shaftFloors = [];
+  for (let k = -2; k <= 2; k++) {
+    const f = group(s, 0, k * SHAFT_P, 0); W.shaftFloors.push(f);
+    box(f, 0.1, SHAFT_P, 3.4, wall, -2.65, 0, 0.5); for (const z of [-1.2, 2.2]) box(f, 2.6, SHAFT_P, 0.1, wall, -1.3, 0, z);
+    box(f, 0.2, 0.3, 3.3, beam, -2.52, 0, 0.5); for (const z of [-1.08, 2.08]) { box(f, 2.5, 0.3, 0.16, beam, -1.3, 0, z); box(f, 0.05, 0.1, 0.2, rust, -1.3, 1.9, z); }
+    // Landing door with light in the crack, number, lamp
+    box(f, 0.08, 2.15, 1.05, MAT.dark, -2.58, 0.3, 1.35); for (const q of [-1, 1]) box(f, 0.05, 2.0, 0.46, door, -2.53, 0.32, 1.35 + q * 0.245); box(f, 0.02, 1.9, 0.022, warm, -2.515, 0.35, 1.35); picture(f, 0.34, 0.34, nine, -2.59, 1.6, 0.55, { transparent: true, emissive: 0x4a4636, emissiveMap: nine }).rotation.y = FACE.east; box(f, 0.09, 0.08, 0.16, cold, -2.54, 2.62, 1.35);
+    // Another flat's window. Somebody stands in it.
+    const w = f.userData.window = group(f, -2.59, 1.05, -0.35, FACE.east); box(w, 0.78, 0.95, 0.01, warm, 0, 0, 0); for (const x of [-0.39, 0, 0.39]) box(w, 0.045, 0.98, 0.05, MAT.white, x, 0, 0.02); for (const y of [-0.02, 0.95]) box(w, 0.82, 0.045, 0.06, MAT.white, 0, y, 0.02);
+    const him = f.userData.him = group(w, -0.17, 0, 0.012); cyl(him, 0.09, 0.15, 0.42, MAT.black, 0, 0, 0, 6).scale.z = 0.08; mesh(him, new THREE.CircleGeometry(0.075, 8), MAT.black, 0, 0.51, 0.003); box(him, 0.02, 0.06, 0.004, MAT.black, 0, 0.57, 0);
+  }
+  for (const z of [-0.95, 1.95]) rod(s, 0.03, MAT.metal, [-1.3, -9, z], [-1.3, 10, z], 4);
+  W.shaftCables = group(s, -1.15, 0, 0.35); for (let i = 0; i < 4; i++) rod(W.shaftCables, 0.012, MAT.black, [0, -9, i * 0.07 - 0.1], [0, 10, i * 0.07 - 0.1], 4);
+  W.counterweight = group(s, -2.15, 0, -0.75); box(W.counterweight, 0.2, 1.3, 0.5, rust, 0, 0, 0); for (let i = 0; i < 6; i++) box(W.counterweight, 0.21, 0.012, 0.51, MAT.black, 0, 0.15 + i * 0.2, 0); for (const z of [-0.1, 0.1]) rod(W.counterweight, 0.01, MAT.black, [0, 1.3, z], [0, 10, z], 4);
+  s.traverse(m => { m.castShadow = false; m.raycast = () => {}; });
+}
+function updateShaft(time) {
+  W.shaft.visible = player.x < 5 || game.mode === 'menu'; if (!W.shaft.visible) return;
+  const way = time * 0.32, turn = Math.floor(way / SHAFT_P);
+  W.shaftFloors.forEach((f, i) => { const floor = i - 2 - turn, m = ((floor % 5) + 5) % 5; f.position.y = (i - 2) * SHAFT_P + way % SHAFT_P; f.userData.window.visible = m < 3; f.userData.him.visible = m === 0; });
+  W.counterweight.position.y = 7 - (time * 0.8) % 20; W.shaftCables.position.z = 0.35 + Math.sin(time * 7) * 0.004;
+}
+
+/* ---------- STAIRS that climb to a doorway somebody has walled up ---------- */
+function buildStairs(g) {
+  const brick = material({ map: TX.brick, emissive: 0x6a4a38, emissiveMap: TX.brick }), n = 9, rise = 0.17, run = 0.28, z0 = 2.72, top = n * rise, zt = z0 + n * run, end = zt + 0.95;
+  box(g, 1.3, 0.1, 0.3, MAT.terrazzo, 11.7, -0.1, 2.72);
+  for (let i = 0; i < n; i++) { box(g, 1.2, (i + 1) * rise, run, MAT.terrazzo, 11.7, 0, z0 + (i + 0.5) * run); box(g, 1.2, 0.025, 0.03, MAT.lightwood, 11.7, (i + 1) * rise - 0.02, z0 + i * run - 0.008); }
+  box(g, 1.2, top, 0.95, MAT.terrazzo, 11.7, 0, zt + 0.475);
+  for (const x of [11.05, 12.35]) box(g, 0.1, 4.2, end - 2.6, MAT.landing, x, 0, (end + 2.6) / 2, true);
+  box(g, 1.4, 4.2, 0.1, MAT.landing, 11.7, 0, end + 0.05, true); box(g, 1.4, 1.65, 0.1, MAT.concrete, 11.7, 2.55, 2.65); box(g, 1.4, 0.1, end - 2.6, MAT.concrete, 11.7, 4.2, (end + 2.6) / 2);
+  // The doorway: frame, bricks, mortar pressed out between them, a bag of cement left behind
+  const d = group(g, 11.7, top, end, FACE.north); for (const s of [-1, 1]) box(d, 0.09, 2.06, 0.1, MAT.dark, s * 0.49, 0, 0.03); box(d, 1.07, 0.09, 0.1, MAT.dark, 0, 2.06, 0.03); box(d, 0.9, 2.06, 0.05, brick, 0, 0, 0.02); for (let i = 0; i < 9; i++) box(d, 0.05 + rnd() * 0.1, 0.02 + rnd() * 0.04, 0.03, MAT.concrete, -0.36 + rnd() * 0.72, 0.1 + rnd() * 1.8, 0.05);
+  box(d, 0.34, 0.14, 0.24, MAT.paper, 0.3, 0, 0.32).rotation.y = 0.3; for (const [x, y] of [[-0.25, 0], [-0.18, 0.075]]) box(d, 0.22, 0.07, 0.11, brick, x, y, 0.3).rotation.y = x;
+  rod(g, 0.022, MAT.wood, [12.22, 0.95, z0], [12.22, 0.95 + top, zt], 6); rod(g, 0.022, MAT.wood, [12.22, 0.95 + top, zt], [12.22, 0.95 + top, end], 6); for (let i = 1; i < n; i += 2) rod(g, 0.01, MAT.black, [12.22, (i + 1) * rise, z0 + (i + 0.5) * run], [12.22, 0.95 + (i + 0.5) * rise, z0 + (i + 0.5) * run], 4);
+}
+
+/* ---------- SPEED: join everything that never moves ----------
+   Hundreds of small boxes with the same material become one mesh, so the graphics card
+   gets a few large orders instead of thousands of small ones. An "anchor" stays separate:
+   a room, an interactive object, or anything the code keeps a reference to (because it may move). */
+function mergeStatic() {
+  const anchors = new Set(), keep = v => { if (!v || typeof v !== 'object') return; if (v.isObject3D) { anchors.add(v); return; } if (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype) Object.values(v).forEach(keep); };
+  keep(W); scene.traverse(o => { if (o.userData.el) anchors.add(o); keep({ ...o.userData, el: null }); });
+  scene.updateMatrixWorld(true);
+  for (const anchor of anchors) {
+    if (anchor.isLight || anchor.isSprite) continue;
+    const piles = new Map(), toLocal = anchor.matrixWorld.clone().invert();
+    const walk = o => { for (const c of o.children) { if (anchors.has(c)) continue; if (c.isMesh && !c.children.length && c.material.visible && c.visible) { const key = [c.material.uuid, c.castShadow, c.receiveShadow, Object.hasOwn(c, 'raycast')].join(); piles.has(key) ? piles.get(key).push(c) : piles.set(key, [c]); } else walk(c); } };
+    walk(anchor);
+    for (const pile of piles.values()) {
+      if (pile.length < 2) continue;
+      const data = { position: [], normal: [], uv: [] }, index = []; let base = 0;
+      for (const m of pile) {
+        const g = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(toLocal, m.matrixWorld)), n = g.attributes.position.count;
+        for (const k in data) for (const v of g.attributes[k].array) data[k].push(v);
+        for (let i = 0; i < (g.index ? g.index.count : n); i++) index.push(base + (g.index ? g.index.getX(i) : i));
+        base += n; m.parent.remove(m); m.geometry.dispose(); g.dispose();
+      }
+      const geo = new THREE.BufferGeometry(); geo.setIndex(index); for (const k in data) geo.setAttribute(k, new THREE.Float32BufferAttribute(data[k], k === 'uv' ? 2 : 3));
+      const one = new THREE.Mesh(geo, pile[0].material); one.castShadow = pile[0].castShadow; one.receiveShadow = pile[0].receiveShadow; if (Object.hasOwn(pile[0], 'raycast')) one.raycast = () => {}; anchor.add(one);
+    }
+  }
+}

@@ -1,0 +1,431 @@
+/* ============================================================
+   WORLD – scene, lights, rooms, furniture.
+   Every interactive 3D object also gets a hidden HTML element
+   ("DOM twin") inside <div id="world">. See events.js for why.
+   ============================================================ */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x040403);
+scene.fog = new THREE.FogExp2(0x070605, 0.1);
+const camera = new THREE.PerspectiveCamera(68, 16 / 9, 0.05, 30);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+
+const W = {};              // references to things that move or change
+const colliders = [];      // rectangles the player cannot enter
+
+/* ---------- materials ---------- */
+/* Three changes to the standard Three.js material:
+   1. SHARP, STABLE PIXELS – texture pixels stay hard-edged squares, but their borders are
+      blended over one screen pixel, so nothing crawls when the camera moves.
+   2. LIGHT PER TEXTURE PIXEL – light and shadow are calculated in the middle of each texture
+      pixel, so the edge of a light is made of the same squares as the surface.
+   3. LIGHT IN STEPS – brightness is rounded to a few levels, with a checker pattern between
+      them. The pattern sits on the surface, not on the screen, so it does not slide. */
+const PIXEL_GLSL = `
+  uniform float uSteps;
+  vec4 sharpTex(sampler2D m, vec2 uv) {
+    vec2 size = vec2(textureSize(m, 0)), u = uv * size, c = floor(u - .5) + .5, w = max(fwidth(u), vec2(1e-4));
+    vec2 f = clamp((u - c - .5) / w + .5, 0., 1.);
+    return textureGrad(m, (c + f) / size, dFdx(uv), dFdy(uv));
+  }
+  float bayer4(vec2 p) { p = mod(p, 4.); vec4 r = p.y < 1. ? vec4(0,8,2,10) : p.y < 2. ? vec4(12,4,14,6) : p.y < 3. ? vec4(3,11,1,9) : vec4(15,7,13,5); return ((p.x < 1. ? r.x : p.x < 2. ? r.y : p.x < 3. ? r.z : r.w) + .5) / 16.; }
+  vec2 toTexel;                                   // from this screen pixel to the middle of its texture pixel
+  vec3 onTexel(vec3 v) { vec3 d = dFdx(v) * toTexel.x + dFdy(v) * toTexel.y; return v + d * min(1., .04 / max(length(d), 1e-5)); }
+  vec4 onTexel(vec4 v) { return v + dFdx(v) * toTexel.x + dFdy(v) * toTexel.y; }
+`;
+const steps = { value: 7 };
+function material(options = {}) {
+  const { shiny = 0, map = TX.plain, ...rest } = options;
+  const m = new THREE.MeshPhongMaterial({ map, shininess: shiny ? 40 : 4, specular: shiny ? new THREE.Color(shiny, shiny, shiny).multiplyScalar(0.45) : 0x030303, flatShading: true, ...rest });
+  m.userData.tile = map?.userData?.tile || 1;
+  m.onBeforeCompile = s => {
+    s.uniforms.uSteps = steps;
+    s.fragmentShader = s.fragmentShader
+      .replace('void main() {', PIXEL_GLSL + `void main() {
+        toTexel = vec2(0.);
+        #ifdef USE_MAP
+          vec2 tuv = vMapUv * vec2(textureSize(map, 0)), gx = dFdx(tuv), gy = dFdy(tuv), dd = floor(tuv) + .5 - tuv; float det = gx.x * gy.y - gx.y * gy.x;
+          if (abs(det) > 1e-7) toTexel = clamp(vec2(dd.x * gy.y - dd.y * gy.x, dd.y * gx.x - dd.x * gx.y) / det, -60., 60.);
+        #endif`)
+      .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'sharpTex(map, vMapUv)'))
+      .replace('#include <emissivemap_fragment>', THREE.ShaderChunk.emissivemap_fragment.replace('texture2D( emissiveMap, vEmissiveMapUv )', 'sharpTex(emissiveMap, vEmissiveMapUv)'))
+      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin
+        .replace('- vViewPosition', '- onTexel(vViewPosition)').replace(/vSpotLightCoord\[ i \]/g, 'onTexel(vSpotLightCoord[ i ])').replace(/vPointShadowCoord\[ i \]/g, 'onTexel(vPointShadowCoord[ i ])'))
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        { vec3 lum = vec3(.3, .59, .11); float lit = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, lum) / max(dot(diffuseColor.rgb, lum), .004);
+          float level = sqrt(max(lit, 0.) * 3.2) * uSteps, d = .5;
+          #ifdef USE_MAP
+            d = bayer4(floor(vMapUv * vec2(textureSize(map, 0))));
+          #endif
+          level = min(floor(level + mix(.5, d, .6)), uSteps * 1.5); float k = level * level / (uSteps * uSteps * 3.2) / max(lit, 1e-4);
+          reflectedLight.directDiffuse *= k; reflectedLight.indirectDiffuse *= k; }`);
+  };
+  return m;
+}
+const MAT = {};
+function createMaterials() {
+  const add = (name, map, extra) => { MAT[name] = material({ map: TX[map], ...extra }); };
+  add('wallpaper', 'wallpaper'); add('parquet', 'parquet', { shiny: 0.13 }); add('ceiling', 'ceiling'); add('concrete', 'concrete');
+  add('wood', 'wood', { shiny: 0.14 }); add('lightwood', 'lightwood', { shiny: 0.06 }); add('door', 'doorpaint', { shiny: 0.1 });
+  add('tiles', 'tiles', { shiny: 0.28 }); add('lino', 'lino', { shiny: 0.12 }); add('landing', 'landing', { shiny: 0.12 }); add('terrazzo', 'terrazzo', { shiny: 0.15 });
+  add('metal', 'metal', { shiny: 0.3 }); add('enamel', 'enamel', { shiny: 0.35 }); add('fabric', 'fabric'); add('curtain', 'curtain', { side: THREE.DoubleSide }); add('laminate', 'laminate', { shiny: 0.2 });
+  const tint = (name, color, extra) => { MAT[name] = material({ color, ...extra }); };
+  tint('black', 0x1b1916, { shiny: 0.3 }); tint('dark', 0x2c251f); tint('brass', 0xb58a3c, { shiny: 0.6 }); tint('chrome', 0xa9aeab, { shiny: 0.8 }); tint('bone', 0xe6dab5, { shiny: 0.2 });
+  tint('white', 0xd2ccb6, { shiny: 0.25 }); tint('red', 0x97241c, { shiny: 0.25 }); tint('paper', 0xd6c89f); tint('green', 0x3c5542); tint('coat', 0x2b2620, { map: TX.cloth }); tint('skin', 0x94806a);
+  tint('leaf', 0x3a4d25, { side: THREE.DoubleSide }); tint('glass', 0x9db0a4, { transparent: true, opacity: 0.16, shiny: 0.9 });
+  tint('brine', 0x7d8238, { transparent: true, opacity: 0.6, shiny: 0.6 }); tint('hidden', 0, { visible: false });
+}
+
+/* ---------- small building blocks ---------- */
+function mesh(parent, geometry, mat, x, y, z) {
+  const m = new THREE.Mesh(geometry, mat);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = !mat.transparent && mat.visible !== false;
+  parent.add(m);
+  return m;
+}
+/* Box: x,z = centre, y = BOTTOM. The texture is repeated by real size in metres. */
+function box(parent, w, h, d, mat, x, y, z, worldUV = false) {
+  const geo = new THREE.BoxGeometry(w, h, d), p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv, s = mat.userData.tile;
+  const [ox, oy, oz] = worldUV ? [x, y + h / 2, z] : [0, h / 2, 0];
+  for (let i = 0; i < p.count; i++) {
+    const X = p.getX(i) + ox, Y = p.getY(i) + oy, Z = p.getZ(i) + oz;
+    if (Math.abs(n.getX(i)) > 0.5) uv.setXY(i, Z / s, Y / s); else if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, X / s, Z / s); else uv.setXY(i, X / s, Y / s);
+  }
+  return mesh(parent, geo, mat, x, y + h / 2, z);
+}
+/* Round shapes: stretch the texture to real size, so its pixels match the boxes. */
+function realUV(geo, around, high, mat) { const uv = geo.attributes.uv, s = mat.userData.tile; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * around / s, uv.getY(i) * high / s); return geo; }
+const cyl = (parent, r1, r2, h, mat, x, y, z, sides = 10) => mesh(parent, realUV(new THREE.CylinderGeometry(r1, r2, h, sides), Math.PI * (r1 + r2), Math.max(h, r1), mat), mat, x, y + h / 2, z);
+const ball = (parent, r, mat, x, y, z, seg = 8) => mesh(parent, realUV(new THREE.SphereGeometry(r, seg, Math.max(4, seg - 2)), 6.28 * r, 3.14 * r, mat), mat, x, y, z);
+/* Flat picture facing +z (own texture, no repeating). */
+function picture(parent, w, h, tex, x, y, z, extra = {}) { return mesh(parent, new THREE.PlaneGeometry(w, h), material({ map: tex, ...extra }), x, y, z); }
+function group(parent, x, y, z, ry = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g); return g; }
+const FACE = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };   // direction a wall object looks at
+function block(x0, z0, x1, z1) { const c = { x0, z0, x1, z1, on: true }; colliders.push(c); return c; }
+function solidBox(parent, w, h, d, mat, x, y, z) { block(x - w / 2, z - d / 2, x + w / 2, z + d / 2); return box(parent, w, h, d, mat, x, y, z); }
+
+/* ---------- interactive objects ---------- */
+/* Creates the DOM twin of a 3D object. Nesting in the DOM = nesting in the room,
+   e.g.  #world > #room-living > #o-cabinet > #o-drawer2                        */
+function interactive(id, parentId, object3D, { reach = CONFIG.reach, power = false } = {}) {
+  const el = document.createElement('div');
+  el.id = 'o-' + id; el.dataset.id = id; el.dataset.reach = reach;
+  if (power) el.dataset.power = 'needed';
+  document.getElementById(parentId).append(el);
+  object3D.userData.el = el;
+  return el;
+}
+
+/* ---------- room shell ---------- */
+const H = 2.6;
+function room(name, x0, z0, x1, z1, mats, openings = {}) {
+  const g = W[name] = new THREE.Group(); scene.add(g);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, T = 0.1;
+  box(g, w + 0.2, 0.1, d + 0.2, mats.floor, cx, -0.1, cz, true); box(g, w + 0.2, 0.1, d + 0.2, mats.ceiling, cx, H, cz, true);
+  const side = (horizontal, fixed, a0, a1, holes = []) => {
+    const part = (a, b, y, h, solid) => {
+      if (b - a < 0.01 || h < 0.01) return;
+      const m = (a + b) / 2, l = b - a;
+      if (horizontal) box(g, l, h, T, mats.wall, m, y, fixed, true); else box(g, T, h, l, mats.wall, fixed, y, m, true);
+      if (!solid) return;
+      horizontal ? block(a, fixed - T / 2, b, fixed + T / 2) : block(fixed - T / 2, a, fixed + T / 2, b);
+      if (mats.skirting) horizontal ? box(g, l, 0.09, 0.13, mats.skirting, m, 0, fixed) : box(g, 0.13, 0.09, l, mats.skirting, fixed, 0, m);
+    };
+    let at = a0;
+    for (const [a, b, top, sill = 0] of holes) { part(at, a, 0, H, true); part(a, b, 0, sill, true); part(a, b, top, H - top, false); at = b; }
+    part(at, a1, 0, H, true);
+  };
+  side(true, z0 - T / 2, x0 - T, x1 + T, openings.n); side(true, z1 + T / 2, x0 - T, x1 + T, openings.s);
+  side(false, x0 - T / 2, z0, z1, openings.w); side(false, x1 + T / 2, z0, z1, openings.e);
+  return g;
+}
+function doorway(parent, x, mat) {      // frame around a door in an x = const wall, z 0.95 – 1.85
+  box(parent, 0.26, 2.14, 0.07, mat, x, 0, 0.92); box(parent, 0.26, 2.14, 0.07, mat, x, 0, 1.88); box(parent, 0.26, 0.08, 1.03, mat, x, 2.08, 1.4);
+}
+function doorLeaf(parent, x, mat) {
+  const g = group(parent, x, 0, 0.955);
+  box(g, 0.05, 2.07, 0.89, mat, 0, 0.01, 0.445);
+  for (const s of [-1, 1]) { for (const y of [0.2, 1.15]) box(g, 0.012, 0.75, 0.62, mat, s * 0.03, y, 0.445); box(g, 0.05, 0.025, 0.12, MAT.brass, s * 0.05, 1.02, 0.77); box(g, 0.012, 0.18, 0.05, MAT.brass, s * 0.03, 0.94, 0.8); }
+  return g;
+}
+
+/* Bone animal figure, cut out of the same SVG path as the icon. */
+function boneFigure(parent, name, x, y, z, size) {
+  const g = group(parent, x, y, z);
+  const tex = makeTexture(48, 48, c => icon(c, name, 24, 24, 46, '#e6dab5'), 26, 26);
+  for (const o of [-0.006, 0, 0.006]) picture(g, size, size, tex, 0, size / 2, o, { alphaTest: 0.5, side: THREE.DoubleSide });
+  return g;
+}
+
+/* The neighbour himself is built in models.js. */
+function showNeighbour(x, z, lookX, lookZ) { const n = W.neighbour; game.ghostSeen = game.ghostTime = 0; n.visible = x !== null; if (x !== null) { n.position.set(x, 0, z); n.rotation.y = Math.atan2(lookX - x, lookZ - z); } }
+
+/* ---------- LIVING ROOM ---------- */
+function buildLiving() {
+  const g = room('living', -3, -2.5, 3, 2.5, { floor: MAT.parquet, ceiling: MAT.ceiling, wall: MAT.wallpaper, skirting: MAT.wood }, { e: [[0.95, 1.85, 2.1]], w: [[-0.1, 1.1, 2.1, 0.95]] });
+  const R = 'room-living';
+  const rug = picture(g, 1.7, 2.3, TX.rug, 0, 0.012, 0.1); rug.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+
+  // Cabinet with drawers, books and glass
+  const cab = group(g, -0.1, 0, -2.27), c = MAT.wood; interactive('cabinet', R, cab); block(-1.5, -2.5, 1.3, -2.03);
+  box(cab, 2.8, 2.05, 0.03, MAT.dark, 0, 0, -0.21);
+  for (const x of [-1.385, -0.5, 0.45, 1.385]) box(cab, 0.03, 2.05, 0.45, c, x, 0, 0);
+  for (const y of [0.04, 0.82, 1.42, 2.03]) box(cab, 2.8, 0.03, 0.45, c, 0, y, 0);
+  box(cab, 2.8, 0.05, 0.4, MAT.dark, 0, 0, 0);
+  [['drawer1', 0.58], ['drawer2', 0.33], ['drawer3', 0.08]].forEach(([id, y]) => {
+    const d = W[id] = group(cab, -0.94, y, 0); interactive(id, 'o-cabinet', d);
+    box(d, 0.84, 0.225, 0.025, MAT.lightwood, 0, 0, 0.225); box(d, 0.8, 0.02, 0.4, c, 0, 0.02, 0); for (const s of [-1, 1]) box(d, 0.02, 0.15, 0.4, c, s * 0.39, 0.02, 0);
+    box(d, 0.16, 0.022, 0.03, MAT.brass, 0, 0.11, 0.25); if (id === 'drawer2') cyl(d, 0.014, 0.014, 0.01, MAT.black, 0.3, 0.11, 0.24, 8).rotation.x = Math.PI / 2;
+  });
+  const tape = W.tapeMesh = group(W.drawer2, 0.05, 0.05, 0.08); box(tape, 0.19, 0.03, 0.11, MAT.black, 0, 0, 0); box(tape, 0.12, 0.004, 0.06, MAT.paper, 0, 0.03, 0);
+  for (const x of [-0.26, 0.21]) { box(cab, 0.45, 0.74, 0.025, MAT.lightwood, x, 0.07, 0.21); box(cab, 0.02, 0.12, 0.03, MAT.brass, x + (x < 0 ? 0.18 : -0.18), 0.4, 0.235); }
+  box(cab, 0.9, 0.74, 0.025, MAT.lightwood, 0.92, 0.07, 0.21);
+  // Books: eight equal volumes + the red one
+  const books = group(cab, -1.34, 0.85, 0.05); books.scale.set(0.9, 0.72, 0.75); interactive('books', 'o-cabinet', books);
+  for (let i = 0; i < 9; i++) {
+    if (i === 5) { const b = W.redbook = group(books, 0.06 + i * 0.082, 0, 0); box(b, 0.07, 0.4, 0.27, MAT.red, 0, 0, 0); box(b, 0.05, 0.02, 0.005, MAT.brass, 0, 0.31, 0.136); interactive('redbook', 'o-books', b); continue; }
+    const b = box(books, 0.072, 0.4, 0.27, MAT.green, 0.06 + i * 0.082, 0, 0); box(b, 0.05, 0.015, 0.004, MAT.brass, 0, 0.1, 0.136); if (i === 8) b.rotation.z = 0.05;
+  }
+  W.boneBird = boneFigure(cab, 'bird', -0.88, 0.86, 0.02, 0.2); W.boneBird.visible = false;
+  const radio = group(cab, 0, 0.85, 0.05); interactive('radio', 'o-cabinet', radio);
+  box(radio, 0.55, 0.28, 0.2, MAT.wood, 0, 0, 0); box(radio, 0.3, 0.2, 0.01, MAT.fabric, -0.1, 0.04, 0.1); box(radio, 0.15, 0.05, 0.01, MAT.bone, 0.16, 0.18, 0.1); for (const x of [0.12, 0.2]) cyl(radio, 0.025, 0.025, 0.03, MAT.black, x, 0.07, 0.11, 8).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 5; i++) { cyl(cab, 0.035, 0.026, 0.08, MAT.white, 0.62 + i * 0.15, 0.85, 0, 8); cyl(cab, 0.04, 0.015, 0.13, MAT.glass, 0.62 + i * 0.15, 1.45, 0, 8); }
+  box(cab, 0.9, 0.58, 0.008, MAT.glass, 0.92, 0.84, 0.2);
+  for (let i = 0; i < 6; i++) box(cab, 0.05 + rnd() * 0.05, 0.2 + rnd() * 0.18, 0.2, [MAT.dark, MAT.fabric, MAT.lightwood][i % 3], -1.25 + i * 0.12, 1.45, 0);
+  const vase = W.vase = cyl(cab, 0.05, 0.09, 0.26, MAT.enamel, -0.05, 1.45, 0, 8); cyl(cab, 0.03, 0.03, 0.3, MAT.dark, -0.3, 2.06, 0, 6); box(cab, 0.7, 0.24, 0.35, MAT.lightwood, 0.8, 2.06, 0); vase.rotation.y = 0.4;
+
+  // Television and VCR
+  const tv = group(g, 2.72, 0, -1, FACE.west); block(2.42, -1.55, 3, -0.45);
+  box(tv, 1.05, 0.45, 0.5, MAT.wood, 0, 0, 0); box(tv, 0.95, 0.02, 0.01, MAT.brass, 0, 0.36, 0.25);
+  const vcr = W.vcr = group(tv, 0, 0.45, 0.07); interactive('vcr', R, vcr); box(vcr, 0.5, 0.1, 0.36, MAT.black, 0, 0, 0); box(vcr, 0.2, 0.03, 0.01, MAT.dark, -0.1, 0.045, 0.18);
+  W.vcrLed = box(vcr, 0.07, 0.02, 0.01, material({ color: 0x220000, emissive: 0xff2a12, emissiveIntensity: 1.4 }), 0.15, 0.05, 0.18);
+  const set = group(tv, 0, 0.56, 0); interactive('tv', R, set);
+  box(set, 0.8, 0.62, 0.42, MAT.wood, 0, 0, 0); box(set, 0.5, 0.45, 0.16, MAT.black, 0, 0.06, -0.25); box(set, 0.58, 0.52, 0.02, MAT.black, -0.08, 0.05, 0.21);
+  W.tvTexture = makeTexture(64, 48, (c, w, h) => fill(c, w, h, '#111')); picture(set, 0.5, 0.42, W.tvTexture, -0.08, 0.31, 0.225, { color: 0x000000, emissive: 0xffffff, emissiveMap: W.tvTexture, emissiveIntensity: 1.1 });
+  for (const y of [0.46, 0.34, 0.22]) cyl(set, 0.03, 0.03, 0.03, MAT.brass, 0.3, y, 0.22, 8).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) { const a = cyl(set, 0.005, 0.005, 0.5, MAT.chrome, s * 0.13, 0.6, -0.05, 4); a.rotation.z = -s * 0.5; }
+
+  // Sofa, table with the note
+  const sofa = group(g, 0, 0, 2.05, FACE.north); block(-1, 1.68, 1, 2.5);
+  box(sofa, 2, 0.4, 0.8, MAT.fabric, 0, 0.05, 0); box(sofa, 2, 0.5, 0.22, MAT.fabric, 0, 0.42, -0.33).rotation.x = -0.12; for (const s of [-1, 1]) { box(sofa, 0.2, 0.62, 0.84, MAT.fabric, s * 0.95, 0.05, 0); box(sofa, 0.8, 0.13, 0.6, MAT.fabric, s * 0.42, 0.42, 0.08).rotation.z = s * -0.02; }
+  const table = group(g, 0, 0, 0.72); block(-0.52, 0.44, 0.52, 1); box(table, 1.05, 0.04, 0.55, MAT.wood, 0, 0.4, 0); for (const x of [-0.45, 0.45]) for (const z of [-0.2, 0.2]) cyl(table, 0.025, 0.015, 0.4, MAT.wood, x, 0, z, 6);
+  const letter = group(table, 0.1, 0.442, 0, 0.25); interactive('letter', R, letter); box(letter, 0.21, 0.004, 0.29, material({ map: noteTexture(), emissive: 0x3a3322 }), 0, 0, 0); box(letter, 0.34, 0.12, 0.42, MAT.hidden, 0, 0, 0);
+  cyl(table, 0.09, 0.07, 0.03, MAT.glass, -0.3, 0.44, 0.05, 8); for (let i = 0; i < 4; i++) { const f = cyl(table, 0.006, 0.006, 0.05, MAT.white, -0.31 + i * 0.015, 0.45, 0.04 + i * 0.012, 5); f.rotation.set(1.3, i * 1.7, 0); }
+
+  // Portrait and wall rug above the sofa
+  const pic = group(g, 0, 1.3, 2.47, FACE.north); interactive('painting', R, pic, { reach: 4 });
+  W.portrait = makeTexture(256, 320, (c, w, h) => drawPortrait(c, w, h, false), 0.72 * TINY * 0.75, 0.9 * TINY * 0.75);
+  W.look = { painting: null }; W.look.painting = picture(pic, 0.72, 0.9, W.portrait, 0, 0.45, 0.02); for (const s of [-1, 1]) { box(pic, 0.07, 1.02, 0.05, MAT.brass, s * 0.385, -0.06, 0.01); box(pic, 0.84, 0.07, 0.05, MAT.brass, 0, s > 0 ? 0.89 : -0.06, 0.01); }
+  picture(g, 1.2, 1.62, TX.rug, -1.85, 1.35, 2.485).rotation.y = Math.PI;
+
+  // Clock on the west wall
+  const cl = group(g, -2.94, 1.35, -1.25, FACE.east); interactive('clock', R, cl);
+  box(cl, 0.36, 0.95, 0.13, MAT.wood, 0, -0.35, 0); box(cl, 0.44, 0.06, 0.17, MAT.wood, 0, 0.6, 0); box(cl, 0.24, 0.42, 0.01, MAT.black, 0, -0.3, 0.065);
+  const face = makeTexture(128, 128, (c, w) => { fill(c, w, w, '#c9bb8d'); c.fillStyle = '#17120c'; c.font = 'bold 17px "PT Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 1; i <= 12; i++) c.fillText(i, 64 + Math.sin(i * Math.PI / 6) * 48, 65 - Math.cos(i * Math.PI / 6) * 48); c.font = '13px "PT Mono", monospace'; c.fillStyle = '#7d1610'; c.fillText('R', 64, 90); stains(c, w, w, 4); }, 0.31 * TINY, 0.31 * TINY);
+  mesh(cl, new THREE.CircleGeometry(0.155, 20), material({ map: face, emissive: 0x4a4128, emissiveMap: face }), 0, 0.33, 0.071);
+  W.hourHand = group(cl, 0, 0.33, 0.078); box(W.hourHand, 0.016, 0.085, 0.004, MAT.black, 0, 0, 0); W.minuteHand = group(cl, 0, 0.33, 0.084); box(W.minuteHand, 0.01, 0.13, 0.004, MAT.black, 0, 0, 0);
+  W.pendulum = group(cl, 0, 0.1, 0.075); box(W.pendulum, 0.01, 0.3, 0.005, MAT.brass, 0, -0.3, 0); cyl(W.pendulum, 0.045, 0.045, 0.01, MAT.brass, 0, -0.32, 0, 12).rotation.x = Math.PI / 2;
+  W.clockDoor = group(cl, -0.13, -0.32, 0.09); box(W.clockDoor, 0.26, 0.46, 0.012, MAT.glass, 0.13, 0, 0); for (const x of [0.01, 0.25]) box(W.clockDoor, 0.02, 0.46, 0.016, MAT.wood, x, 0, 0);
+
+  // Window that looks into the lift shaft
+  const win = group(g, -2.98, 0.95, 0.5, FACE.east); interactive('window', R, win);
+  buildShaft(g); box(win, 1.2, 1.15, 0.03, MAT.hidden, 0, 0, 0); box(win, 1.2, 1.15, 0.006, MAT.glass, 0, 0, 0); for (const x of [-0.6, 0, 0.6]) box(win, 0.06, 1.2, 0.06, MAT.white, x, 0, 0.02); for (const y of [-0.03, 1.15]) box(win, 1.26, 0.06, 0.1, MAT.white, 0, y, 0.02);
+  for (const s of [-1, 1]) box(win, 0.38, 1.75, 0.07, MAT.curtain, s * 0.68, -0.4, 0.1); cyl(win, 0.012, 0.012, 1.9, MAT.brass, 0, 0.4, 0.12, 6).rotation.z = Math.PI / 2;
+  for (let i = 0; i < 9; i++) box(win, 0.08, 0.5, 0.1, MAT.enamel, -0.4 + i * 0.1, -0.85, 0.07); block(-3, 0, -2.84, 1);
+
+  // Telephone in the corner
+  const ph = group(g, -2.62, 0, 2.1, FACE.east + 0.6); block(-3, 1.8, -2.32, 2.5); cyl(ph, 0.25, 0.25, 0.03, MAT.wood, 0, 0.62, 0, 10); cyl(ph, 0.03, 0.03, 0.62, MAT.wood, 0, 0, 0, 6); cyl(ph, 0.05, 0.2, 0.05, MAT.wood, 0, 0, 0, 8);
+  const phone = W.phone = group(ph, 0, 0.65, 0); interactive('phone', R, phone);
+  box(phone, 0.24, 0.07, 0.2, MAT.red, 0, 0, 0); box(phone, 0.17, 0.06, 0.12, MAT.red, 0, 0.06, -0.02); const dial = cyl(phone, 0.065, 0.065, 0.012, MAT.white, 0, 0.075, 0.075, 14); dial.rotation.x = 0.95; cyl(phone, 0.03, 0.03, 0.016, MAT.black, 0, 0.076, 0.08, 10).rotation.x = 0.95;
+  W.handset = group(phone, 0, 0.13, -0.03); box(W.handset, 0.27, 0.03, 0.045, MAT.red, 0, 0.012, 0); for (const s of [-1, 1]) cyl(W.handset, 0.032, 0.036, 0.04, MAT.red, s * 0.12, -0.02, 0, 8);
+  // Floor lamp, ceiling lamp, plant
+  const lamp = group(g, -2.6, 0, -2.1); cyl(lamp, 0.14, 0.16, 0.03, MAT.brass, 0, 0, 0, 10); cyl(lamp, 0.013, 0.013, 1.5, MAT.brass, 0, 0, 0, 6); const shade = cyl(lamp, 0.13, 0.24, 0.27, material({ color: 0xb58a4a, emissive: 0xe08a2e, emissiveIntensity: 0.75, side: THREE.DoubleSide }), 0, 1.42, 0, 10); shade.castShadow = false; block(-2.8, -2.3, -2.4, -1.9); W.shade = shade.material;
+  cyl(g, 0.006, 0.006, 0.45, MAT.black, 0, 2.15, 0, 4); ball(g, 0.06, MAT.brass, 0, 2.16, 0, 7);
+  const plant = group(g, 2.68, 0, 2.2); cyl(plant, 0.15, 0.11, 0.28, MAT.enamel, 0, 0, 0, 8); block(2.5, 2.02, 3, 2.5);
+  for (let i = 0; i < 9; i++) { const l = group(plant, 0, 0.27, 0, i * 0.7); const leaf = box(l, 0.06, 0.6 + rnd() * 0.3, 0.008, MAT.leaf, 0, 0, 0.05); leaf.rotation.x = 0.25 + rnd() * 0.6; }
+
+  // Clutter: newspapers, slippers, boxes, a fallen chair cushion
+  for (const x of [1.25, 1.42]) { const s = box(g, 0.1, 0.05, 0.25, MAT.fabric, x, 0, 1.75); s.rotation.y = x; }
+  box(g, 0.45, 0.35, 0.4, MAT.lightwood, 1.65, 0, 2.2); box(g, 0.38, 0.28, 0.34, MAT.lightwood, 1.67, 0.35, 2.22).rotation.y = 0.3; block(1.4, 1.98, 1.9, 2.5);
+  doorway(g, 3.1, MAT.door); W.kdoor = doorLeaf(g, 3.1, MAT.door); interactive('kdoor', R, W.kdoor); W.kdoorBlock = block(3.05, 0.95, 3.15, 1.85);
+}
+function noteTexture() { return TX.note ||= makeTexture(64, 90, (g, w, h) => { fill(g, w, h, '#cdbf95'); g.fillStyle = 'rgba(30,20,10,.7)'; for (let y = 10; y < h - 12; y += 9) g.fillRect(7, y, 26 + rnd() * 24, 4); stains(g, w, h, 3); }, 0.24 * DETAIL, 0.34 * DETAIL); }
+
+/* ---------- KITCHEN ---------- */
+function buildKitchen() {
+  const g = room('kitchen', 3.2, -2.5, 7.2, 2.5, { floor: MAT.lino, ceiling: MAT.ceiling, wall: MAT.tiles, skirting: MAT.dark }, { w: [[0.95, 1.85, 2.1]], e: [[0.95, 1.85, 2.1]], s: [[5.95, 6.85, 2.1]] });
+  const R = 'room-kitchen';
+  // Fridge
+  const fr = group(g, 3.6, 0, -2.14); interactive('fridge', R, fr, { power: true }); block(3.2, -2.5, 3.95, -1.8);
+  box(fr, 0.68, 1.62, 0.04, MAT.enamel, 0, 0.04, -0.3); for (const s of [-1, 1]) box(fr, 0.04, 1.62, 0.62, MAT.enamel, s * 0.32, 0.04, 0); for (const y of [0.04, 0.55, 1.1, 1.62]) box(fr, 0.66, 0.04, 0.6, MAT.enamel, 0, y, 0);
+  W.crankMesh = group(fr, 0, 1.14, 0.05); buildCrank(W.crankMesh); W.crankMesh.scale.setScalar(1.1);
+  W.fridgeDoor = group(fr, -0.33, 0, 0.32); box(W.fridgeDoor, 0.68, 1.6, 0.07, MAT.enamel, 0.33, 0.05, 0); box(W.fridgeDoor, 0.25, 0.04, 0.01, MAT.chrome, 0.2, 1.5, 0.04);
+  const arrows = makeTexture(64, 96, (c, w, h) => { fill(c, w, h, '#b4ad95'); c.fillStyle = '#8d1b13'; c.beginPath(); c.moveTo(32, 6); c.lineTo(56, 40); c.lineTo(8, 40); c.fill(); c.fillStyle = '#1b2a33'; c.beginPath(); c.moveTo(32, 90); c.lineTo(56, 56); c.lineTo(8, 56); c.fill(); }, 0.2 * DETAIL, 0.3 * DETAIL); picture(W.fridgeDoor, 0.2, 0.3, arrows, 0.33, 1.18, 0.04);
+
+  // Counters, sink, upper cupboards
+  const counter = (x0, x1) => { const w = x1 - x0, x = (x0 + x1) / 2; block(x0, -2.5, x1, -1.9); box(g, w, 0.8, 0.55, MAT.lightwood, x, 0.05, -2.22); box(g, w, 0.05, 0.62, MAT.metal, x, 0.85, -2.2); const n = Math.round(w / 0.5); for (let i = 0; i < n; i++) { const cx = x0 + (i + 0.5) * w / n; box(g, w / n - 0.03, 0.72, 0.02, MAT.lightwood, cx, 0.09, -1.94); box(g, 0.12, 0.02, 0.03, MAT.chrome, cx, 0.7, -1.92); } };
+  counter(3.98, 5.38); counter(6.02, 7.2);
+  const sink = group(g, 4.6, 0.86, -2.2); interactive('sink', R, sink); box(sink, 0.55, 0.05, 0.42, MAT.enamel, 0, 0, 0); box(sink, 0.45, 0.01, 0.32, MAT.dark, 0, 0.046, 0); cyl(sink, 0.015, 0.02, 0.24, MAT.chrome, 0, 0.04, -0.18, 6); box(sink, 0.025, 0.025, 0.2, MAT.chrome, 0, 0.27, -0.09); W.drop = box(sink, 0.012, 0.03, 0.012, material({ color: 0x6b2a10, emissive: 0x3a1206 }), 0, 0.2, 0);
+  for (const [x, w] of [[4.55, 1.3], [6.65, 1.1]]) { box(g, w, 0.65, 0.32, MAT.lightwood, x, 1.5, -2.34); for (const s of [-1, 1]) { box(g, w / 2 - 0.03, 0.6, 0.02, MAT.lightwood, x + s * w / 4, 1.525, -2.17); box(g, 0.02, 0.1, 0.03, MAT.chrome, x + s * 0.05, 1.56, -2.15); } }
+  for (let i = 0; i < 3; i++) cyl(g, 0.055, 0.055, 0.12, MAT.white, 6.35 + i * 0.16, 0.9, -2.3, 8); box(g, 0.3, 0.02, 0.2, MAT.wood, 5.15, 0.9, -2.15);
+
+  // Stove: burners, three knobs with animals, oven
+  const st = group(g, 5.7, 0, -2.2); interactive('stove', R, st, { power: true }); block(5.38, -2.5, 6.02, -1.88);
+  box(st, 0.6, 0.72, 0.03, MAT.enamel, 0, 0.12, -0.27); for (const s of [-1, 1]) box(st, 0.03, 0.72, 0.56, MAT.enamel, s * 0.285, 0.12, 0); box(st, 0.6, 0.12, 0.58, MAT.enamel, 0, 0, 0); box(st, 0.56, 0.02, 0.5, MAT.black, 0, 0.3, 0);
+  box(st, 0.6, 0.18, 0.6, MAT.enamel, 0, 0.7, 0); for (const [x, z] of [[-0.14, -0.13], [0.14, -0.13], [-0.14, 0.13], [0.14, 0.13]]) { cyl(st, 0.1, 0.1, 0.015, MAT.black, x, 0.88, z, 12); }
+  W.burners = []; W.knobs = {};
+  ['bird', 'fish', 'deer'].forEach((n, i) => {
+    const x = (i - 1) * 0.18, k = group(st, x, 0.76, 0.3); interactive('knob-' + n, 'o-stove', k, { power: true });
+    const spin = W.knobs[n] = new THREE.Group(); k.add(spin); spin.position.z = 0.02; const body = cyl(spin, 0.03, 0.036, 0.035, MAT.black, 0, 0, 0, 10); body.rotation.x = Math.PI / 2; body.position.set(0, 0, 0); box(spin, 0.008, 0.028, 0.005, MAT.red, 0, 0.002, 0.018); box(k, 0.15, 0.17, 0.06, MAT.hidden, 0, -0.06, 0.02);
+    const plate = makeTexture(48, 48, (c, w, h) => { fill(c, w, h, '#b4ad95'); icon(c, n, 24, 24, 44, '#2a1a10'); }, 16, 16); picture(k, 0.055, 0.055, plate, 0, 0.069, 0.002);
+    const glow = material({ color: 0x120806, emissive: 0xff3a0c, emissiveIntensity: 0 }); cyl(st, 0.075, 0.075, 0.006, glow, [-0.14, 0.14, -0.14][i], 0.895, [-0.13, -0.13, 0.13][i], 12); W.burners.push(glow);
+  });
+  const oven = W.oven = group(st, 0, 0.13, 0.29); interactive('oven', 'o-stove', oven, { power: true }); box(oven, 0.56, 0.54, 0.035, MAT.enamel, 0, 0, 0); box(oven, 0.38, 0.26, 0.01, MAT.black, 0, 0.14, 0.018); box(oven, 0.42, 0.025, 0.04, MAT.chrome, 0, 0.47, 0.035);
+  W.boneFish = boneFigure(st, 'fish', 0, 0.33, 0.08, 0.26);
+  box(g, 0.7, 0.18, 0.45, MAT.metal, 5.7, 1.62, -2.27); box(g, 0.25, 0.8, 0.25, MAT.metal, 5.7, 1.8, -2.36);
+  const rec = group(g, 5.7, 1.12, -2.485); interactive('recipe', R, rec); picture(rec, 0.24, 0.34, noteTexture(), 0, 0.17, 0.004, { emissive: 0x1c180f });
+
+  // Table for three
+  const tb = group(g, 5.35, 0, -0.15); interactive('plates', R, tb); block(4.65, -0.57, 6.05, 0.27);
+  box(tb, 1.4, 0.04, 0.84, MAT.lightwood, 0, 0.72, 0); for (const x of [-0.62, 0.62]) for (const z of [-0.34, 0.34]) box(tb, 0.05, 0.72, 0.05, MAT.lightwood, x, 0, z);
+  Object.keys(CONFIG.tenants).forEach((n, i) => {
+    const x = [-0.45, 0, 0.45][i];
+    const tex = makeTexture(160, 160, c => drawPlate(c, n), 0.31 * TINY, 0.31 * TINY);
+    cyl(tb, 0.138, 0.09, 0.02, MAT.white, x, 0.76, -0.17, 14); const p = mesh(tb, new THREE.CircleGeometry(0.142, 18), material({ map: tex, emissive: 0x2a2519, emissiveMap: tex }), x, 0.783, -0.17); p.rotation.x = -Math.PI / 2;
+    box(tb, 0.014, 0.004, 0.1, MAT.chrome, x + 0.175, 0.762, -0.12); box(tb, 0.02, 0.004, 0.1, MAT.chrome, x + 0.175, 0.762, -0.22); box(tb, 0.008, 0.004, 0.13, MAT.chrome, x - 0.175, 0.762, -0.12); for (const q of [-1, 0, 1]) box(tb, 0.005, 0.004, 0.05, MAT.chrome, x - 0.175 + q * 0.009, 0.762, -0.205);
+    const ch = group(g, 5.35 + x, 0, -0.68 + (i === 1 ? -0.05 : 0), (i - 1) * 0.15); box(ch, 0.36, 0.03, 0.36, MAT.lightwood, 0, 0.44, 0); for (const s of [-1, 1]) box(ch, 0.035, 0.46, 0.03, MAT.lightwood, s * 0.16, 0.44, -0.17); for (const y of [0.56, 0.68, 0.8]) box(ch, 0.3, 0.07, 0.018, MAT.lightwood, 0, y, -0.17); box(ch, 0.28, 0.02, 0.28, MAT.fabric, 0, 0.47, 0.01); for (const a of [-0.15, 0.15]) for (const b of [-0.15, 0.15]) box(ch, 0.03, 0.44, 0.03, MAT.lightwood, a, 0, b);
+  });
+  block(4.7, -0.93, 6, -0.55);
+  cyl(tb, 0.05, 0.05, 0.16, MAT.glass, -0.2, 0.76, 0.14, 8); cyl(tb, 0.012, 0.012, 0.12, MAT.bone, 0.05, 0.78, 0.16, 6); cyl(tb, 0.04, 0.05, 0.02, MAT.brass, 0.05, 0.76, 0.16, 8);
+
+  // South wall: switch, safe, lift log, jars
+  const sw = W.switch = group(g, 3.55, 1.15, 2.49, FACE.north); interactive('switch', R, sw); box(sw, 0.1, 0.1, 0.02, MAT.white, 0, 0, 0); W.switchKey = box(sw, 0.04, 0.05, 0.02, MAT.bone, 0, 0.025, 0.012); box(sw, 0.2, 0.2, 0.05, MAT.hidden, 0, -0.05, 0);
+  const safe = group(g, 4.5, 1.05, 2.42, FACE.north); interactive('safe', R, safe); box(safe, 0.5, 0.5, 0.02, MAT.black, 0, 0, -0.07); for (const s of [-1, 1]) { box(safe, 0.03, 0.5, 0.2, MAT.metal, s * 0.25, 0, 0.02); box(safe, 0.53, 0.03, 0.2, MAT.metal, 0, s > 0 ? 0.49 : -0.02, 0.02); }
+  W.safeDoor = group(safe, -0.24, 0, 0.11); box(W.safeDoor, 0.48, 0.49, 0.04, MAT.metal, 0.24, 0, 0); for (let i = 0; i < 9; i++) box(W.safeDoor, 0.035, 0.035, 0.015, MAT.bone, 0.13 + (i % 3) * 0.05, 0.2 + Math.floor(i / 3) * 0.05, 0.022); cyl(W.safeDoor, 0.045, 0.045, 0.05, MAT.chrome, 0.36, 0.22, 0.03, 8).rotation.x = Math.PI / 2; picture(W.safeDoor, 0.13, 0.08, noteTexture(), 0.24, 0.42, 0.023);
+  W.keyMesh = group(safe, 0, 0.08, 0.02); W.keyMesh.scale.setScalar(0.75); box(W.keyMesh, 0.02, 0.14, 0.01, MAT.brass, 0, 0, 0); cyl(W.keyMesh, 0.035, 0.035, 0.01, MAT.brass, 0, 0.14, 0, 8).rotation.x = Math.PI / 2;
+  const log = group(g, 5.35, 1.2, 2.485, FACE.north); interactive('ridelog', R, log); picture(log, 0.34, 0.48, noteTexture(), 0, 0.24, 0.005, { emissive: 0x1c180f }); box(log, 0.38, 0.05, 0.03, MAT.red, 0, 0.47, 0);
+  const sh = group(g, 3.34, 1.12, 0.2, FACE.east); interactive('jars', R, sh); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0, 0); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0.42, 0); for (const s of [-1, 1]) box(sh, 0.03, 0.75, 0.24, MAT.wood, s * 0.52, 0, 0);
+  const jar = (p, x, y, mat) => { const j = group(p, x, y, 0); cyl(j, 0.065, 0.065, 0.19, mat, 0, 0.005, 0, 10); cyl(j, 0.06, 0.06, 0.16, MAT.glass, 0, 0.03, 0, 10); const lid = cyl(j, 0.055, 0.055, 0.025, MAT.metal, 0, 0.195, 0, 10); return [j, lid]; };
+  for (let i = 0; i < 6; i++) if (i !== 3) jar(sh, -0.42 + i * 0.165, 0.03, i % 2 ? MAT.red : MAT.green); for (let i = 0; i < 4; i++) jar(sh, -0.38 + i * 0.24, 0.45, i % 2 ? MAT.green : MAT.lightwood);
+  const [j, lid] = jar(sh, -0.42 + 3 * 0.165, 0.03, MAT.brine); W.jar = j; W.jarLid = lid; interactive('jar', 'o-jars', j); W.fuseMesh = cyl(j, 0.018, 0.018, 0.07, MAT.brass, 0.01, 0.02, 0.01, 6); W.fuseMesh.rotation.z = 0.7;
+
+  const cal = group(g, 4.0, 1.25, 2.485, FACE.north); interactive('calendar', R, cal); W.look.calendar = picture(cal, 0.3, 0.42, makeTexture(300, 420, drawCalendar, 0.3 * TINY, 0.42 * TINY), 0, 0.21, 0.005);
+  // Bathroom door (hinges on the left, opens inwards)
+  const frame = group(g, 5, 0, 2.6, Math.PI / 2); doorway(frame, 0, MAT.door); W.bdoor = doorLeaf(frame, 0, MAT.door); interactive('bdoor', R, W.bdoor); W.bdoorBlock = block(5.95, 2.55, 6.85, 2.65);
+
+  // Fuse box on the west wall
+  const fb = group(g, 3.22, 1.25, -0.6, FACE.east); interactive('fusebox', R, fb); box(fb, 0.42, 0.55, 0.08, MAT.metal, 0, 0, 0); box(fb, 0.34, 0.47, 0.02, MAT.black, 0, 0.04, 0.035); for (let i = 0; i < 3; i++) { const c = cyl(fb, 0.035, 0.035, 0.05, MAT.white, -0.1 + i * 0.1, 0.27, 0.05, 8); c.rotation.x = Math.PI / 2; if (i === 1) { c.visible = false; W.fuseSlot = c; } }
+  W.fuseLed = box(fb, 0.03, 0.03, 0.02, material({ color: 0x220000, emissive: 0xff2010, emissiveIntensity: 2 }), 0, 0.1, 0.045); for (let i = 0; i < 2; i++) cyl(g, 0.012, 0.012, 0.8, MAT.black, 3.22, 1.8, -0.65 + i * 0.1, 5);
+
+  // Digits painted with phosphor: visible only in full darkness
+  W.glow = [];
+  CONFIG.wallOrder.forEach((symbol, i) => {
+    const digit = CONFIG.safeCode[CONFIG.safeSymbols.indexOf(symbol)];
+    const tex = makeTexture(64, 128, c => { c.font = '66px "Oranienbaum", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#9dffc0'; c.fillText(digit, 32, 38); icon(c, symbol, 32, 98, 46, '#4fae78'); }, 0.36 * DETAIL, 0.72 * DETAIL);
+    const p = mesh(g, new THREE.PlaneGeometry(0.36, 0.72), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, fog: false, depthWrite: false }), 7.19, 1.65 - (i % 2) * 0.25, -1.45 + i * 0.52); p.rotation.y = FACE.west; W.glow.push(p.material);
+  });
+  // Ceiling tube
+  W.tube = material({ color: 0x777770, emissive: 0xdfe8d0, emissiveIntensity: 0 }); box(g, 1.1, 0.05, 0.12, MAT.white, 5.2, 2.55, 0.2); box(g, 1, 0.04, 0.05, W.tube, 5.2, 2.51, 0.2);
+  doorway(g, 7.3, MAT.door); W.fdoor = doorLeaf(g, 7.3, MAT.laminate); interactive('fdoor', R, W.fdoor); W.fdoorBlock = block(7.25, 0.95, 7.35, 1.85);
+  box(W.fdoor, 0.02, 0.1, 0.2, MAT.brass, 0.03, 1.55, 0.445);
+}
+function buildCrank(g) { box(g, 0.24, 0.025, 0.03, MAT.chrome, 0, 0, 0); const a = cyl(g, 0.014, 0.014, 0.08, MAT.chrome, -0.11, 0, 0.03, 6); a.rotation.x = Math.PI / 2; const b = cyl(g, 0.02, 0.02, 0.1, MAT.wood, 0.11, -0.03, 0.05, 6); b.rotation.x = Math.PI / 2; }
+
+/* ---------- BATHROOM ---------- */
+function buildBath() {
+  const old = material({ map: TX.tiles, color: 0xe0b3a0, shiny: 0.25 });
+  const g = room('bath', 4.6, 2.7, 7.2, 5.3, { floor: MAT.terrazzo, ceiling: MAT.ceiling, wall: old }, { n: [[5.95, 6.85, 2.1]] });
+  const R = 'room-bath';
+  // Bathtub full of black water
+  const tub = group(g, 4.98, 0, 4.3); interactive('tub', R, tub); block(4.6, 3.4, 5.36, 5.2);
+  box(tub, 0.76, 0.1, 1.8, MAT.enamel, 0, 0.06, 0); for (const s of [-1, 1]) { box(tub, 0.07, 0.5, 1.8, MAT.enamel, s * 0.345, 0.08, 0); box(tub, 0.76, 0.5, 0.07, MAT.enamel, 0, 0.08, s * 0.865); for (const z of [-0.7, 0.7]) box(tub, 0.08, 0.08, 0.08, MAT.black, s * 0.28, 0, z); }
+  W.water = box(tub, 0.62, 0.02, 1.66, material({ color: 0x14120c, shiny: 0.9 }), 0, 0.48, 0);
+  W.stampMesh = group(tub, 0.05, 0.17, -0.3); box(W.stampMesh, 0.13, 0.03, 0.08, MAT.red, 0, 0, 0); cyl(W.stampMesh, 0.022, 0.03, 0.1, MAT.wood, 0, 0.03, 0, 7); W.stampMesh.visible = false;
+  cyl(tub, 0.015, 0.015, 0.7, MAT.chrome, -0.3, 0.6, -0.8, 6); box(tub, 0.14, 0.03, 0.03, MAT.chrome, -0.24, 0.85, -0.8);
+  box(g, 0.02, 1.7, 0.85, MAT.curtain, 5.38, 0.35, 4.85); cyl(g, 0.012, 0.012, 2, MAT.chrome, 5.38, 1.1, 4.3, 5).rotation.x = Math.PI / 2;
+  // Sink and mirror
+  const sk = group(g, 6.25, 0, 5.06, FACE.north); block(5.95, 4.85, 6.55, 5.3); cyl(sk, 0.07, 0.1, 0.72, MAT.enamel, 0, 0, 0, 8); box(sk, 0.54, 0.13, 0.42, MAT.enamel, 0, 0.72, 0); box(sk, 0.42, 0.01, 0.28, MAT.dark, 0, 0.846, 0.02); cyl(sk, 0.014, 0.014, 0.12, MAT.chrome, 0, 0.85, -0.15, 6); box(sk, 0.02, 0.02, 0.2, MAT.chrome, 0, 0.965, -0.03); box(sk, 0.34, 0.02, 0.03, MAT.chrome, 0, 0.855, -0.1);
+  const mir = group(g, 6.25, 1.2, 5.28, FACE.north); interactive('bmirror', R, mir); W.bmirror = mir; box(mir, 0.56, 0.72, 0.02, MAT.dark, 0, 0, 0);
+  for (const s of [-1, 1]) { box(mir, 0.035, 0.79, 0.045, MAT.brass, s * 0.29, -0.035, 0); box(mir, 0.6, 0.035, 0.045, MAT.brass, 0, s > 0 ? 0.72 : -0.035, 0); }
+  createMirror(mir);                                                    // the glass itself: mirror.js
+  // Four valves on four pipes
+  W.valves = [];
+  for (let i = 0; i < 4; i++) {
+    const v = group(g, 7.12, 1.05, 3.2 + i * 0.42, FACE.west); interactive('valve' + (i + 1), R, v); cyl(v, 0.03, 0.03, 2.6, MAT.metal, 0, -1.05, 0, 7); cyl(v, 0.045, 0.045, 0.09, MAT.metal, 0, -0.045, 0, 7);
+    const wheel = group(v, 0, 0, 0.09); mesh(wheel, new THREE.TorusGeometry(0.085, 0.014, 5, 10), MAT.red, 0, 0, 0); for (const a of [0, Math.PI / 2]) box(wheel, 0.16, 0.016, 0.012, MAT.red, 0, -0.008, 0).rotation.z = a; cyl(v, 0.014, 0.014, 0.1, MAT.metal, 0, -0.05, 0.05, 5).rotation.x = Math.PI / 2;
+    picture(v, 0.1, 0.1, makeTexture(64, 64, c => { fill(c, 64, 64, '#b4ad95'); c.fillStyle = '#3a120d'; c.font = 'bold 40px "Oranienbaum", serif'; c.textAlign = 'center'; c.fillText(['I', 'II', 'III', 'IV'][i], 32, 46); }, 0.1 * TINY, 0.1 * TINY), 0, 0.24, 0.035); box(v, 0.3, 0.3, 0.12, MAT.hidden, 0, -0.15, 0.06);
+    v.userData.wheel = wheel; W.valves.push(v);
+  }
+  block(7.05, 3.05, 7.2, 4.65);
+  // Small things
+  cyl(g, 0.14, 0.11, 0.26, MAT.metal, 6.9, 0, 4.95, 9); block(6.72, 4.8, 7.2, 5.3); box(g, 0.3, 0.46, 0.012, MAT.fabric, 5.67, 0.98, 5.255); box(g, 0.3, 0.3, 0.012, MAT.fabric, 5.67, 1.14, 5.215); box(g, 0.3, 0.014, 0.05, MAT.fabric, 5.67, 1.435, 5.235); cyl(g, 0.009, 0.009, 0.4, MAT.chrome, 5.67, 1.225, 5.235, 6).rotation.z = Math.PI / 2; for (const x of [5.48, 5.86]) box(g, 0.02, 0.03, 0.07, MAT.chrome, x, 1.41, 5.265); box(g, 0.6, 0.02, 0.42, MAT.fabric, 6.1, 0.004, 4.35); box(g, 0.05, 0.02, 0.08, MAT.white, 6.45, 0.85, 5.0);
+  W.bathBulb = material({ color: 0x665f50, emissive: 0xe8e0b0, emissiveIntensity: 0 }); ball(g, 0.07, W.bathBulb, 6, 2.5, 4, 7).castShadow = false;
+}
+
+/* ---------- LANDING + LIFT ---------- */
+function buildLanding() {
+  const g = room('landing', 7.4, -2.5, 12.4, 2.5, { floor: MAT.terrazzo, ceiling: MAT.concrete, wall: MAT.landing }, { w: [[0.95, 1.85, 2.1]], n: [[9.5, 10.5, 2.05]], s: [[11.2, 12.2, 2.2]] });
+  const R = 'room-landing';
+  const sign = (text, size, color, px = 28) => makeTexture(128, 128, c => { c.font = `${size}px "Oranienbaum", serif`; c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 64, 66); }, px, px);
+  const nine = picture(g, 0.9, 0.9, sign('9', 120, '#6d1a12', 0.9 * SURFACE), 12.39, 1.75, 1.45, { transparent: true }); nine.rotation.y = FACE.west;
+  // Lift doors
+  const ld = group(g, 10, 0, -2.6); interactive('liftdoor', R, ld);
+  W.liftL = box(ld, 0.52, 2.05, 0.04, MAT.metal, -0.25, 0, 0); W.liftR = box(ld, 0.52, 2.05, 0.04, MAT.metal, 0.25, 0, 0.0); W.liftBlock = block(9.5, -2.65, 10.5, -2.55);
+  for (const [m, s] of [[W.liftL, -1], [W.liftR, 1]]) box(m, 0.07, 0.6, 0.01, MAT.black, s * -0.12, 0.05, 0.022);
+  for (const s of [-1, 1]) box(g, 0.1, 2.1, 0.24, MAT.dark, 10 + s * 0.55, 0, -2.57); box(g, 1.2, 0.12, 0.24, MAT.dark, 10, 2.05, -2.57);
+  W.floorTexture = makeTexture(64, 32, () => {}); drawFloor('-'); picture(g, 0.34, 0.17, W.floorTexture, 10, 2.32, -2.465, { color: 0, emissive: 0xffffff, emissiveMap: W.floorTexture, emissiveIntensity: 1.5 }); box(g, 0.42, 0.24, 0.03, MAT.black, 10, 2.2, -2.5);
+  // Generator (left)
+  const cb = group(g, 8.55, 0.85, -2.4, 0); interactive('crankbox', R, cb); box(cb, 0.55, 0.65, 0.22, MAT.metal, 0, 0, 0); box(cb, 0.4, 0.1, 0.01, MAT.black, 0, 0.5, 0.11); W.gauge = box(cb, 0.36, 0.05, 0.01, material({ color: 0x100a00, emissive: 0xffa21a, emissiveIntensity: 1.3 }), 0, 0.525, 0.118); W.gauge.scale.x = 0.02; cyl(cb, 0.06, 0.06, 0.03, MAT.brass, 0, 0.21, 0.12, 10).rotation.x = Math.PI / 2;
+  const qe = makeTexture(128, 32, (c, w, h) => { fill(c, w, h, '#68706c'); c.font = 'bold 26px "PT Mono", monospace'; c.fillStyle = '#1a0d08'; c.textAlign = 'center'; c.fillText('Q  ↻  E', 64, 25); }, 0.34 * TINY, 0.085 * TINY); picture(cb, 0.34, 0.085, qe, 0, 0.42, 0.112);
+  W.crankHandle = group(cb, 0, 0.225, 0.17); const h2 = group(W.crankHandle, 0.11, 0, 0); buildCrank(h2); W.crankHandle.visible = false; for (let i = 0; i < 3; i++) cyl(g, 0.015, 0.015, 1.1, MAT.black, 8.4 + i * 0.12, 1.5, -2.47, 5);
+  // Resonator (right)
+  const rs = group(g, 11.35, 1.1, -2.44, 0); interactive('rings', R, rs); box(rs, 0.6, 0.7, 0.1, MAT.metal, 0, 0, 0); W.ringMeshes = [];
+  for (let i = 1; i <= 4; i++) { const m = material({ color: 0x5d4a28, emissive: 0xffa030, emissiveIntensity: 0, shiny: 0.4 }); W.ringMeshes.push(m); const r = 0.29 - i * 0.055; const o = i === 4 ? cyl(rs, 0.05, 0.05, 0.05, m, 0, 0.35, 0.06, 12) : mesh(rs, new THREE.TorusGeometry(r, 0.017, 6, 24), m, 0, 0.38, 0.06); if (i === 4) { o.rotation.x = Math.PI / 2; o.position.set(0, 0.38, 0.06); } }
+  // Mailboxes 1–9
+  const mb = group(g, 12.32, 1, -0.6, FACE.west); interactive('mail', R, mb); box(mb, 1, 0.8, 0.14, MAT.metal, 0, 0, 0); W.box9 = null;
+  for (let i = 0; i < 9; i++) { const x = -0.32 + (i % 3) * 0.32, y = 0.54 - Math.floor(i / 3) * 0.25, d = group(mb, x - 0.14, y, 0.08); box(d, 0.28, 0.21, 0.02, MAT.green, 0.14, 0, 0); box(d, 0.16, 0.015, 0.01, MAT.black, 0.14, 0.16, 0.01); picture(d, 0.11, 0.11, sign(String(i + 1), 110, i === 8 ? '#c33a26' : '#d8cda8'), 0.14, 0.08, 0.012, { transparent: true }); box(d, 0.07, 0.022, 0.004, MAT.paper, 0.07, 0.02, 0.012); cyl(d, 0.009, 0.009, 0.006, MAT.brass, 0.25, 0.08, 0.012, 6).rotation.x = Math.PI / 2; if (i === 8) W.box9 = d; }
+  // Drawings and notice on the south wall
+  const ch = group(g, 8.75, 1.05, 2.488, FACE.north); interactive('chalk', R, ch); W.chalkTexture = makeTexture(900, 397, (c, w, h) => drawChalk(c, w, h, false), 1.7 * TINY, 0.75 * TINY); W.look.chalk = picture(ch, 1.7, 0.75, W.chalkTexture, 0, 0.45, 0.002, { transparent: true, emissive: 0x6a6656, emissiveMap: W.chalkTexture });
+  const no = group(g, 10.4, 1.25, 2.485, FACE.north); interactive('notice', R, no); picture(no, 0.4, 0.54, noteTexture(), 0, 0.27, 0.005, { emissive: 0x1c180f }); box(no, 0.5, 0.64, 0.01, MAT.wood, 0, -0.05, -0.005);
+  // Stairs behind bars (models.js)
+  const gt = group(g, 11.7, 0, 2.55, FACE.north); interactive('gate', R, gt); box(gt, 1.02, 0.09, 0.05, MAT.black, 0, 2.12, 0); for (let i = 0; i < 8; i++) cyl(gt, 0.013, 0.013, 2.2, MAT.black, -0.46 + i * 0.131, 0, 0, 5); for (const y of [0.1, 1.05, 2.1]) box(gt, 1, 0.03, 0.03, MAT.black, 0, y, 0); box(gt, 1, 2.2, 0.03, MAT.hidden, 0, 0, 0); block(11.2, 2.5, 12.2, 2.6);
+  buildStairs(g);
+  cyl(g, 0.01, 0.01, 0.3, MAT.black, 10, 2.3, 0.3, 4); W.bulb = material({ color: 0x665533, emissive: 0xffd9a0, emissiveIntensity: 1.2 }); ball(g, 0.05, W.bulb, 10, 2.27, 0.3, 7).castShadow = false;
+  // Pram and bucket – somebody used to live here
+  const bin = group(g, 7.85, 0, -2.05); cyl(bin, 0.18, 0.14, 0.4, MAT.metal, 0, 0, 0, 9); block(7.6, -2.3, 8.1, -1.8); box(g, 0.75, 0.02, 0.45, MAT.fabric, 8, 0.003, 1.4);
+
+  // Cabin
+  const c = W.lift = new THREE.Group(); scene.add(c); const L = 'room-lift', z0 = -4.4, z1 = -2.72;
+  box(c, 1.7, 0.1, 1.8, MAT.lino, 10, -0.1, -3.56, true); box(c, 1.7, 0.1, 1.8, MAT.laminate, 10, 2.25, -3.56);
+  box(c, 0.1, 2.3, 1.8, MAT.laminate, 9.15, 0, -3.56); box(c, 0.1, 2.3, 1.8, MAT.laminate, 10.85, 0, -3.56); box(c, 1.7, 2.3, 0.1, MAT.laminate, 10, 0, z0 - 0.05); for (const s of [-1, 1]) box(c, 0.36, 2.3, 0.06, MAT.laminate, 10 + s * 0.67, 0, z1 + 0.02);
+  block(9.1, -4.5, 9.2, -2.6); block(10.8, -4.5, 10.9, -2.6); block(9.1, -4.5, 10.9, -4.4); block(9.1, -2.75, 9.5, -2.6); block(10.5, -2.75, 10.9, -2.6);
+  const mir = group(c, 9.21, 1.05, -3.55, FACE.east); interactive('mirror', L, mir); box(mir, 0.7, 0.9, 0.01, material({ color: 0x2b322f, shiny: 1 }), 0, 0, 0); const inside = makeTexture(640, 800, (c, w, h) => { fill(c, w, h, '#241109'); c.save(); c.translate(0, 210); drawCabin(c, w, 400); c.restore(); c.fillStyle = '#15100c'; c.fillRect(0, 600, w, 200); }, 0.66 * TINY, 0.85 * TINY); W.look.mirror = picture(mir, 0.66, 0.85, inside, 0, 0.45, 0.007, { color: 0x2a2826, emissive: 0xc8bca4, emissiveMap: inside }); box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, -0.02, 0); box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, 0.9, 0);
+  const pan = group(c, 10.79, 0.95, -3.55, FACE.west); box(pan, 0.8, 0.75, 0.03, MAT.metal, 0, 0, 0); W.slots = [];
+  const grin = makeTexture(128, 32, (q, w, h) => { fill(q, w, h, '#0a0605'); q.fillStyle = '#8d8a78'; for (let i = 0; i < 12; i++) q.fillRect(i * 11, i % 2 ? 3 : 7, 8, i % 2 ? 26 : 20); }, 0.6 * DETAIL, 0.15 * DETAIL); picture(pan, 0.6, 0.15, grin, 0, 0.6, 0.02);
+  for (let i = 0; i < 5; i++) { const s = group(pan, -0.31 + i * 0.155, 0.2, 0.02); interactive('slot' + i, L, s); box(s, 0.135, 0.24, 0.02, MAT.dark, 0, 0, 0); picture(s, 0.09, 0.09, sign(['I', 'II', 'III', 'IV', 'V'][i], 90, '#3a1a10'), 0, -0.07, 0.013, { transparent: true }); W.slots.push(s); }
+  const bd = group(c, 10, 1.05, -4.38, 0); interactive('board', L, bd); box(bd, 0.36, 0.5, 0.02, MAT.wood, 0, 0, 0); picture(bd, 0.3, 0.42, noteTexture(), 0, 0.24, 0.013, { emissive: 0x1c180f }); box(bd, 0.12, 0.04, 0.02, MAT.chrome, 0, 0.46, 0.015);
+  W.cabinLamp = material({ color: 0x555544, emissive: 0xffc878, emissiveIntensity: 0 }); box(c, 0.6, 0.03, 0.6, W.cabinLamp, 10, 2.21, -3.55);
+}
+function drawFloor(text) {
+  const g = W.floorTexture.image.getContext('2d'); fill(g, 64, 32, '#0c0402'); g.fillStyle = '#ff4a1c'; g.font = 'bold 28px "PT Mono", monospace'; g.textAlign = 'center'; g.fillText(text, 32, 26); W.floorTexture.needsUpdate = true;
+}
+
+/* ---------- lights ---------- */
+function createLights() {
+  W.ambient = new THREE.HemisphereLight(0x8a8f86, 0x3a2a1c, 0.34); scene.add(W.ambient);
+  const point = (name, color, x, y, z, dist, shadow) => { const l = W[name] = new THREE.PointLight(color, 0, dist, 1.7); l.position.set(x, y, z); if (shadow) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; l.shadow.autoUpdate = false; } scene.add(l); };
+  point('lampLight', 0xffa04a, -2.6, 1.55, -2.1, 9, true);
+  point('tvLight', 0x7fa6c8, 2.1, 0.95, -1, 4.5, false);
+  point('kitchenLight', 0xd6e4c4, 5.2, 2.35, 0.2, 8, true);
+  point('landingLight', 0xffc888, 10, 2.15, 0.3, 9, true);
+  point('cabinLight', 0xffb765, 10, 2, -3.5, 5, false);
+  point('bathLight', 0xf0d8a0, 6, 2.3, 4, 5, false);
+  W.lampLight.intensity = 9; W.tvLight.intensity = 1.2; W.landingLight.intensity = 7;
+  const f = W.flash = new THREE.SpotLight(0xffedc4, 0, 13, 0.64, 0.05, 1.5); f.map = beamTexture(); f.castShadow = true; f.shadow.mapSize.set(1024, 1024); f.shadow.bias = -0.002; f.shadow.camera.near = 0.15;
+  f.position.set(0.18, -0.16, 0.05); f.target.position.set(0, 0, -3); camera.add(f, f.target);
+}
+/* Room lights cast "frozen" shadows (cheap). Call this when something has moved. */
+function refreshShadows() { for (const n of ['lampLight', 'kitchenLight', 'landingLight']) W[n].shadow.needsUpdate = true; }
+
+function buildWorld() { createTextures(); createMaterials(); buildLiving(); buildKitchen(); buildBath(); buildLanding(); buildDetails(); createNeighbour(); createLights(); mergeStatic(); refreshShadows(); }
