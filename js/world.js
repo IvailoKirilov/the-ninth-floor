@@ -277,7 +277,7 @@ function buildLiving() {
   box(cl, 0.36, 0.95, 0.13, MAT.wood, 0, -0.35, 0); box(cl, 0.44, 0.06, 0.17, MAT.wood, 0, 0.6, 0); box(cl, 0.24, 0.42, 0.01, MAT.black, 0, -0.3, 0.065);
   const face = makeTexture(128, 128, (c, w) => { fill(c, w, w, '#c9bb8d'); c.fillStyle = '#17120c'; c.font = 'bold 17px "PT Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 1; i <= 12; i++) c.fillText(i, 64 + Math.sin(i * Math.PI / 6) * 48, 65 - Math.cos(i * Math.PI / 6) * 48); c.font = '13px "PT Mono", monospace'; c.fillStyle = '#7d1610'; c.fillText('R', 64, 90); stains(c, w, w, 4); }, 0.31 * TINY, 0.31 * TINY);
   mesh(cl, new THREE.CircleGeometry(0.155, 20), material({ map: face, emissive: 0x4a4128, emissiveMap: face }), 0, 0.33, 0.071);
-  W.hourHand = group(cl, 0, 0.33, 0.078); box(W.hourHand, 0.016, 0.085, 0.004, MAT.black, 0, 0, 0); W.minuteHand = group(cl, 0, 0.33, 0.084); box(W.minuteHand, 0.01, 0.13, 0.004, MAT.black, 0, 0, 0);
+  W.hourHand = group(cl, 0, 0.33, 0.078); const ink = material({ color: 0x0b0806, shiny: 0 }); box(W.hourHand, 0.02, 0.085, 0.003, ink, 0, -0.012, 0); W.minuteHand = group(cl, 0, 0.33, 0.084); box(W.minuteHand, 0.011, 0.142, 0.003, ink, 0, -0.018, 0); cyl(W.minuteHand, 0.013, 0.013, 0.006, ink, 0, 0, 0, 8).rotation.x = Math.PI / 2;
   W.pendulum = group(cl, 0, 0.1, 0.075); box(W.pendulum, 0.01, 0.3, 0.005, MAT.brass, 0, -0.3, 0); cyl(W.pendulum, 0.045, 0.045, 0.01, MAT.brass, 0, -0.32, 0, 12).rotation.x = Math.PI / 2;
   W.clockDoor = group(cl, -0.13, -0.32, 0.09); box(W.clockDoor, 0.26, 0.46, 0.012, MAT.glass, 0.13, 0, 0); for (const x of [0.01, 0.25]) box(W.clockDoor, 0.02, 0.46, 0.016, MAT.wood, x, 0, 0); for (const y of [0, 0.44]) box(W.clockDoor, 0.26, 0.02, 0.016, MAT.wood, 0.13, y, 0);
 

@@ -89,7 +89,7 @@ const ACTIONS = {
 
   /* ---------------- wheel ---------------- */
   wheel: {
-    clock: e => { if (game.clockHeld) turnClock(e.deltaY / 50); else say(isSolved('clock') ? 's_clock' : 's_clockHold'); },
+    clock: e => { if (game.clockHeld) turnClock(wheelSteps(e)); else say(isSolved('clock') ? 's_clock' : 's_clockHold'); },
     'knob-bird': e => turnKnob('bird', e), 'knob-fish': e => turnKnob('fish', e), 'knob-deer': e => turnKnob('deer', e),
   },
 
@@ -97,7 +97,7 @@ const ACTIONS = {
   keydown: {
     clock: e => {
       if (isSolved('clock')) return;
-      if (e.code === 'KeyR') game.clockHeld = true;
+      if (e.code === 'KeyR') holdClock(true);
       if (game.clockHeld && e.code === 'ArrowUp') turnClock(1);
       if (game.clockHeld && e.code === 'ArrowDown') turnClock(-1);
     },
@@ -115,7 +115,7 @@ const ACTIONS = {
   },
   keyup: {
     // Letting go of R = "this is my answer".
-    clock: e => { if (e.code === 'KeyR' && game.clockHeld) { game.clockHeld = false; checkClock(); } },
+    clock: e => { if (e.code === 'KeyR' && game.clockHeld) { holdClock(false); checkClock(); } },
   },
 
   /* ---------------- looking at / looking away ---------------- */
@@ -125,7 +125,7 @@ const ACTIONS = {
   },
   mouseout: {
     valve1: () => releaseValve(), valve2: () => releaseValve(), valve3: () => releaseValve(), valve4: () => releaseValve(),
-    painting: () => { game.gaze = 0; }, clock: () => { if (game.clockHeld) { game.clockHeld = false; checkClock(); } } },
+    painting: () => { game.gaze = 0; }, clock: () => holdClock(false) },          // looking away is not an answer, the hands just stay
 };
 
 /* ---------- PUZZLE: portrait (time + no mousemove) ---------- */
@@ -140,20 +140,30 @@ function updateGaze(dt) {
 }
 
 /* ---------- PUZZLE: clock (hold R + wheel, then release R) ---------- */
+/* While you hold the hands your view stands still, so it cannot slip off the clock. */
+function holdClock(on) { if (on === game.clockHeld) return; game.clockHeld = player.lookLocked = on; }
+/* Up = forward, like the arrow keys. Browsers count the wheel in pixels (0) or in lines (1, Firefox),
+   and one notch is 100 to 130 pixels. So: everything to pixels, and one notch is never more than 2 steps. */
+function wheelSteps(e) { return clamp(-e.deltaY * (e.deltaMode ? 34 : 1) / 50, -2, 2); }
 function turnClock(steps) {
   if (isSolved('clock')) return;
   game.clockRest += steps; const whole = Math.trunc(game.clockRest); game.clockRest -= whole;
   if (!whole) return;
   game.minutes = (game.minutes + whole * 5 + 720) % 720;                             // 5 minutes per step
-  setHands(game.minutes); Sound.ratchet();
+  Sound.ratchet();
 }
-function setHands(min) { W.minuteHand.rotation.z = -min / 60 * Math.PI * 2; W.hourHand.rotation.z = -min / 720 * Math.PI * 2; }
+/* game.minutes is where the hands should be; every frame they move closer to it, the shorter way round. */
+function updateClock(dt) {
+  const left = ((game.minutes - game.handsAt + 1080) % 720 + 720) % 720 - 360; if (!left) return;
+  setHands(Math.abs(left) < 0.2 ? game.minutes : game.handsAt + left * Math.min(1, dt * (game.clockHeld ? 14 : 4)));
+}
+function setHands(min) { game.handsAt = min; W.minuteHand.rotation.z = -min / 60 * Math.PI * 2; W.hourHand.rotation.z = -min / 720 * Math.PI * 2; }
 function checkClock() {
   if (isSolved('clock') || game.minutes === 0) return;
   const target = (CONFIG.fallTime.h % 12) * 60 + CONFIG.fallTime.m;
   if (Math.abs(game.minutes - target) <= 5 && solve('clock')) return;
   const odd = CONFIG.decoys.clock; if (game.minutes === (odd.h % 12) * 60 + odd.m) { Sound.voice(); say('s_decoyClock'); } else wrong('clock', 's_clockLocked');
-  const from = game.minutes; game.minutes = 0; tween(1, k => setHands(from * (1 - k)));
+  game.minutes = game.clockRest = 0;                                                  // the hands slide back
 }
 
 /* ---------- PUZZLE: tape ---------- */

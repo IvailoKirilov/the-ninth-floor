@@ -4,7 +4,7 @@
 const freshGame = () => ({
   mode: 'menu',            // menu | play | inspect | overlay | pause | ending | end
   started: false, busy: false, lockFails: 0, log: false,
-  gaze: 0, clockHeld: false, clockRest: 0, minutes: 0, tapeIn: false, shake: null,
+  gaze: 0, clockHeld: false, clockRest: 0, minutes: 0, handsAt: 0, tapeIn: false, shake: null,
   knobs: { bird: 0, fish: 0, deer: 0 }, knobTime: 0, arrows: [], light: false,
   charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
   strikes: {}, hunt: null, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [], knockTime: 0,
@@ -177,7 +177,7 @@ function updateWorld(dt, time) {
   near(W.ambient, kitchenIsDark() && r === 'kitchen' ? 0.08 : 0.34, 4);
   const glow = kitchenIsDark() ? 0.95 : 0; for (const m of W.glow) m.opacity += (glow - m.opacity) * Math.min(1, dt * (glow ? 1.4 : 8));
 
-  if (!isSolved('clock')) W.pendulum.rotation.z = Math.sin(time * 3.1) * 0.14;
+  updateClock(dt); if (!isSolved('clock')) W.pendulum.rotation.z = Math.sin(time * 3.1) * 0.14;
   W.fuseSlot.visible = isSolved('fuse') || fuseIn();
   const drip = (time * 0.6) % 1; W.drop.position.y = 0.205 - drip * drip * 0.32;                      // from the tap down into the basin
   if (!isSolved('crank')) { game.charge = Math.max(0, game.charge - dt * 0.03); W.gauge.scale.x = Math.max(0.02, game.charge); if (game.charge === 0 && game.ghost === 'crank') { hideNeighbour(); game.ghostSpot = 0; } }

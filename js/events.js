@@ -146,7 +146,7 @@ function setupInputEvents() {
     if (!e.repeat) globalKey(e);
     if (game.mode === 'play') forward(e);
   });
-  window.addEventListener('keyup', e => { player.keys.delete(e.code); if (e.code === 'Space') game.breath = false; forward(e); });
+  window.addEventListener('keyup', e => { player.keys.delete(e.code); if (e.code === 'Space') game.breath = false; forward(e); if (e.code === 'KeyR') holdClock(false); });
 
   document.addEventListener('mousemove', e => {
     if (!hasMouse()) return; if (game.mode === 'ride') return game.ride.time > 0.2 && lookWithMouse(e);      // the first event after catching the mouse can jump
@@ -167,7 +167,7 @@ function setupInputEvents() {
     updateHud();
   });
   document.addEventListener('pointerlockerror', () => { game.lockFails++; updateHud(); });
-  window.addEventListener('blur', () => { player.keys.clear(); game.clockHeld = false; game.breath = false; releaseJar(); releaseValve(); });
+  window.addEventListener('blur', () => { player.keys.clear(); holdClock(false); game.breath = false; releaseJar(); releaseValve(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) return; autosave(); if (['play', 'inspect'].includes(game.mode)) pauseGame(); });
   window.addEventListener('beforeunload', autosave);
   window.addEventListener('resize', resize);
