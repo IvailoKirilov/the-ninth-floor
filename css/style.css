@@ -215,7 +215,7 @@ body[data-mode=overlay] #say{top:auto;bottom:12px;max-width:calc(100vw - 330px);
 .ring,.ring .ring,.ring .ring .ring{padding:calc(var(--d)/8)}.ring .ring .ring .ring{padding:0}
 .ring{background:#14100c!important;isolation:isolate}.ring>.ring{z-index:1}
 .ring::after{content:"";position:absolute;inset:4px;z-index:0;pointer-events:none;clip-path:inherit;background:repeating-conic-gradient(rgba(0,0,0,.16) 0 30deg,transparent 0 60deg,rgba(255,230,160,.1) 0 90deg) var(--c)}
-.ring{--c:#5b4724}.ring .ring{--c:#8a6c36}.ring .ring .ring{--c:#5b4724}.ring .ring .ring .ring{--c:#b8984f}.ring.aim{--c:#c9a24f}.ring.lit{--c:#ffc45c!important}.ring.felt{--c:#9a2c1c!important}
+.ring{--c:#5b4724}.ring .ring{--c:#8a6c36}.ring .ring .ring{--c:#5b4724}.ring .ring .ring .ring{--c:#b8984f}.ring.felt{--c:#9a2c1c!important}.ring.aim{--c:#c9a24f!important}.ring.felt.aim{--c:#bf4a35!important}.ring.lit,.ring.felt.lit{--c:#ffc45c!important}
 .ring::before,.ring .ring .ring .ring::before{z-index:2;left:50%;right:auto;top:calc(var(--d)/16 + 2px);transform:translate(-50%,-50%);width:calc(var(--d)/11);height:calc(var(--d)/11);display:grid;place-items:center;background:#17120e;color:#ffe2a0;font:700 calc(var(--d)/14)/1 var(--mono);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
 .ring .ring .ring .ring::before{top:50%}.ring.lit::before{background:#fff3cf;color:#17120e}
 .rs form{gap:16px}.rs legend{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:19px}.rs legend b{display:grid;place-items:center;width:28px;height:28px;background:#17120e;color:#ffc45c;font:700 18px/1 var(--mono);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
@@ -235,3 +235,12 @@ body[data-mode=ride] #hud{display:block!important}body[data-mode=ride] :is(#cros
 @media(max-width:760px){.rs,.set{grid-template-columns:1fr}.rs>.ring{margin:auto}.set svg{width:20cqw}.set form{display:flex;justify-content:space-around}}
 @media(max-width:1060px) and (min-width:761px){#overlay:has(#side:not([hidden])) .rs{gap:16px;padding:18px;grid-template-columns:auto minmax(0,1fr)}#overlay:has(#side:not([hidden])) .rs>.ring{--d:clamp(118px,calc(100vw - 680px),176px)}#overlay:has(#side:not([hidden])) .tiles.five{gap:5px}#overlay:has(#side:not([hidden])) .tile{padding:6px 4px;font-size:16px}#overlay:has(#side:not([hidden])) .tile svg{width:36px}}
 @media(max-width:760px){#overlay:has(#side:not([hidden])) :is(#panel.rings,#panel.tv){width:calc(100vw - 32px)!important}#overlay:has(#side:not([hidden])) .rs{grid-template-columns:minmax(0,1fr)}}
+/* ---------- resonator: letters on the rings, and a line that shows what you played ---------- */
+.ring::before{content:attr(data-name)}.ring.busy,.ring.busy .ring{cursor:progress}.ring.busy .aim:not(.lit){filter:none}
+.heard{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;border-top:2px solid rgba(20,16,12,.55);padding-top:8px;font-size:17px}
+.heard #waves{grid-column:1/-1;display:flex;gap:6px;cursor:default}.heard #waves span{height:auto;min-height:30px;display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 4px;background:none;clip-path:none;color:#17120e;font:700 16px var(--mono);white-space:nowrap;box-shadow:none!important}
+.heard #waves b{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:#17120e;color:#8d8160;font:700 17px var(--title)}
+.heard #waves .now b{color:#ffc45c;box-shadow:0 0 0 2px #ffc45c}.heard #waves .on b{background:#ffc45c;color:#17120e}.heard #waves.bad span,.heard #waves.bad .on{background:none;color:#17120e}.heard #waves.bad b{background:var(--rust);color:#fff}
+#again3{background:none;border:0;color:var(--ink);font:17px var(--hand);text-decoration:underline;padding:4px 6px;min-height:0;cursor:pointer}#again3:disabled{visibility:hidden}
+.ring.lit{background:#14100c!important}.ring.felt{border:0}.heard #waves span{font-size:19px}
+#again3:disabled{visibility:visible;opacity:.35;cursor:default;text-decoration:none}

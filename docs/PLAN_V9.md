@@ -18,3 +18,8 @@ About half a minute. You only look around; **E** skips it. It plays for a new ga
 4. The doors open to darkness. You wake up in the flat.
 
 It explains the one thing a new player needs (you live in a building with eight floors, and this is the ninth) and shows how to look around. It does not say who the three are. On a second play it means more: they are the same three, and after the ride every mirror shows you with a cage for a head.
+
+## Later fixes
+
+- **Clock:** the wheel works the same in every browser, up is forward, the view stands still while you hold R, and only letting go of R is an answer.
+- **Resonator:** the rings are called A, B, C, D (А, Б, В, Г), because the numbers in the chalk drawing mean the order. The three waves are lamps with the rings you played next to them, not something that looks like a button. "Start again" clears a slip without punishment. Every ring lights up under the mouse and when it sounds, also the one with the felt.

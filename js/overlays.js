@@ -240,14 +240,18 @@ function openMail() {
 const ringArrow = way => `<svg viewBox="0 0 60 40" aria-hidden="true"><circle cx="30" cy="20" r="17"/><circle class="core" cx="30" cy="20" r="4"/>${[0, 180].map(a => `<path transform="rotate(${a} 30 20)" d="${way === 'capture' ? 'M2 20H20M14 14l7 6-7 6' : 'M22 20H4M10 14l-7 6 7 6'}"/>`).join('')}</svg>`;
 function openRings() {
   if (isSolved('rings')) return say('s_rings');
-  if (!openOverlay('rings', `<h2>${t('o_rings')}</h2><div class="rs"><div class="ring" data-ring="1"><div class="ring" data-ring="2"><div class="ring" data-ring="3"><div class="ring" data-ring="4"></div></div></div></div>
+  const name = n => t('ringNames')[n - 1];                       // letters: the numbers in the chalk drawing mean the order
+  if (!openOverlay('rings', `<h2>${t('o_rings')}</h2><div class="rs"><div class="ring" data-ring="1" data-name="${name(1)}"><div class="ring" data-ring="2" data-name="${name(2)}"><div class="ring" data-ring="3" data-name="${name(3)}"><div class="ring" data-ring="4" data-name="${name(4)}"></div></div></div></div>
     <form id="ringForm">
       <fieldset><legend><b>1</b>${t('direction')}</legend><div class="tiles two">${['capture', 'bubble'].map((v, i) => `<label class="tile"><input type="radio" name="dir" value="${v}" ${i ? '' : 'checked'}>${ringArrow(v)}<span>${t(i ? 'outward' : 'inward')}</span></label>`).join('')}</div></fieldset>
-      <fieldset><legend><b>2</b>${t('felt')}</legend><div class="tiles five">${[0, 1, 2, 3, 4].map(i => `<label class="tile ${i ? 'num' : ''}"><input type="radio" name="felt" value="${i}" ${i ? '' : 'checked'}><span>${i || t('none')}</span></label>`).join('')}</div></fieldset>
-      <fieldset><legend><b>3</b>${t('touchRing')}</legend><div id="waves" aria-label="${t('wavesT')}"></div></fieldset></form></div><p id="ringMsg">${t('ringsHelp')}</p><button class="close">${t('close')}</button>`)) return;
+      <fieldset><legend><b>2</b>${t('felt')}</legend><div class="tiles five">${[0, 1, 2, 3, 4].map(i => `<label class="tile ${i ? 'num' : ''}"><input type="radio" name="felt" value="${i}" ${i ? '' : 'checked'}><span>${i ? name(i) : t('none')}</span></label>`).join('')}</div></fieldset>
+      <fieldset><legend><b>3</b>${t('touchRing')}</legend></fieldset>
+      <div class="heard"><span>${t('wavesT')}</span><button type="button" id="again3">${t('ringsAgain')}</button><div id="waves"></div></div></form></div><p id="ringMsg">${t('ringsHelp')}</p><button class="close">${t('close')}</button>`)) return;
   const rings = [...panel.querySelectorAll('.ring')], form = $('ringForm');
-  let direction = 'capture', felt = 0, wave = [], step = 0, clean = true, playing = false;
-  const lamps = () => { $('waves').innerHTML = CONFIG.waves.map((w, i) => `<span class="${i < step ? 'on' : i === step ? 'now' : ''}">${'I'.repeat(i + 1)}</span>`).join(''); };
+  let direction = 'capture', felt = 0, wave = [], played = [], step = 0, clean = true, playing = false;
+  const lamps = () => { $('waves').innerHTML = CONFIG.waves.map((w, i) => `<span class="${i < step ? 'on' : i === step ? 'now' : ''}"><b>${'I'.repeat(i + 1)}</b>${played[i] ? played[i].map(name).join(' ') : '…'}</span>`).join(''); $('again3').disabled = !step; };
+  const busy = on => { playing = on; rings[0].classList.toggle('busy', on); };
+  $('again3').addEventListener('click', () => { if (playing) return; step = 0; clean = true; played = []; lamps(); Sound.click(); });
   const showFelt = () => rings.forEach(r => r.classList.toggle('felt', Number(r.dataset.ring) === felt)); lamps();
   form.addEventListener('change', e => { if (e.target.name === 'dir') direction = e.target.value; else felt = Number(e.target.value); showFelt(); Sound.click(); });
 
@@ -268,19 +272,19 @@ function openRings() {
   function play() {
     if (playing) return; 
     setTimeout(() => {
-      if (!wave.length) return; const heard = wave; wave = []; playing = true;
+      if (!wave.length) return; const heard = wave; wave = []; busy(true);
       heard.forEach((n, i) => setTimeout(() => { Sound.chime(n); const r = rings[n - 1]; r.classList.add('lit'); setTimeout(() => r.classList.remove('lit'), 420); }, i * 260));
       setTimeout(() => {
-        playing = false; if (!$('waves')) return;
+        busy(false); if (!$('waves')) return;
         // The lamp only says "heard". Right or wrong is known after all three waves.
         if (heard.join() !== CONFIG.waves[step].join()) clean = false;
-        step++; lamps(); if (step < CONFIG.waves.length) return;
-        playing = true; setTimeout(() => {
-          if (!$('waves')) return; const all = clean; step = 0; clean = true; playing = false; lamps();
+        played[step] = heard; step++; lamps(); if (step < CONFIG.waves.length) return;
+        busy(true); setTimeout(() => {
+          if (!$('waves')) return; const all = clean; step = 0; clean = true;
           if (all && canSolve('rings')) { closeOverlay(); solve('rings'); return; }
           // Show the mistake inside the panel first, then count it
-          playing = true; Sound.bad(); $('waves').classList.add('bad'); $('ringMsg').innerHTML = t('s_ringsBad');
-          setTimeout(() => { if (!$('waves')) return; playing = false; $('waves').classList.remove('bad'); $('ringMsg').innerHTML = t('ringsHelp'); wrong('rings', 's_ringsBad'); }, 1500);
+          Sound.bad(); $('waves').classList.add('bad'); $('ringMsg').innerHTML = t('s_ringsBad');
+          setTimeout(() => { if (!$('waves')) return; played = []; busy(false); lamps(); $('waves').classList.remove('bad'); $('ringMsg').innerHTML = t('ringsHelp'); wrong('rings', 's_ringsBad'); }, 1500);
         }, 700);
       }, heard.length * 260 + 250);
     }, 0);
