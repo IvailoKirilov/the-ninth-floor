@@ -6,6 +6,10 @@
 const readNote = key => () => { Sound.paper(); openNote(key); };
 const speak = (key, sound) => () => { sound?.(); say(key); };
 
+/* All the wrong books share one function; the listener on #world tells them apart by event.target. */
+const forOtherBooks = action => Object.fromEntries(CONFIG.books.map((_, i) => ['book' + i, action]));
+function wrongBook(e) { const b = W.books[e.target.dataset.id]; move(b.position, 'z', 0.05, 0.15); setTimeout(() => move(b.position, 'z', 0, 0.25), 260); Sound.click(); say(isSolved('book') ? 's_bookDone' : 's_bookWrong'); }
+
 const ACTIONS = {
   /* ---------------- simple clicks ---------------- */
   click: {
@@ -19,7 +23,7 @@ const ACTIONS = {
     drawer1: () => { slideDrawer('drawer1'); say('s_drawer1'); setTimeout(readNote('photo'), 500); },
     drawer2: () => { if (!isSolved('drawer')) { Sound.locked(); jiggle(W.drawer2); say('s_drawer2'); } },
     drawer3: () => { slideDrawer('drawer3'); say('s_drawer3'); setTimeout(readNote('torn'), 600); },
-    books: () => say('s_books'),
+    books: () => say('s_books'), ...forOtherBooks(() => { Sound.paper(); say('s_book1'); }),
     redbook: () => { if (!isSolved('book')) { Sound.click(); say('s_book1'); } },
     radio: () => { Sound.static(); Sound.voice(); say('s_radio'); },
     window: speak('s_window', () => Sound.creak()),
@@ -60,7 +64,7 @@ const ACTIONS = {
 
   /* ---------------- double click ---------------- */
   dblclick: {
-    redbook: () => solve('book'),
+    redbook: () => solve('book'), ...forOtherBooks(wrongBook),
     // Combination: wheel on three knobs FIRST, then a double click on the oven.
     oven: () => {
       if (isSolved('stove')) return;
@@ -367,6 +371,7 @@ const PROMPTS = {
 };
 for (const i of [1, 2, 3, 4]) PROMPTS['slot' + i] = PROMPTS.slot0;
 for (const i of [2, 3, 4]) PROMPTS['valve' + i] = PROMPTS.valve1;
+CONFIG.books.forEach((_, i) => { PROMPTS['book' + i] = PROMPTS.redbook; });
 const DONE_WHEN = { jar: 'jar', clock: 'clock', drawer2: 'drawer', redbook: 'book', oven: 'stove', 'knob-bird': 'stove', 'knob-fish': 'stove', 'knob-deer': 'stove', fridge: 'fridge', crankbox: 'crank', painting: 'painting', valve1: 'pipes', valve2: 'pipes', valve3: 'pipes', valve4: 'pipes', slot0: 'offerings', slot1: 'offerings', slot2: 'offerings', slot3: 'offerings', slot4: 'offerings' };
 function promptFor(id) {
   if (isSolved(DONE_WHEN[id])) return '';

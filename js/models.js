@@ -98,40 +98,33 @@ function buildTapestry(parent, x, y, z) {
 
 function featuresLiving() {
   const g = W.living;
-  // Television: frame, speaker, name plate, legs. Video: flap, buttons
-  const tv = partOf('tv'); border(tv, 0.6, 0.53, 0.035, MAT.dark, -0.08, 0.045, 0.226, 0.02); grille(tv, 6, 0.1, 0.017, 0.3, 0.07, 0.213); box(tv, 0.12, 0.016, 0.006, MAT.brass, -0.08, 0.02, 0.214); for (const s of [-1, 1]) box(tv, 0.05, 0.03, 0.36, MAT.black, s * 0.33, -0.015, 0);
+  // Video: flap, buttons (television, radio and sofa: furniture.js)
   const vcr = partOf('vcr'); for (let i = 0; i < 4; i++) box(vcr, 0.022, 0.012, 0.01, MAT.chrome, 0.06 + i * 0.035, 0.022, 0.18); box(vcr, 0.48, 0.004, 0.004, MAT.dark, 0, 0.082, 0.181);
-  const stand = group(g, 2.72, 0, -1, FACE.west); box(stand, 0.008, 0.33, 0.006, MAT.black, 0, 0.02, 0.25); for (const s of [-1, 1]) { box(stand, 0.02, 0.09, 0.02, MAT.brass, s * 0.05, 0.16, 0.26); border(stand, 0.44, 0.28, 0.02, MAT.dark, s * 0.25, 0.04, 0.252, 0.006); }
-  // Radio: scale with a needle, ribs, handle
-  const ra = partOf('radio'); for (let i = 0; i < 9; i++) box(ra, 0.006, 0.2, 0.008, MAT.dark, -0.22 + i * 0.03, 0.04, 0.106); box(ra, 0.004, 0.045, 0.004, MAT.red, 0.19, 0.182, 0.107); for (let i = 0; i < 6; i++) box(ra, 0.002, 0.012, 0.003, MAT.black, 0.1 + i * 0.024, 0.185, 0.107); border(ra, 0.57, 0.29, 0.016, MAT.dark, 0, -0.004, 0.1); rod(ra, 0.007, MAT.chrome, [-0.18, 0.28, 0], [-0.18, 0.32, 0]); rod(ra, 0.007, MAT.chrome, [0.18, 0.28, 0], [0.18, 0.32, 0]); rod(ra, 0.01, MAT.black, [-0.18, 0.32, 0], [0.18, 0.32, 0]);
-  // Sofa: buttons, seams, wooden arms and feet
-  const so = group(g, 0, 0, 2.05, FACE.north), back = group(so, 0, 0.58, -0.33); back.rotation.x = -0.12; for (let i = 0; i < 7; i++) for (const y of [-0.02, 0.14]) knobAt(back, 0.014, 0.012, MAT.dark, -0.75 + i * 0.25, y, 0.113, 6); box(back, 1.8, 0.018, 0.02, MAT.dark, 0, 0.235, 0.105);
-  for (const s of [-1, 1]) { box(so, 0.21, 0.035, 0.61, MAT.wood, s * 0.95, 0.59, 0.115); box(so, 0.8, 0.012, 0.012, MAT.dark, s * 0.42, 0.39, 0.383); for (const z of [-0.34, 0.36]) cyl(so, 0.03, 0.02, 0.06, MAT.wood, s * 0.88, -0.005, z, 6); } box(so, 1.78, 0.012, 0.012, MAT.dark, 0, 0.3, 0.402);
   // Cabinet: frame of the glass door, panels, key
   const cab = partOf('cabinet'); border(cab, 0.9, 0.57, 0.03, MAT.wood, 0.92, 0.845, 0.21); box(cab, 0.012, 0.03, 0.02, MAT.brass, 0.52, 1.1, 0.225); for (const [x, w] of [[-0.26, 0.4], [0.21, 0.4], [0.92, 0.82]]) border(cab, w, 0.62, 0.025, MAT.wood, x, 0.13, 0.224, 0.008);
   // Floor lamp: rims, pull cord
-  const la = group(g, -2.6, 0, -2.1); cyl(la, 0.243, 0.243, 0.014, MAT.brass, 0, 1.418, 0, 10); cyl(la, 0.133, 0.133, 0.014, MAT.brass, 0, 1.685, 0, 10); cyl(la, 0.03, 0.03, 0.03, MAT.brass, 0, 0.75, 0, 7); rod(la, 0.003, MAT.brass, [0.07, 1.45, 0.07], [0.07, 1.24, 0.07], 4); ball(la, 0.013, MAT.white, 0.07, 1.23, 0.07, 5);
+  const la = group(g, -2.6, 0, -2.1); cyl(la, 0.243, 0.243, 0.014, MAT.brass, 0, 1.418, 0, 10); cyl(la, 0.133, 0.133, 0.014, MAT.brass, 0, 1.685, 0, 10); rod(la, 0.003, MAT.brass, [0.07, 1.45, 0.07], [0.07, 1.24, 0.07], 4); ball(la, 0.013, MAT.white, 0.07, 1.23, 0.07, 5);
   // Clock: columns, crown, keyhole
   const cl = partOf('clock'); for (const s of [-1, 1]) { cyl(cl, 0.014, 0.014, 0.8, MAT.brass, s * 0.162, -0.28, 0.076, 6); ball(cl, 0.028, MAT.brass, s * 0.17, 0.69, 0.02, 6); } box(cl, 0.2, 0.07, 0.1, MAT.wood, 0, 0.66, 0.02); ball(cl, 0.035, MAT.brass, 0, 0.76, 0.02, 6); mesh(cl, new THREE.TorusGeometry(0.16, 0.012, 5, 16), MAT.brass, 0, 0.33, 0.073);
   // Radiator: pipes, valve. Window: sill, handle
-  const w = group(g, -2.98, 0.95, 0.5, FACE.east); rod(w, 0.016, MAT.enamel, [0.5, -0.95, 0.06], [0.5, -0.45, 0.06], 6); rod(w, 0.016, MAT.enamel, [0.5, -0.45, 0.06], [0.44, -0.45, 0.06], 6); cyl(w, 0.03, 0.03, 0.03, MAT.red, 0.5, -0.46, 0.09, 8).rotation.x = Math.PI / 2; for (const y of [-0.82, -0.4]) box(w, 0.92, 0.03, 0.04, MAT.enamel, 0, y, 0.07);
+  const w = group(g, -2.98, 0.95, 0.5, FACE.east); rod(w, 0.016, MAT.enamel, [0.5, -0.95, 0.06], [0.5, -0.45, 0.06], 6); rod(w, 0.016, MAT.enamel, [0.5, -0.45, 0.06], [0.44, -0.45, 0.06], 6); cyl(w, 0.03, 0.03, 0.03, MAT.red, 0.5, -0.46, 0.09, 8).rotation.x = Math.PI / 2;
   box(w, 0.96, 0.035, 0.2, MAT.white, 0, -0.06, 0.09); box(w, 0.025, 0.1, 0.03, MAT.brass, 0, 0.5, 0.065);
-  // Coffee table: lower shelf
-  const ta = group(g, 0, 0, 0.72); box(ta, 1.13, 0.02, 0.5, MAT.wood, 0, 0.15, 0); box(ta, 0.24, 0.02, 0.32, MAT.paper, -0.25, 0.17, 0).rotation.y = 0.2;
+  // Coffee table: a magazine on the lower shelf
+  const ta = group(g, 0, 0, 0.72); box(ta, 0.24, 0.02, 0.32, MAT.paper, -0.25, 0.17, 0).rotation.y = 0.2;
   cl.traverse(o => { o.castShadow = false; });                        // the lamp is so close that its shadow looked like a hole in the wall
 }
 function featuresKitchen() {
   const g = W.kitchen, fd = W.fridgeDoor;
   // Fridge: seal, hinges, maker's plate, grille below, feet
-  border(fd, 0.68, 1.6, 0.016, MAT.dark, 0.33, 0.05, -0.036); for (const y of [0.12, 1.55]) box(fd, 0.05, 0.05, 0.09, MAT.chrome, 0.02, y, 0.002); box(fd, 0.14, 0.03, 0.008, MAT.chrome, 0.53, 1.53, 0.038); for (const x of [0.1, 0.3]) box(fd, 0.02, 0.05, 0.03, MAT.chrome, x, 1.495, 0.04);
+  border(fd, 0.68, 1.6, 0.016, MAT.dark, 0.33, 0.05, -0.036); for (const y of [0.12, 1.55]) box(fd, 0.05, 0.05, 0.09, MAT.chrome, 0.02, y, 0.002); box(fd, 0.14, 0.03, 0.008, MAT.chrome, 0.53, 1.53, 0.038);
   const fr = partOf('fridge'); grille(fr, 3, 0.56, 0.014, 0, 0.005, 0.31); for (const s of [-1, 1]) cyl(fr, 0.02, 0.025, 0.04, MAT.black, s * 0.28, 0, 0.26, 6);
   // Stove: rims, splash plate, window frame, handle mounts, drawer
   const st = partOf('stove'); for (const [x, z] of [[-0.14, -0.13], [0.14, -0.13], [-0.14, 0.13], [0.14, 0.13]]) { mesh(st, new THREE.TorusGeometry(0.103, 0.006, 4, 14), MAT.chrome, x, 0.893, z).rotation.x = Math.PI / 2; } box(st, 0.6, 0.1, 0.02, MAT.enamel, 0, 0.88, -0.29); box(st, 0.5, 0.012, 0.012, MAT.black, 0, 0.09, 0.295);
   border(W.oven, 0.4, 0.28, 0.02, MAT.chrome, 0, 0.13, 0.022, 0.008); for (const s of [-1, 1]) box(W.oven, 0.02, 0.03, 0.05, MAT.chrome, s * 0.18, 0.467, 0.022);
   // The pot stands on the one burner no knob belongs to.
-  const pot = group(st, 0.14, 0.9, 0.13, 0.5); cyl(pot, 0.1, 0.09, 0.12, MAT.red, 0, 0, 0, 10); cyl(pot, 0.104, 0.104, 0.012, MAT.black, 0, 0.118, 0, 10); cyl(pot, 0.02, 0.1, 0.02, MAT.red, 0, 0.13, 0, 10); ball(pot, 0.016, MAT.black, 0, 0.16, 0, 6); for (const s of [-1, 1]) { box(pot, 0.012, 0.012, 0.06, MAT.black, s * 0.125, 0.08, 0); for (const z of [-0.025, 0.025]) box(pot, 0.03, 0.012, 0.01, MAT.black, s * 0.11, 0.08, z); }
+  const pot = group(st, 0.14, 0.9, 0.13, 0.5); buildPot(pot);
   // Kitchen sink: taps, drain, draining board
-  const si = partOf('sink'); tapCross(si, -0.09, 0.045, -0.18, MAT.white); tapCross(si, 0.09, 0.045, -0.18, MAT.white); cyl(si, 0.03, 0.03, 0.004, MAT.chrome, 0, 0.055, 0.02, 8); border(si, 0.57, 0.01, 0.01, MAT.chrome, 0, 0.045, 0.21);
+  border(partOf('sink'), 0.57, 0.01, 0.01, MAT.chrome, 0, 0.042, 0.212);
   // Table apron, safe hinges and bolts, fuse-box labels
   const tb = partOf('plates'); for (const s of [-1, 1]) { box(tb, 1.24, 0.08, 0.025, MAT.lightwood, 0, 0.64, s * 0.36); box(tb, 0.025, 0.08, 0.68, MAT.lightwood, s * 0.63, 0.64, 0); }
   bolts(group(W.safeDoor, 0.24, 0, 0), 0.42, 0.42, 0.035, 0.022, MAT.chrome); for (let i = 0; i < 3; i++) box(W.safeDoor, 0.012, 0.14, 0.012, MAT.chrome, 0.36, 0.175, 0.056).rotation.z = i * Math.PI / 3; for (const y of [0.06, 0.37]) cyl(partOf('safe'), 0.018, 0.018, 0.07, MAT.chrome, -0.255, y, 0.12, 6);
@@ -145,15 +138,14 @@ function featuresKitchen() {
 function featuresBath() {
   const g = W.bath, tub = partOf('tub');
   // Tub: rolled rim, overflow, drain, taps, shower head with a hose
-  for (const s of [-1, 1]) { rod(tub, 0.035, MAT.enamel, [s * 0.35, 0.575, -0.87], [s * 0.35, 0.575, 0.87], 7); rod(tub, 0.035, MAT.enamel, [-0.35, 0.575, s * 0.87], [0.35, 0.575, s * 0.87], 7); } knobAt(tub, 0.03, 0.01, MAT.chrome, 0, 0.44, -0.82, 8); cyl(tub, 0.03, 0.03, 0.006, MAT.black, 0, 0.162, -0.6, 8);
-  tapCross(tub, -0.24, 0.6, -0.86, MAT.red); tapCross(tub, -0.1, 0.6, -0.86, MAT.blue); box(tub, 0.06, 0.03, 0.09, MAT.chrome, -0.18, 0.9, -0.78); cyl(tub, 0.05, 0.02, 0.04, MAT.chrome, -0.18, 0.86, -0.74, 8);
-  let p = [-0.3, 0.64, -0.8]; for (let i = 1; i <= 8; i++) { const k = i / 8, q = [-0.3 + Math.sin(k * 3.14) * 0.1 + k * 0.12, 0.64 + k * 0.27 - Math.sin(k * 3.14) * 0.12, -0.78]; rod(tub, 0.007, MAT.chrome, p, q, 5); p = q; }
+  knobAt(tub, 0.03, 0.02, MAT.chrome, 0, 0.44, -0.795, 9); cyl(tub, 0.03, 0.03, 0.006, MAT.black, 0, 0.166, -0.5, 9);
+  tapCross(tub, -0.03, 0.606, -0.865, MAT.red); tapCross(tub, 0.09, 0.606, -0.865, MAT.blue);
+  const sh = group(tub, 0.1, 0, -0.045); box(sh, 0.06, 0.03, 0.09, MAT.chrome, -0.18, 0.9, -0.78); lathe(sh, [[0.05, 0], [0.052, 0.006], [0.02, 0.03], [0.016, 0.045]], MAT.chrome, -0.18, 0.86, -0.74, 9);
+  let p = [-0.3, 0.64, -0.8]; for (let i = 1; i <= 8; i++) { const k = i / 8, q = [-0.3 + Math.sin(k * 3.14) * 0.1 + k * 0.12, 0.64 + k * 0.27 - Math.sin(k * 3.14) * 0.12, -0.78]; rod(sh, 0.007, MAT.chrome, p, q, 5); p = q; }
   // Curtain rings
   for (const z of [3.54, 3.62, 3.7, 4.47, 4.62, 4.77, 4.92, 5.07, 5.22]) { mesh(g, new THREE.TorusGeometry(0.024, 0.004, 4, 8), MAT.chrome, 5.38, 2.088, z); }
-  // Toilet: foot, hinges, chain
-  const wc = partOf('cistern'); cyl(wc, 0.13, 0.16, 0.06, MAT.enamel, 0, 0, 0.08, 9); for (const s of [-1, 1]) box(wc, 0.03, 0.03, 0.04, MAT.chrome, s * 0.07, 0.4, -0.06); rod(wc, 0.004, MAT.chrome, [0.18, 0.9, -0.05], [0.18, 0.6, -0.05], 4); cyl(wc, 0.012, 0.016, 0.06, MAT.wood, 0.18, 0.55, -0.05, 6);
-  // Sink: raised rim, drain, soap in a dish
-  const sk = group(g, 6.25, 0, 5.06, FACE.north); border(sk, 0.54, 0.02, 0.02, MAT.enamel, 0, 0.845, 0.2, 0.03); for (const s of [-1, 1]) box(sk, 0.055, 0.018, 0.4, MAT.enamel, s * 0.245, 0.848, 0); cyl(sk, 0.022, 0.022, 0.005, MAT.chrome, 0, 0.856, 0.03, 8); box(sk, 0.09, 0.012, 0.06, MAT.chrome, 0.225, 0.866, 0.12); box(sk, 0.06, 0.02, 0.04, MAT.white, 0.225, 0.876, 0.12);
+  // Toilet: chain
+  const wc = partOf('cistern'); rod(wc, 0.004, MAT.chrome, [0.18, 0.9, -0.05], [0.18, 0.6, -0.05], 4); cyl(wc, 0.012, 0.016, 0.06, MAT.wood, 0.18, 0.55, -0.05, 6);
   // Boiler: straps, thermometer
   const bo = partOf('boiler'); for (const z of [-0.33, 0.42]) mesh(bo, new THREE.TorusGeometry(0.243, 0.008, 4, 12), MAT.metal, 0, 0, z); const th = group(bo, 0.24, 0.02, -0.12, FACE.east); knobAt(th, 0.055, 0.02, MAT.chrome, 0, 0, 0, 10); knobAt(th, 0.045, 0.006, MAT.white, 0, 0, 0.012, 10); box(th, 0.005, 0.035, 0.004, MAT.red, 0, 0, 0.017).rotation.z = 0.7;
 }

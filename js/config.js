@@ -16,6 +16,8 @@ const CONFIG = {
 
   // TV: order on the screen. The slider positions (0-100) are drawn on the tape box.
   tvOrder: ['bird', 'fish', 'deer'],
+  // Books in the cabinet: [width, height, colour of the cover, sign on the spine]. The right one is 'wine' with the bird.
+  books: [[0.072, 0.31, 'moss', 'fish'], [0.066, 0.285, 'wine', 'deer'], [0.078, 0.33, 'tan', 'cage'], [0.07, 0.3, 'moss', 'bird'], [0.066, 0.295, 'ink', 'deer'], [0.074, 0.32, 'wine', 'fish'], [0.07, 0.305, 'wine', 'bird'], [0.066, 0.29, 'tan', 'fish'], [0.072, 0.315, 'ink', 'bird'], [0.066, 0.28, 'moss', 'deer']],
   tv: { tracking: 70, hold: 30, contrast: 60, tolerance: 9 },
 
   // Phone: heaviest first, the flying one last, then your own floor  -> 4 7 2 9

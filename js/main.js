@@ -178,7 +178,7 @@ function updateWorld(dt, time) {
 
   if (!isSolved('clock')) W.pendulum.rotation.z = Math.sin(time * 3.1) * 0.14;
   W.fuseSlot.visible = isSolved('fuse') || fuseIn();
-  const drip = (time * 0.6) % 1; W.drop.position.y = 0.24 - drip * drip * 0.18;
+  const drip = (time * 0.6) % 1; W.drop.position.y = 0.205 - drip * drip * 0.32;                      // from the tap down into the basin
   if (!isSolved('crank')) { game.charge = Math.max(0, game.charge - dt * 0.03); W.gauge.scale.x = Math.max(0.02, game.charge); if (game.charge === 0 && game.ghost === 'crank') { hideNeighbour(); game.ghostSpot = 0; } }
   W.crankHandle.rotation.z += (game.crankAngle - W.crankHandle.rotation.z) * Math.min(1, dt * 14);
 

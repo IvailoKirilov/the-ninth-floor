@@ -5,7 +5,7 @@
    them events. Solution: every interactive mesh has a "DOM twin" (<div>)
    in #world, nested the same way as in the room:
 
-     #world > #room-living > #o-cabinet > #o-books > #o-redbook
+     #world > #room-living > #o-cabinet > #o-books > #o-redbook   (and nine other books beside it)
 
    1. A ray from the middle of the camera finds the mesh we look at.
    2. The real browser event on the canvas is COPIED and dispatched on the twin.

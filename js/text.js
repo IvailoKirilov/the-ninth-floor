@@ -36,7 +36,7 @@ const TEXT = {
   // object labels
   o_letter: ['Бележка', 'Note'], o_painting: ['Портрет', 'Portrait'], o_clock: ['Стенен часовник', 'Wall clock'],
   o_cabinet: ['Секция', 'Cabinet'], o_drawer1: ['Горно чекмедже', 'Top drawer'], o_drawer2: ['Средно чекмедже', 'Middle drawer'], o_drawer3: ['Долно чекмедже', 'Bottom drawer'],
-  o_books: ['Книги', 'Books'], o_redbook: ['Червена книга', 'Red book'], o_tv: ['Телевизор', 'Television'], o_vcr: ['Видео', 'VCR'],
+  o_books: ['Книги', 'Books'], o_redbook: ['Книга', 'Book'], o_tv: ['Телевизор', 'Television'], o_vcr: ['Видео', 'VCR'],
   o_phone: ['Телефон', 'Telephone'], o_window: ['Прозорец', 'Window'], o_radio: ['Радио', 'Radio'], o_kdoor: ['Врата към кухнята', 'Kitchen door'],
   o_jar: ['Буркан с туршия', 'Pickle jar'], o_jars: ['Буркани', 'Jars'], o_fusebox: ['Електрическо табло', 'Fuse box'], o_switch: ['Ключ за лампата', 'Light switch'],
   o_stove: ['Печка', 'Stove'], o_oven: ['Фурна', 'Oven'], o_fridge: ['Хладилник', 'Fridge'], o_safe: ['Сейф', 'Safe'], o_ridelog: ['Дневник на асансьора', 'Lift log'],
@@ -60,7 +60,9 @@ const TEXT = {
   s_drawer: ['Видеокасета. Почеркът на етикета е моят.', 'A video tape. The handwriting on the label is mine.'],
   s_noise: ['Някой почука отвътре по стената. По-тихо.', 'Something knocked back from inside the wall. Quieter.'],
   s_book1: ['Прочетох го. Нищо не помня.', 'I read it. I remember nothing.'],
-  s_books: ['Осем еднакви тома. И един червен.', 'Eight identical volumes. And a red one.'],
+  s_books: ['На гърба на всяка книга има златен знак. Чии са били?', 'Every spine has a golden sign on it. Whose were they?'],
+  s_bookWrong: ['Излиза като всяка друга книга. Зад нея няма нищо.', 'It slides out like any other book. Nothing behind it.'],
+  s_bookDone: ['Вече взех каквото беше скрито тук.', 'I already took what was hidden here.'],
   s_book: ['Зад книгата има нещо гладко. Гълъб от кост.', 'Something smooth behind the book. A dove carved from bone.'],
   s_vcrNone: ['Чака касета.', 'It is waiting for a tape.'], s_vcr: ['Видеото погълна касетата. На кутията има три малки скали.', 'The VCR swallowed the tape. There are three small scales on its box.'],
   s_tvOff: ['Само сняг. И нещо в него.', 'Only snow. And something in it.'],
@@ -120,8 +122,8 @@ const TEXT = {
     'Welcome to flat 37.<br><br>The man in the portrait knows when it happened. But he dislikes nervous people.<br><br><em>Look him in the cage and do not move.</em> Not a millimetre. He counts to four.<br><br>When you know the hour, tell it to the clock.<br><br>– The house manager'],
   t_photo: ['Гръб на снимка', 'Back of a photograph'],
   b_photo: [
-    'Гълъбова ми подари червената книга.<br>„<em>Някои неща се отварят чак когато ги докоснеш два пъти, бързо</em>“, каза тя.<br><br>Така и не я върнах.',
-    'Mrs. Dove gave me the red book.<br>“<em>Some things only open when you touch them twice, quickly</em>,” she said.<br><br>I never gave it back.'],
+    'Гълъбова ми подари една от своите червени книги. Слага <em>своя знак</em> на всичко, което е нейно.<br><br>„<em>Някои неща се отварят чак когато ги докоснеш два пъти, бързо</em>“, каза тя.<br><br>Така и не я върнах.',
+    'Mrs. Dove gave me one of her red books. She puts <em>her sign</em> on everything that is hers.<br><br>“<em>Some things only open when you touch them twice, quickly</em>,” she said.<br><br>I never gave it back.'],
   t_recipe: ['Вечеря за трима', 'Dinner for three'],
   b_recipe: [`За тези, които не се прибраха.<br><br>Всеки има свой котлон. Гълъбът е оставил кости: колкото са, толкова силен е огънят му.<br><br><em>Шаранът яде наполовина на гълъба.<br>Еленът яде с ${CONFIG.stagExtra} повече от шарана.</em><br><br>Накрая отворете фурната с две бързи дръпвания.`, `For those who did not come home.<br><br>Each has their own burner. The dove left bones: as many as there are, that is how high its fire burns.<br><br><em>The carp eats half of what the dove eats.<br>The stag eats ${CONFIG.stagExtra} more than the carp.</em><br><br>Then open the oven with two quick pulls.`],
   t_ridelog: ['Последно пътуване', 'The last ride'],
@@ -163,7 +165,7 @@ const TEXT = {
   h_drawer: ['Средното чекмедже не се отваря с ляв клик. Опитайте с десен.', 'The middle drawer does not open with a left click. Try the right one.'],
   h_tv: ['Сложете касетата във видеото, после преместете копчетата до червените знаци от кутията (в бележките).', 'Put the tape in the VCR, then turn the knobs to the red marks on the box (see notes).'],
   h_phone: ['Етажите от екрана: елен, шаран, гълъб, накрая 9. Редът е от скъсаната бележка в долното чекмедже.', 'The floors from the screen: stag, carp, dove, then 9. The order is on the torn note in the bottom drawer.'],
-  h_book: ['Червената книга в секцията иска двоен клик.', 'The red book in the cabinet wants a double click.'],
+  h_book: ['Секцията, над чекмеджетата: червената книга със златен гълъб на гърба. Двоен клик.', 'The cabinet, above the drawers: the red book with a golden dove on its spine. Double click.'],
   h_jar: ['Задръжте левия бутон върху мътния буркан до таблото и тръскайте мишката наляво-надясно.', 'Hold the left button on the cloudy jar near the fuse box and shake the mouse left and right.'],
   h_fuse: ["Кликнете таблото с вложката (16 A). После вдигнете трите прекъсвача, чийто сбор е 16, и дръпнете червения лост.", "Click the fuse box with the fuse (16 A). Then switch on the three switches that add up to 16, and pull the red lever."],
   h_stove: ['Гълъбът е колкото костите му. Шаранът е половината. Еленът е шаранът плюс числото от рецептата. После двоен клик на фурната.', 'The dove equals its bones. The carp is half. The stag is the carp plus the number in the recipe. Then double click the oven.'],
@@ -381,6 +383,7 @@ const TEXT = {
   u_wipe: ['бърши', 'wipe'], k_e: ['E', 'E'],
 };
 
+CONFIG.books.forEach((_, i) => { TEXT['o_book' + i] = TEXT.o_redbook; });      // all books have the same label: the name must not give the right one away
 let lang = (navigator.language || 'en').startsWith('bg') ? 'bg' : 'en';
 const t = key => (TEXT[key] ? TEXT[key][lang === 'bg' ? 0 : 1] : key);
 
