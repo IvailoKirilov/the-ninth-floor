@@ -119,12 +119,13 @@ function createMaterials() {
   add('wallpaper', 'wallpaper'); add('parquet', 'parquet', { shiny: 0.13 }); add('ceiling', 'ceiling'); add('concrete', 'concrete');
   add('wood', 'wood', { shiny: 0.14 }); add('lightwood', 'lightwood', { shiny: 0.06 }); add('door', 'doorpaint', { shiny: 0.1 });
   add('tiles', 'tiles', { shiny: 0.28 }); add('lino', 'lino', { shiny: 0.12 }); add('landing', 'landing', { shiny: 0.12 }); add('terrazzo', 'terrazzo', { shiny: 0.15 });
+  add('cabin', 'cabin', { shiny: 0.16 }); add('liftDoor', 'liftDoor', { shiny: 0.3 }); add('cabinTop', 'cabinTop', { shiny: 0.1 });
   add('brick', 'brick', { color: 0xa89c90 }); add('metal', 'metal', { shiny: 0.3 }); add('enamel', 'enamel', { shiny: 0.35 }); add('fabric', 'fabric'); add('curtain', 'curtain', { side: THREE.DoubleSide }); add('laminate', 'laminate', { shiny: 0.2 });
   const tint = (name, color, extra) => { const m = MAT[name] = material({ color, ...extra }); if (!extra || Object.keys(extra).join() === 'shiny') m.userData.tint = extra?.shiny || 0; };      // plain colours can share one material
   MAT.mixed = material({ vertexColors: true, mixed: true });
   tint('black', 0x1b1916, { shiny: 0.3 }); tint('dark', 0x2c251f); tint('brass', 0xb58a3c, { shiny: 0.6 }); tint('chrome', 0xa9aeab, { shiny: 0.8 }); tint('bone', 0xe6dab5, { shiny: 0.2 });
   tint('white', 0xd2ccb6, { shiny: 0.25 }); tint('red', 0x97241c, { shiny: 0.25 }); tint('paper', 0xd6c89f); tint('green', 0x3c5542); tint('coat', 0x2b2620, { map: TX.cloth }); tint('skin', 0x94806a);
-  tint('water', 0xa8b8b0, { transparent: true, opacity: 0.6, shiny: 0.8 }); tint('wine', 0x6b221b); tint('moss', 0x39492f); tint('tan', 0x6a4a2b); tint('ink', 0x323c47); tint('card', 0x8b6c48); tint('felt', 0x37312b); tint('gilt', 0x6e5a34, { shiny: 0.3 });      // book covers, old gold
+  tint('water', 0xa8b8b0, { transparent: true, opacity: 0.6, shiny: 0.8 }); tint('wine', 0x6b221b); tint('moss', 0x39492f); tint('tan', 0x6a4a2b); tint('ink', 0x323c47); tint('card', 0x8b6c48); tint('felt', 0x37312b); tint('riderEye', 0xb01e10, { emissive: 0x8a1408 }); tint('gilt', 0x6e5a34, { shiny: 0.3 });      // book covers, old gold
   tint('leaf', 0x3a4d25, { side: THREE.DoubleSide }); tint('glass', 0x9db0a4, { transparent: true, opacity: 0.16, shiny: 0.9 });
   tint('brine', 0x7d8238, { transparent: true, opacity: 0.6, shiny: 0.6 }); tint('hidden', 0, { visible: false });
 }
@@ -439,8 +440,10 @@ function buildLanding() {
   const nine = picture(g, 0.9, 0.9, sign('9', 120, '#6d1a12', 0.9 * SURFACE), 12.39, 1.75, 1.45, { transparent: true }); nine.rotation.y = FACE.west;
   // Lift doors
   const ld = group(g, 10, 0, -2.6); interactive('liftdoor', R, ld);
-  W.liftL = box(ld, 0.52, 2.05, 0.04, MAT.metal, -0.25, 0, 0); W.liftR = box(ld, 0.52, 2.05, 0.04, MAT.metal, 0.25, 0, 0.0); W.liftBlock = block(9.5, -2.65, 10.5, -2.55);
-  for (const [m, s] of [[W.liftL, -1], [W.liftR, 1]]) box(m, 0.07, 0.6, 0.01, MAT.black, s * -0.12, 0.05, 0.022);
+  W.liftL = box(ld, 0.52, 2.05, 0.04, MAT.liftDoor, -0.25, 0, 0); W.liftR = box(ld, 0.52, 2.05, 0.04, MAT.liftDoor, 0.25, 0, 0.0); W.liftBlock = block(9.5, -2.65, 10.5, -2.55);
+  // Narrow windows on both sides; inside, the light of the floors slides past them (intro.js)
+  const pass = material({ color: 0x2a2012, emissive: 0xffc878, emissiveIntensity: 1.1 }); W.passing = [];
+  for (const [m, s] of [[W.liftL, -1], [W.liftR, 1]]) { box(m, 0.07, 0.6, 0.01, MAT.black, s * -0.12, 0.05, 0.022); box(m, 0.09, 0.62, 0.006, MAT.chrome, s * -0.12, 0.04, -0.021); box(m, 0.07, 0.6, 0.006, MAT.black, s * -0.12, 0.05, -0.023); const p = box(m, 0.066, 0.11, 0.006, pass, s * -0.12, 0.1, -0.025); p.visible = false; W.passing.push(p); }
   for (const s of [-1, 1]) { box(g, 0.1, 2.1, 0.125, MAT.dark, 10 + s * 0.55, 0, -2.5125); box(g, 0.1, 2.1, 0.06, MAT.dark, 10 + s * 0.55, 0, -2.66); } box(g, 1.2, 0.12, 0.24, MAT.dark, 10, 2.05, -2.57);      // the doors slide between the two posts
   W.floorTexture = makeTexture(64, 32, () => {}); drawFloor('-'); picture(g, 0.34, 0.17, W.floorTexture, 10, 2.32, -2.483, { color: 0, emissive: 0xffffff, emissiveMap: W.floorTexture, emissiveIntensity: 1.5 }); box(g, 0.42, 0.24, 0.03, MAT.black, 10, 2.2, -2.5);
   // Generator (left)
@@ -451,7 +454,7 @@ function buildLanding() {
   const rs = group(g, 11.35, 1.1, -2.44, 0); interactive('rings', R, rs); chunk(rs, 0.6, 0.7, 0.1, MAT.metal, 0, 0, 0, 0.014); W.ringMeshes = [];
   for (let i = 1; i <= 4; i++) { const m = material({ color: 0x5d4a28, emissive: 0xffa030, emissiveIntensity: 0, shiny: 0.4 }); W.ringMeshes.push(m); const r = 0.29 - i * 0.055; const o = i === 4 ? cyl(rs, 0.05, 0.05, 0.05, m, 0, 0.35, 0.06, 12) : mesh(rs, new THREE.TorusGeometry(r, 0.017, 6, 24), m, 0, 0.38, 0.06); if (i === 4) { o.rotation.x = Math.PI / 2; o.position.set(0, 0.38, 0.06); } }
   // Mailboxes 1–9
-  const mb = group(g, 12.32, 1, -0.6, FACE.west); interactive('mail', R, mb); chunk(mb, 1, 0.8, 0.14, MAT.metal, 0, 0, 0, 0.012); prism(mb, [[-0.07, 0], [0.095, 0], [0.095, 0.012], [-0.07, 0.05]], 1.03, MAT.metal, 0, 0.795, 0); W.box9 = null;
+  const mb = group(g, 12.32, 1, -0.6, FACE.west); interactive('mail', R, mb); mailCase(mb); prism(mb, [[-0.07, 0], [0.095, 0], [0.095, 0.012], [-0.07, 0.05]], 1.03, MAT.metal, 0, 0.795, 0); W.box9 = null;
   for (let i = 0; i < 9; i++) { const x = -0.32 + (i % 3) * 0.32, y = 0.54 - Math.floor(i / 3) * 0.25, d = group(mb, x - 0.14, y, 0.08); box(d, 0.28, 0.21, 0.02, MAT.green, 0.14, 0, 0); box(d, 0.16, 0.015, 0.01, MAT.black, 0.14, 0.16, 0.01); picture(d, 0.11, 0.11, sign(String(i + 1), 110, i === 8 ? '#c33a26' : '#d8cda8'), 0.14, 0.08, 0.012, { transparent: true }); box(d, 0.07, 0.022, 0.004, MAT.paper, 0.07, 0.02, 0.012); cyl(d, 0.009, 0.009, 0.006, MAT.brass, 0.25, 0.08, 0.012, 6).rotation.x = Math.PI / 2; if (i === 8) W.box9 = d; }
   // Drawings and notice on the south wall
   const ch = group(g, 8.75, 1.05, 2.497, FACE.north); interactive('chalk', R, ch); W.chalkTexture = makeTexture(900, 397, (c, w, h) => drawChalk(c, w, h, false), 1.7 * TINY, 0.75 * TINY); W.look.chalk = picture(ch, 1.7, 0.75, W.chalkTexture, 0, 0.45, 0.002, { transparent: true, emissive: 0x6a6656, emissiveMap: W.chalkTexture });
@@ -466,8 +469,9 @@ function buildLanding() {
 
   // Cabin
   const c = W.lift = new THREE.Group(); scene.add(c); const L = 'room-lift', z0 = -4.4, z1 = -2.72;
-  box(c, 1.7, 0.1, 1.8, MAT.lino, 10, -0.1, -3.56, true); box(c, 1.7, 0.1, 1.8, MAT.laminate, 10, 2.25, -3.56);
-  box(c, 0.1, 2.3, 1.8, MAT.laminate, 9.15, 0, -3.56); box(c, 0.1, 2.3, 1.8, MAT.laminate, 10.85, 0, -3.56); box(c, 1.7, 2.3, 0.1, MAT.laminate, 10, 0, z0 - 0.05); for (const s of [-1, 1]) box(c, 0.36, 2.3, 0.06, MAT.laminate, 10 + s * 0.67, 0, z1 + 0.02);
+  box(c, 1.7, 0.1, 1.8, MAT.lino, 10, -0.1, -3.56, true); box(c, 1.7, 0.1, 1.8, MAT.cabinTop, 10, 2.25, -3.56);
+  box(c, 0.1, 2.3, 1.8, MAT.cabin, 9.15, 0, -3.56); box(c, 0.1, 2.3, 1.8, MAT.cabin, 10.85, 0, -3.56); box(c, 1.7, 2.3, 0.1, MAT.cabin, 10, 0, z0 - 0.05); for (const s of [-1, 1]) box(c, 0.36, 2.3, 0.06, MAT.cabin, 10 + s * 0.67, 0, z1 + 0.02);
+  cabinTrim(c, z0, z1);
   block(9.1, -4.5, 9.2, -2.6); block(10.8, -4.5, 10.9, -2.6); block(9.1, -4.5, 10.9, -4.4); block(9.1, -2.75, 9.5, -2.6); block(10.5, -2.75, 10.9, -2.6);
   const mir = group(c, 9.21, 1.05, -3.55, FACE.east); interactive('mirror', L, mir); box(mir, 0.7, 0.9, 0.01, material({ color: 0x2b322f, shiny: 1 }), 0, 0, 0); const inside = makeTexture(640, 800, (c, w, h) => { fill(c, w, h, '#241109'); c.save(); c.translate(0, 210); drawCabin(c, w, 400); c.restore(); c.fillStyle = '#15100c'; c.fillRect(0, 600, w, 200); }, 0.66 * TINY, 0.85 * TINY); const seen = reflect(mir, 0.66, 0.85, inside, 0, 0.45, 0.007, 0.6); seen.mat.uniforms.glow.value = 0.6; W.look.mirror = seen.mesh;   // you, and the three who are still there box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, -0.02, 0); box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, 0.9, 0);
   const pan = group(c, 10.79, 0.95, -3.55, FACE.west); box(pan, 0.8, 0.75, 0.03, MAT.metal, 0, 0, 0); W.slots = [];
@@ -475,6 +479,19 @@ function buildLanding() {
   for (let i = 0; i < 5; i++) { const s = group(pan, -0.31 + i * 0.155, 0.2, 0.02); interactive('slot' + i, L, s); box(s, 0.135, 0.24, 0.02, MAT.dark, 0, 0, 0); box(s, 0.125, 0.012, 0.07, MAT.metal, 0, 0.04, 0.04); picture(s, 0.09, 0.09, sign(['I', 'II', 'III', 'IV', 'V'][i], 90, '#3a1a10'), 0, -0.07, -0.002, { transparent: true }); W.slots.push(s); }
   const bd = group(c, 10, 1.05, -4.38, 0); interactive('board', L, bd); box(bd, 0.36, 0.5, 0.02, MAT.wood, 0, 0, 0); picture(bd, 0.3, 0.42, noteTexture(), 0, 0.24, 0.013, { emissive: 0x1c180f }); box(bd, 0.12, 0.04, 0.02, MAT.chrome, 0, 0.46, 0.015);
   W.cabinLamp = material({ color: 0x555544, emissive: 0xffc878, emissiveIntensity: 0 }); box(c, 0.6, 0.03, 0.6, W.cabinLamp, 10, 2.21, -3.55);
+}
+/* Mailboxes: a real case around box 9, so there is an empty box behind its door */
+function mailCase(mb) {
+  for (const [x0, x1, y0, y1] of [[-0.5, 0.185, 0, 0.8], [0.455, 0.5, 0, 0.8], [0.185, 0.455, 0.245, 0.8], [0.185, 0.455, 0, 0.045]]) box(mb, x1 - x0, y1 - y0, 0.14, MAT.metal, (x0 + x1) / 2, y0, 0);
+  box(mb, 0.29, 0.22, 0.008, MAT.metal, 0.32, 0.035, -0.064); box(mb, 0.27, 0.003, 0.125, MAT.metal, 0.32, 0.045, 0); box(mb, 0.27, 0.003, 0.125, MAT.dark, 0.32, 0.242, 0); for (const x of [0.1865, 0.4535]) box(mb, 0.003, 0.2, 0.125, MAT.metal, x, 0.045, 0);
+  const old = box(mb, 0.15, 0.003, 0.09, MAT.paper, 0.335, 0.049, 0.0); old.rotation.y = 0.35; box(mb, 0.13, 0.003, 0.08, MAT.card, 0.31, 0.052, -0.01).rotation.y = -0.3;      // two leaflets nobody wanted
+}
+/* Metal strips in the corners, lamp frame, and the floor display above the doors */
+function cabinTrim(c, z0, z1) {
+  for (const x of [9.212, 10.788]) for (const z of [z0 + 0.012, z1 - 0.022]) chunk(c, 0.024, 2.25, 0.024, MAT.chrome, x, 0, z, 0.007);
+  for (const s of [-1, 1]) { chunk(c, 0.7, 0.045, 0.04, MAT.chrome, 10, 2.205, -3.55 + s * 0.32, 0.01); chunk(c, 0.04, 0.045, 0.6, MAT.chrome, 10 + s * 0.32, 2.205, -3.55, 0.01); }
+  box(c, 1, 0.27, 0.06, MAT.cabinTop, 10, 1.98, z1 + 0.02); chunk(c, 0.4, 0.2, 0.03, MAT.black, 10, 2.015, z1 - 0.02, 0.008);
+  picture(c, 0.32, 0.16, W.floorTexture, 10, 2.115, z1 - 0.037, { color: 0, emissive: 0xffffff, emissiveMap: W.floorTexture, emissiveIntensity: 1.5 }).rotation.y = Math.PI;
 }
 function drawFloor(text) {
   const g = W.floorTexture.image.getContext('2d'); fill(g, 64, 32, '#0c0402'); g.fillStyle = '#ff4a1c'; g.font = 'bold 28px "PT Mono", monospace'; g.textAlign = 'center'; g.fillText(text, 32, 26); W.floorTexture.needsUpdate = true;
@@ -497,4 +514,4 @@ function createLights() {
 /* Room lights cast "frozen" shadows (cheap). Call this when something has moved. */
 function refreshShadows() { for (const n of ['lampLight', 'kitchenLight', 'landingLight']) W[n].shadow.needsUpdate = true; }
 
-function buildWorld() { createTextures(); createMaterials(); buildLiving(); buildKitchen(); buildBath(); buildLanding(); buildDetails(); createNeighbour(); createLights(); mergeStatic(); W.self.traverse(o => { o.raycast = () => {}; }); refreshShadows(); }
+function buildWorld() { createTextures(); createMaterials(); buildLiving(); buildKitchen(); buildBath(); buildLanding(); buildDetails(); createNeighbour(); buildRide(); createLights(); mergeStatic(); W.self.traverse(o => { o.raycast = () => {}; }); refreshShadows(); }

@@ -32,6 +32,7 @@ function collide() {
 }
 
 function updatePlayer(dt) {
+  if (game.ride) { camera.position.set(RIDE.x, EYE, RIDE.z); camera.rotation.set(player.pitch, player.yaw, 0); return; }      // in the lift you only look (intro.js)
   if (game.hidden) {                               // in a hiding place: you can only turn your head a little
     const h = game.hidden, lim = THREE.MathUtils.clamp; player.yaw = lim(player.yaw, h.yaw - 0.55, h.yaw + 0.55); player.pitch = lim(player.pitch, -0.4, 0.4);
     camera.position.set(h.cam[0], h.cam[1] + Math.sin(performance.now() * 0.002) * (game.breath ? 0 : 0.006), h.cam[2]); camera.rotation.set(player.pitch, player.yaw, 0); return;

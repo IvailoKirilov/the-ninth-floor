@@ -236,13 +236,18 @@ function openMail() {
      bubble  listener – runs on the way UP    (clicked ring -> outer)
    The switch "Inward / Outward" decides which of the two makes sound.
    The felt calls event.stopPropagation(), so the wave dies at that ring. */
+/* Two circles and arrows: towards the core or away from it */
+const ringArrow = way => `<svg viewBox="0 0 60 40" aria-hidden="true"><circle cx="30" cy="20" r="17"/><circle class="core" cx="30" cy="20" r="4"/>${[0, 180].map(a => `<path transform="rotate(${a} 30 20)" d="${way === 'capture' ? 'M2 20H20M14 14l7 6-7 6' : 'M22 20H4M10 14l-7 6 7 6'}"/>`).join('')}</svg>`;
 function openRings() {
   if (isSolved('rings')) return say('s_rings');
   if (!openOverlay('rings', `<h2>${t('o_rings')}</h2><div class="rs"><div class="ring" data-ring="1"><div class="ring" data-ring="2"><div class="ring" data-ring="3"><div class="ring" data-ring="4"></div></div></div></div>
-    <form id="ringForm"><fieldset><legend>${t('direction')}</legend><label><input type="radio" name="dir" value="capture" checked>${t('inward')}</label><label><input type="radio" name="dir" value="bubble">${t('outward')}</label></fieldset><fieldset><legend>${t('felt')}</legend>${[0, 1, 2, 3, 4].map(i => `<label><input type="radio" name="felt" value="${i}" ${i ? '' : 'checked'}>${i || t('none')}</label>`).join('')}</fieldset><div id="waves"></div></form></div><p id="ringMsg">${t('ringsHelp')}</p><button class="close">${t('close')}</button>`)) return;
+    <form id="ringForm">
+      <fieldset><legend><b>1</b>${t('direction')}</legend><div class="tiles two">${['capture', 'bubble'].map((v, i) => `<label class="tile"><input type="radio" name="dir" value="${v}" ${i ? '' : 'checked'}>${ringArrow(v)}<span>${t(i ? 'outward' : 'inward')}</span></label>`).join('')}</div></fieldset>
+      <fieldset><legend><b>2</b>${t('felt')}</legend><div class="tiles five">${[0, 1, 2, 3, 4].map(i => `<label class="tile ${i ? 'num' : ''}"><input type="radio" name="felt" value="${i}" ${i ? '' : 'checked'}><span>${i || t('none')}</span></label>`).join('')}</div></fieldset>
+      <fieldset><legend><b>3</b>${t('touchRing')}</legend><div id="waves" aria-label="${t('wavesT')}"></div></fieldset></form></div><p id="ringMsg">${t('ringsHelp')}</p><button class="close">${t('close')}</button>`)) return;
   const rings = [...panel.querySelectorAll('.ring')], form = $('ringForm');
   let direction = 'capture', felt = 0, wave = [], step = 0, clean = true, playing = false;
-  const lamps = () => { $('waves').innerHTML = CONFIG.waves.map((w, i) => `<span class="${i < step ? 'on' : ''}">${'I'.repeat(i + 1)}</span>`).join(''); };
+  const lamps = () => { $('waves').innerHTML = CONFIG.waves.map((w, i) => `<span class="${i < step ? 'on' : i === step ? 'now' : ''}">${'I'.repeat(i + 1)}</span>`).join(''); };
   const showFelt = () => rings.forEach(r => r.classList.toggle('felt', Number(r.dataset.ring) === felt)); lamps();
   form.addEventListener('change', e => { if (e.target.name === 'dir') direction = e.target.value; else felt = Number(e.target.value); showFelt(); Sound.click(); });
 
@@ -252,6 +257,8 @@ function openRings() {
     wave.push(ring); logEvent(e, phase); state.events++;
     if (ring === felt) e.stopPropagation();                      // the felt stops the wave here
   }
+  // The ring under the mouse lights up: event.target is always the innermost one
+  rings[0].addEventListener('mouseover', e => rings.forEach(r => r.classList.toggle('aim', r === e.target))); rings[0].addEventListener('mouseleave', () => rings.forEach(r => r.classList.remove('aim')));
   for (const r of rings) {
     r.addEventListener('click', e => sound(e, 'capture'), { capture: true });
     r.addEventListener('click', e => sound(e, 'bubble'));

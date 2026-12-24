@@ -143,7 +143,7 @@ function detailLanding() {
   cobweb(g, 12.36, 2.5, -2.46, -2.4, 0.5);
   const gr = picture(g, 0.9, 0.45, makeTexture(180, 90, c => { c.fillStyle = c.strokeStyle = '#201a18'; c.font = '44px "Bad Script", cursive'; c.fillText('бях тук', 10, 58); c.lineWidth = 5; c.beginPath(); c.moveTo(8, 78); c.lineTo(168, 70); c.stroke(); }, 0.9 * DETAIL, 0.45 * DETAIL), 12.388, 1.7, -1.75, { transparent: true }); gr.rotation.y = FACE.west;
   // Lift cabin: handrail, worn floor, sticker
-  const c = W.lift; rod(c, 0.018, MAT.chrome, [9.35, 0.92, -4.34], [10.65, 0.92, -4.34], 6); box(c, 0.9, 0.004, 0.8, MAT.dark, 10, 0.001, -3.4); for (const x of [9.45, 10.55]) box(c, 0.025, 0.05, 0.06, MAT.chrome, x, 0.895, -4.37); rod(c, 0.012, MAT.black, [9.26, 0, -4.35], [9.26, 2.25, -4.35], 5);
+  const c = W.lift; rod(c, 0.018, MAT.chrome, [9.35, 0.92, -4.34], [10.65, 0.92, -4.34], 6); box(c, 0.9, 0.004, 0.8, MAT.dark, 10, 0.001, -3.4); for (const x of [9.45, 10.55]) box(c, 0.025, 0.05, 0.06, MAT.chrome, x, 0.895, -4.37);
 }
 function buildDetails() {
   const tint = (n, color, extra) => { MAT[n] = material({ color, ...extra }); };

@@ -38,9 +38,9 @@ function reflect(parent, w, h, overlay, x, y, z, veil = 1) {
 }
 const MV = { at: new THREE.Vector3(), out: new THREE.Vector3(), q: new THREE.Quaternion(), eye: new THREE.Vector3(), dir: new THREE.Vector3(), local: new THREE.Vector3() };
 function updateReflections(dt) {
-  if (!['play', 'inspect'].includes(game.mode) || game.hidden) return;
+  if (!['play', 'inspect', 'ride'].includes(game.mode) || game.hidden) return;
   for (const r of reflections) {
-    if (r !== glass.view) { const u = r.mat.uniforms.veil, close = game.mode === 'inspect' && game.look.id === 'mirror'; u.value += ((close ? 0.93 : 0.55) - u.value) * Math.min(1, dt * 2.5); }   // lean in, and you fade while the others stay
+    if (r !== glass.view) { const u = r.mat.uniforms.veil, close = game.mode === 'inspect' && game.look.id === 'mirror'; u.value += ((close ? 0.93 : 0.55) - u.value) * Math.min(1, dt * 2.5); if (game.ride) u.value = 0; }   // lean in, and you fade while the others stay
     if ((r.time += dt) < 0.045) continue; r.time = 0;
     const { at, out, q, eye, dir, local } = MV; r.mesh.getWorldPosition(at); r.mesh.getWorldQuaternion(q); out.set(0, 0, 1).applyQuaternion(q); eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(dir);
     let up = r.mesh, shown = true; while (up) { shown &&= up.visible; up = up.parent; }
@@ -54,9 +54,10 @@ function updateReflections(dt) {
     // The light of your torch that comes back from the glass onto you: the lift lamp is lent for a moment
     const lamp = W.cabinLight, was = [lamp.position.clone(), lamp.intensity], lend = r === glass.view; if (lend) { lamp.position.copy(at).addScaledVector(out, 0.3); lamp.position.y += 0.35; lamp.intensity = player.flashOn ? 1.5 : game.light ? 0.5 : 0; lamp.updateMatrixWorld(); }
     W.self.visible = r === glass.view || r.mat.uniforms.veil.value < 0.75;          // leaning in: you fade, only they are left
+    W.riders.visible = !!game.ride?.guests;                              // intro.js: they exist only here
     r.mesh.visible = false; renderer.shadowMap.autoUpdate = false;
     renderer.setRenderTarget(r.pic); renderer.render(scene, cam); renderer.setRenderTarget(null);
-    W.self.visible = false; r.mesh.visible = true; renderer.shadowMap.autoUpdate = true; if (lend) { lamp.position.copy(was[0]); lamp.intensity = was[1]; lamp.updateMatrixWorld(); }
+    W.self.visible = W.riders.visible = false; r.mesh.visible = true; renderer.shadowMap.autoUpdate = true; if (lend) { lamp.position.copy(was[0]); lamp.intensity = was[1]; lamp.updateMatrixWorld(); }
   }
 }
 /* Your own body. It exists only in mirrors, and it moves with you: you turn, nod, walk, reach out. */
@@ -67,7 +68,7 @@ function createSelf() {
 }
 function poseSelf(eye, dir, canReach) {
   const me = W.self, { head, legs, knees, arms } = W.selfParts, swing = Math.sin(player.bob) * 0.45 * Math.min(1, Math.hypot(player.vx, player.vz)), nod = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1));
-  me.position.set(eye.x, eye.y - 1.74 * 0.92, eye.z); me.rotation.y = Math.atan2(dir.x, dir.z); head.rotation.set(-nod * 0.55, 0, Math.sin(player.bob) * 0.02);
+  me.position.set(eye.x, eye.y - 1.74 * 0.92, eye.z); me.rotation.y = Math.atan2(dir.x, dir.z); head.rotation.set(-nod * 0.55, 0, Math.sin(player.bob) * 0.02); W.faceHead.rotation.copy(head.rotation);
   legs.forEach((l, i) => { l.rotation.x = i ? swing : -swing; knees[i].rotation.x = Math.max(0, i ? swing : -swing) * 0.9; }); arms.forEach((l, i) => { l.rotation.set(i ? -swing * 0.7 : swing * 0.7, 0, (i ? 1 : -1) * 0.1); });
   if (canReach && atMirror() && game.look.k > 0.5) {               // your right hand goes where the palm is on the glass
     me.updateMatrixWorld(); const p = new THREE.Vector3((glass.hand.x / GLASS.w - 0.5) * glass.view.w, (0.5 - glass.hand.y / GLASS.h) * glass.view.h, 0.02); glass.view.mesh.localToWorld(p); me.worldToLocal(p).sub(arms[0].position).normalize();

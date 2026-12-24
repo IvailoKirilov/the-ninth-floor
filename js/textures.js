@@ -180,6 +180,32 @@ function createTextures() {
   TX.fabric = surface(0.5, 64, 64, (g, w, h) => { fill(g, w, h, '#5f3327'); for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) if ((x + y) % 8) { g.fillStyle = 'rgba(22,9,6,.4)'; g.fillRect(x, y, 3, 3); } carve(g, 0.008); stains(g, w, h, 4, '15,6,3', 0.35); grain(g, w, h, 20); });
   TX.curtain = surface(0.75, 64, 64, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 0.55 + Math.sin(x / 64 * Math.PI * 8) * 0.35; g.fillStyle = `rgb(${120 * v},${104 * v},${70 * v})`; g.fillRect(x, 0, 1, h); } grain(g, w, h, 18); });
   TX.laminate = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#5b2f1c'); for (let i = 0; i < 50; i++) { g.fillStyle = `rgba(20,6,2,${rnd() * 0.24})`; g.fillRect(rnd() * w, 0, 1 + rnd() * 3, h); } for (let i = 0; i < 14; i++) { g.strokeStyle = 'rgba(205,170,120,.32)'; g.beginPath(); const x = rnd() * w, y = rnd() * h; g.moveTo(x, y); g.lineTo(x + rnd() * 26 - 13, y + rnd() * 34); g.stroke(); } grain(g, w, h, 14); });
+  // Lift cabin: steel kick plate, walnut boards, steel strip, yellowed plastic above. One tile = the whole wall.
+  TX.cabin = surface(2.3, 512, 512, (g, w, h) => {
+    const m = h / 2.3, y = metres => h - metres * m, seam = w / 4;
+    fill(g, w, h, '#86867a'); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '52,48,38' : '186,186,170'},${0.03 + rnd() * 0.05})`; g.fillRect(rnd() * w, rnd() * y(1.33), 1 + rnd() * 26, 1); }
+    for (let b = 0; b < 8; b++) {                                      // boards, each with its own shade and grain
+      const x = b * w / 8, tone = [0, 9, -6, 5, -9, 3, 8, -3][b]; g.fillStyle = `rgb(${74 + tone},${57 + tone * 0.8},${42 + tone * 0.6})`; g.fillRect(x, y(1.28), w / 8, y(0.17) - y(1.28));
+      for (let i = 0; i < 13; i++) { const px = x + 3 + rnd() * (w / 8 - 8), bend = rnd() * 7 - 3; g.strokeStyle = `rgba(${rnd() > 0.35 ? '30,14,5' : '150,102,60'},${0.16 + rnd() * 0.24})`; g.lineWidth = 1 + rnd() * 1.5; g.beginPath(); g.moveTo(px, y(1.28)); g.bezierCurveTo(px + bend, y(0.7), px - bend, y(0.4), px + bend * 0.4, y(0.17)); g.stroke(); }
+    }
+    const r = carve(g, 0.012, '#d8d8d8'); r.fillStyle = '#000'; for (let b = 0; b < 8; b++) r.fillRect(b * w / 8 - 1, y(1.28), 3, y(0.17) - y(1.28)); for (let s = 0; s < 4; s++) r.fillRect(s * seam - 1, 0, 3, y(1.33));
+    g.fillStyle = 'rgba(24,12,5,.6)'; for (let b = 0; b < 8; b++) g.fillRect(b * w / 8, y(1.28), 2, y(0.17) - y(1.28)); g.fillStyle = 'rgba(60,42,18,.6)'; for (let s = 0; s < 4; s++) g.fillRect(s * seam, 0, 2, y(1.33));
+    const steel = (from, to) => { r.fillStyle = '#fff'; r.fillRect(0, y(to), w, (to - from) * m); g.fillStyle = '#7b807c'; g.fillRect(0, y(to), w, (to - from) * m); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '30,32,30' : '190,196,190'},.12)`; g.fillRect(rnd() * w, y(to) + rnd() * (to - from) * m, 20 + rnd() * 60, 1); } g.fillStyle = 'rgba(210,214,206,.55)'; g.fillRect(0, y(to), w, 2); g.fillStyle = 'rgba(14,12,10,.7)'; g.fillRect(0, y(from) - 2, w, 3); };
+    steel(0, 0.17); steel(1.28, 1.34); for (let s = 0; s < 8; s++) for (const q of [0.03, 0.14, 1.31]) { g.fillStyle = '#2a2824'; g.fillRect(s * w / 8 + 14, y(q) - 1, 4, 4); }
+    // Years of use: scratches at hand height, soot above, dirt below, hearts and initials
+    for (let i = 0; i < 26; i++) { const x = rnd() * w, q = y(0.25 + rnd() * 1.2); g.strokeStyle = `rgba(222,206,168,${0.12 + rnd() * 0.2})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, q); g.lineTo(x + rnd() * 34 - 17, q + rnd() * 20 - 6); g.stroke(); }
+    for (let s = 0; s < 4; s++) for (const e of [10, seam - 14]) for (const q of [1.42, 2.2]) { g.fillStyle = '#37342c'; g.fillRect(s * seam + e, y(q), 4, 4); g.fillStyle = '#c9c6b4'; g.fillRect(s * seam + e, y(q), 2, 1); }      // screws
+    g.fillStyle = 'rgba(214,190,146,.6)'; g.font = '24px "Bad Script", cursive'; g.fillText('М + П', 40, y(1.12)); g.fillText('1987', 330, y(1.05));
+    stains(g, w, h, 4, '60,38,12', 0.16, 0.12); drips(g, w, h, 7, '70,44,16'); const low = g.createLinearGradient(0, y(0.5), 0, h); low.addColorStop(0, 'rgba(12,8,4,0)'); low.addColorStop(1, 'rgba(12,8,4,.55)'); fill(g, w, h, low); grain(g, w, h, 5);
+  });
+  // Sliding doors: ribbed steel, scratched where hands and trolleys touched it
+  TX.liftDoor = surface(1, 256, 256, (g, w, h) => {
+    const r = carve(g, 0.02, '#a0a0a0'); fill(g, w, h, '#5d6260');
+    for (let i = 0; i < 16; i++) { const x = i * 16; g.fillStyle = '#767b77'; g.fillRect(x + 3, 0, 9, h); g.fillStyle = '#9aa09a'; g.fillRect(x + 3, 0, 1, h); g.fillStyle = '#343836'; g.fillRect(x + 13, 0, 2, h); r.fillStyle = '#fff'; r.fillRect(x + 3, 0, 9, h); r.fillStyle = '#000'; r.fillRect(x + 13, 0, 2, h); }
+    for (let i = 0; i < 34; i++) { const x = rnd() * w, y = rnd() * h; g.strokeStyle = `rgba(${rnd() > 0.4 ? '205,210,202' : '30,30,28'},${0.15 + rnd() * 0.25})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd() * 40 - 20, y + rnd() * 22); g.stroke(); }
+    drips(g, w, h, 6, '92,50,20'); grain(g, w, h, 9);
+  });
+  TX.cabinTop = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#74746a'); const r = carve(g, 0.006, '#ddd'); for (const [f, q] of [[g, 'rgba(20,16,8,.6)'], [r, '#000']]) { f.fillStyle = q; f.fillRect(0, 0, w, 2); f.fillRect(0, 0, 2, h); } stains(g, w, h, 3, '40,26,10', 0.2, 0.2); grain(g, w, h, 6); });
   // Traditional geometric rug (Chiprovtsi style)
   TX.rug = makeTexture(192, 256, (g, w, h) => {
     fill(g, w, h, '#4b1613'); g.fillStyle = '#17120f'; g.fillRect(10, 10, w - 20, h - 20); g.fillStyle = '#6c1f18'; g.fillRect(22, 22, w - 44, h - 44);
@@ -289,7 +315,7 @@ function drawCalendar(g, w, h) {
 }
 /* What the lift mirror shows: five places, three of them taken. Left and right are swapped. */
 function drawCabin(g, w, h) {
-  fill(g, w, h, '#3a1c10'); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(10,4,2,${(i * 7 % 5) / 14})`; g.fillRect(i * w / 40, 0, w / 60, h); }
+  fill(g, w, h, '#2e2115'); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(10,6,2,${(i * 7 % 5) / 14})`; g.fillRect(i * w / 40, 0, w / 60, h); }
   g.fillStyle = '#15100c'; g.fillRect(0, h * 0.82, w, h * 0.18); g.fillStyle = 'rgba(255,200,120,.16)'; g.beginPath(); g.moveTo(w * 0.3, 0); g.lineTo(w * 0.7, 0); g.lineTo(w, h); g.lineTo(0, h); g.fill();
   for (let i = 0; i < 5; i++) {
     const x = w * (i + 0.5) / 5, taken = CONFIG.hollows.includes(4 - i);

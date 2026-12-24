@@ -69,7 +69,7 @@ const EFFECTS = {
     if (now) { W.water.visible = false; return; }
     success('s_pipes', () => Sound.play('drain', { vol: 0.9 })); move(W.water.position, 'y', 0.18, 2.6); setTimeout(() => { W.water.visible = false; Sound.play('drain', { vol: 0.7, rate: 0.7 }); take(W.stampMesh); }, 2700);
   },
-  mail(now) { move(W.box9.rotation, 'y', -1.5, 0.8, now); if (!now) success('s_mail', () => Sound.metal()); },
+  mail(now) { move(W.box9.rotation, 'y', -2.15, 1, now); if (!now) success('s_mail', () => Sound.metal()); },
   crank(now) {
     W.crankHandle.visible = true; game.charge = 1; W.gauge.scale.x = 1; drawFloor('0'); W.ringMeshes.forEach(m => { m.emissiveIntensity = 0.25; });
     if (!now) { hideNeighbour(true); success('s_crank'); }

@@ -47,6 +47,13 @@ const TEXT = {
   o_board: ['Протокол', 'Report'], o_mirror: ['Огледало', 'Mirror'],
 
   // spoken lines
+  // the ride before the game
+  r_look: ['огледайте се', 'look around'], r_skip: ['пропуснете', 'skip'],
+  r_home: ['Единайсет вечерта. Още четири етажа и съм вкъщи.', 'Eleven at night. Four more floors and I am home.'],
+  r_breath: ['Някой диша зад мен.', 'Somebody is breathing behind me.'],
+  r_gone: ['Няма никого. А огледалото показа трима.', 'There is nobody here. But the mirror showed three.'], r_nobody: ['Сигурно е от умората.', 'I must be tired.'],
+  r_eight: ['Осми. Тук слизам.', 'Eight. This is where I get off.'],
+  r_nine: ['Не спря. Но блокът има само осем етажа.', 'It did not stop. But the building only has eight floors.'],
   s_intro: ['Главата ми… Това не е моят апартамент. Но табелката на вратата е с моето име.', 'My head… This is not my flat. But the nameplate on the door is mine.'],
   s_paintMove: ['Помръднах. Той също.', 'I moved. So did he.'],
   s_paint: ['Стрелките в клетката се появиха. Кога съм виждал този час?', 'Hands appeared inside the cage. Where have I seen that hour?'],
@@ -144,8 +151,8 @@ const TEXT = {
   phoneHelp: ['Хванете дупка и завъртете по часовника до упора. Четири цифри.', 'Grab a hole and turn it clockwise to the stop. Four digits.'],
   safeT: ['Код', 'Code'], open: ['Отвори', 'Open'],
   mailHelp: ['Провлачете писмата до правилните етажи. Писма до хора, които никога не са живели тук, остават на купчината.', 'Drag the letters to the right floors. Letters to people who never lived here stay on the pile.'],
-  ringsHelp: ["Изсвирете трите вълни подред. Пръстен 1 е най-външният. „Навън“ тръгва от докоснатия пръстен, „Навътре“ идва отвън до него. Пръстенът с филца още звучи, но вълната не минава нататък.", "Play the three waves in order. Ring 1 is the outermost. “Outward” starts at the ring you touch, “Inward” comes from outside to reach it. The ring with the felt still sounds, but the wave goes no further."],
-  inward: ['Навътре', 'Inward'], outward: ['Навън', 'Outward'], direction: ['Посока', 'Direction'], felt: ['Филц върху пръстен', 'Felt on ring'], none: ['няма', 'none'],
+  ringsHelp: ["Изсвирете трите вълни подред. „Навън“ тръгва от докоснатия пръстен, „Навътре“ идва отвън до него. Пръстенът с филца още звучи, но вълната не минава нататък.", "Play the three waves in order. “Outward” starts at the ring you touch, “Inward” comes from outside to reach it. The ring with the felt still sounds, but the wave goes no further."],
+  inward: ['Навътре', 'Inward'], outward: ['Навън', 'Outward'], direction: ['Посока на вълната', 'Direction of the wave'], felt: ['Филц върху пръстен', 'Felt on ring'], touchRing: ['Докоснете пръстен', 'Touch a ring'], wavesT: ['Вълни', 'Waves'], coreT: ['ядро', 'core'], none: ['няма', 'none'],
   repT: ['Протокол от технически оглед', 'Technical inspection report'], repLift: ['Асансьор, вход Б. Техник: Ковачев', 'Lift, entrance B. Technician: Kovachev'],
   repTime: ['Час на падането', 'Time of the fall'], repCount: ['Брой хора в кабината', 'People in the cabin'], repChecked: ['Проверихте ли въжето?', 'Did you check the cable?'],
   yes: ['Да', 'Yes'], no: ['Не', 'No'], repSign: ['Подпис', 'Signature'], clearSign: ['Изчисти', 'Clear'], submit: ['Предай', 'Submit'],

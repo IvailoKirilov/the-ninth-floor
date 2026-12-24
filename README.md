@@ -19,4 +19,4 @@
 | L | списък на DOM събитията на живо |
 | Esc | пауза, освобождава мишката |
 
-Документи: [документация за предаване](docs/DOCUMENTATION.md) · [подготовка за защита](docs/DEFENCE.md) · [звуци](docs/SOUNDS.md) · [план](docs/PLAN.md) · [версия 2](docs/PLAN_V2.md) · [версия 3](docs/PLAN_V3.md) · [версия 4](docs/PLAN_V4.md) · [версия 5](docs/PLAN_V5.md) · [версия 6](docs/PLAN_V6.md) · [версия 7](docs/PLAN_V7.md) · [версия 8](docs/PLAN_V8.md)
+Документи: [документация за предаване](docs/DOCUMENTATION.md) · [подготовка за защита](docs/DEFENCE.md) · [звуци](docs/SOUNDS.md) · [план](docs/PLAN.md) · [версия 2](docs/PLAN_V2.md) · [версия 3](docs/PLAN_V3.md) · [версия 4](docs/PLAN_V4.md) · [версия 5](docs/PLAN_V5.md) · [версия 6](docs/PLAN_V6.md) · [версия 7](docs/PLAN_V7.md) · [версия 8](docs/PLAN_V8.md) · [версия 9](docs/PLAN_V9.md)

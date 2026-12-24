@@ -25,7 +25,7 @@ function showItems(items) {
 }
 function updateHud() {
   document.body.dataset.mode = game.mode; document.body.dataset.hidden = game.hidden ? 1 : 0;
-  $('clickme').hidden = !(game.mode === 'play' && !hasMouse());
+  $('clickme').hidden = !(['play', 'ride'].includes(game.mode) && !hasMouse());
     $('inv').innerHTML = inventory().filter(i => (!game.slots.includes(i) || isSolved('offerings')) && !(i === 'fuse' && game.fuseIn)).map(i => { const fig = FIGURES.includes(i); return `<li class="${game.held === i ? 'held' : ''}" title="${t('i_' + i)}">${itemIcon(i)}${fig ? `<kbd>${FIGURES.indexOf(i) + 1}</kbd>` : ''}<span>${t('i_' + i)}</span></li>`; }).join('');
 }
 let shownPrompt = '', shownGaze = -1;          // the page is touched only when something changed
@@ -70,6 +70,7 @@ function setupMenu() {
     if (action === 'continue') startGame(loadSave());
     if (action === 'resume') { game.mode = 'play'; showMenu(false); grabMouse(); updateHud(); }
   });
+  $('skip').addEventListener('click', endRide);
   $('again').addEventListener('click', () => { clearSave(); location.reload(); });
 }
 function showMenu(on) {
@@ -87,7 +88,7 @@ function startGame(saved) {
   const spawn = isSolved('frontdoor') ? [8.3, 1.4, -1.7] : isSolved('phone') ? [4.1, 1.4, -1.6] : [1.2, -0.7, 2.6];
   [player.x, player.z, player.yaw] = spawn; player.pitch = -0.12;
   showTVKnobs(); showPin(); showStolen(); showMenu(false); grabMouse(); updateHud(); refreshShadows();
-  setTimeout(() => say(saved ? 's_saved' : 's_intro'), 700);
+  if (saved) setTimeout(() => say('s_saved'), 700); else startRide();                       // a new game begins in the lift (intro.js)
 }
 function showEnd() {
   game.mode = 'end'; updateHud(); const s = Math.round(state.seconds);
@@ -162,7 +163,7 @@ let tvTime = 0;
 function updateWorld(dt, time) {
   // A room is drawn as long as an open door leads to it, so nothing pops in or out.
   const r = game.mode === 'menu' ? 'living' : currentRoom();
-  W.kitchen.visible = isSolved('phone'); W.bath.visible = game.bathOpen; W.landing.visible = W.lift.visible = isSolved('frontdoor');
+  W.kitchen.visible = isSolved('phone'); W.bath.visible = game.bathOpen; W.landing.visible = W.lift.visible = isSolved('frontdoor') || !!game.ride;
 
   game.blackout = Math.max(0, game.blackout - dt); const cut = game.blackout > 0 && Math.sin(time * 70) > -0.6 ? 0.06 : game.hunt ? 0.42 + 0.12 * Math.sin(time * 5) : 1;   // lights sink while he is here
   const wave = 0.92 + Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.03, dip = Math.sin(time * 0.7) > 0.985 ? 0.35 : 1, near = (o, x, speed = 8) => { o.intensity += (x - o.intensity) * Math.min(1, dt * speed); };
@@ -170,7 +171,7 @@ function updateWorld(dt, time) {
   near(W.tvLight, (game.tapeIn ? 2.6 : 1.3) * (0.7 + Math.random() * 0.5) * cut, 14);
   near(W.kitchenLight, game.light ? 8.5 * (Math.sin(time * 1.3) > 0.97 ? 0.5 : 1) * cut : 0, 16); W.tube.emissiveIntensity = game.light ? 1.6 * cut : 0;
   near(W.bathLight, game.light && game.bathOpen ? 4.5 * (Math.sin(time * 1.9) > 0.93 ? 0.3 : 1) * cut : 0, 16); W.bathBulb.emissiveIntensity = game.light ? 1.3 * cut : 0;
-  near(W.landingLight, (isSolved('crank') ? 9 : 5) * wave * dip * cut, 16); W.bulb.emissiveIntensity = 1.3 * wave * dip * cut;
+  near(W.landingLight, game.ride ? 0 : (isSolved('crank') ? 9 : 5) * wave * dip * cut, 16); W.bulb.emissiveIntensity = 1.3 * wave * dip * cut;
   near(W.cabinLight, game.cabinOn ? 4.2 * wave * cut : 0, 10); W.cabinLamp.emissiveIntensity = game.cabinOn ? 1.2 * cut : 0;
   near(W.flash, player.flashOn && game.mode !== 'menu' ? 13 * (game.hunt ? 0.8 : cut) * THREE.MathUtils.clamp((focusDistance / 2.6) ** 1.6, 0.1, 1) : 0, 14)   // dimmer up close, like an eye adapting;
   near(W.ambient, kitchenIsDark() && r === 'kitchen' ? 0.08 : 0.34, 4);
@@ -216,7 +217,7 @@ function frame(ms) {
   if (game.mode === 'menu') { camera.position.set(0.9, 1.5, 1.35); camera.rotation.set(-0.05 + Math.sin(time * 0.3) * 0.01, 1.12 + Math.sin(time * 0.13) * 0.05, 0); }
   else { if (game.mode === 'play') state.seconds += dt; if (game.mode === 'inspect') updateInspect(dt); else if (game.mode !== 'pause') updatePlayer(dt); }
   if (game.quake > 0) { game.quake = Math.max(0, game.quake - dt); const q = Math.min(0.025, game.quake * 0.04); camera.position.x += (Math.random() - 0.5) * q; camera.position.y += (Math.random() - 0.5) * q; }
-  camera.updateMatrixWorld(); Sound.listen(camera); updateFocus(); updateGaze(dt); updateLabel(); updateWorld(dt, time);
+  updateRide(dt); camera.updateMatrixWorld(); Sound.listen(camera); updateFocus(); updateGaze(dt); updateLabel(); updateWorld(dt, time);
   updateReflections(dt);                                              // mirror.js
   post.uniforms.time.value = time % 10;
   drawScene();

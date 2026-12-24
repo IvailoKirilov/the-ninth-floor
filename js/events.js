@@ -112,7 +112,7 @@ function setupWorldEvents() {
 
   for (const type of ['dblclick', 'mousedown', 'mouseup']) canvas.addEventListener(type, forward);
   canvas.addEventListener('click', e => {
-    if (!hasMouse()) { grabMouse(); return; }
+    if (!hasMouse()) { grabMouse(); return; } if (game.mode === 'ride') return;
     if (game.mode === 'inspect') { if (!atMirror()) endInspect(); } else if (game.hidden) leaveHiding(); else if (e.button === 0) forward(e);
   });
   /* Right click. While the mouse is captured (Pointer Lock) Chrome does not send
@@ -130,6 +130,7 @@ function setupWorldEvents() {
 function setupInputEvents() {
   window.addEventListener('keydown', e => {
     if (e.target.matches('input:not([type=radio]):not([type=range]), select, textarea')) { if (e.code === 'Escape' && e.target.matches('textarea')) closeOverlay(); return; }
+    if (game.mode === 'ride') { if (['KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); endRide(); } return; }
     if (game.mode === 'overlay') {                                                             // arrows keep moving sliders and radio buttons
       if (e.code === 'Tab') e.preventDefault(); if (e.repeat) return;
       if (['KeyE', 'Escape', 'Tab'].includes(e.code)) closeOverlay(); else if (e.code === 'KeyH') showHint();
@@ -148,7 +149,8 @@ function setupInputEvents() {
   window.addEventListener('keyup', e => { player.keys.delete(e.code); if (e.code === 'Space') game.breath = false; forward(e); });
 
   document.addEventListener('mousemove', e => {
-    if (game.mode !== 'play' || !hasMouse()) return;
+    if (!hasMouse()) return; if (game.mode === 'ride') return game.ride.time > 0.2 && lookWithMouse(e);      // the first event after catching the mouse can jump
+    if (game.mode !== 'play') return;
     lookWithMouse(e); gazeMoved(e); shakeJar(e);
   });
   window.addEventListener('mouseup', () => { releaseJar(); releaseValve(); });
