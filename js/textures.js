@@ -213,6 +213,7 @@ function createTextures() {
     stains(g, w, h, 7, '20,14,10', 0.3); drips(g, w, h, 9, '150,145,130'); grain(g, w, h, 30);
   });
   TX.plain = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#d6d6d6'); stains(g, w, h, 9, '60,50,40', 0.3, 0.16); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,255,255' : '30,25,20'},.22)`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 10, 2); } grain(g, w, h, 60); });
+  TX.gingham = surface(0.4, 64, 64, (g, w, h) => { fill(g, w, h, '#c9c0a6'); g.fillStyle = 'rgba(122,30,22,.42)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 16, 0, 8, h); g.fillRect(0, i * 16, w, 8); } stains(g, w, h, 5, '60,40,20', 0.3); grain(g, w, h, 24); });
   TX.cloth = surface(0.5, 64, 64, (g, w, h) => { fill(g, w, h, '#c8c8c8'); for (let y = 0; y < h; y += 4) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, w, 2); } carve(g, 0.005); stains(g, w, h, 4, '20,15,10', 0.4); grain(g, w, h, 60); });
 }
 
@@ -272,12 +273,13 @@ function drawPlate(c, name) {
 function drawTapebox(g, w, h) {
   fill(g, w, h, '#1c1a17'); g.fillStyle = '#c8b98c'; g.fillRect(w * 0.04, h * 0.07, w * 0.92, h * 0.86);
   g.fillStyle = '#7d1610'; g.fillRect(w * 0.04, h * 0.07, w * 0.92, h * 0.13); g.fillStyle = '#f0e6c4'; g.font = `${h * 0.08}px "PT Mono", monospace`; g.textAlign = 'left'; g.fillText('VHS  1987', w * 0.08, h * 0.165);
+  // Three knobs, drawn like the ones on the television. The red arrow is the answer.
   ['tracking', 'hold', 'contrast'].forEach((k, i) => {
-    const y = h * (0.4 + i * 0.2), x0 = w * 0.19, x1 = w * 0.9; g.strokeStyle = g.fillStyle = '#2a1a0e'; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
-    for (let n = 0; n <= 10; n++) { const x = x0 + (x1 - x0) * n / 10, big = n % 5 === 0; g.fillRect(x - 1, y - (big ? 14 : 8), 2, big ? 28 : 16); }
-    const x = x0 + (x1 - x0) * CONFIG.tv[k] / 100; g.fillStyle = '#b3231a'; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x - 13, y - 32); g.lineTo(x + 13, y - 32); g.fill();
-    g.fillStyle = '#2a1a0e'; g.fillText(['I', 'II', 'III'][i], w * 0.065, y + 9);
+    const x = w * (0.2 + i * 0.3), y = h * 0.53, r = h * 0.165, turn = (v, draw) => { g.save(); g.translate(x, y); g.rotate((v / 100 - 0.5) * 1.5 * Math.PI); draw(); g.restore(); };
+    g.fillStyle = '#2a1a0e'; for (let n = 0; n <= 10; n++) turn(n * 10, () => g.fillRect(-1.5, -r, 3, n % 5 ? r * 0.16 : r * 0.28));
+    g.beginPath(); for (let n = 0; n < 8; n++) g.lineTo(x + Math.cos((n + 0.5) * Math.PI / 4) * r * 0.62, y + Math.sin((n + 0.5) * Math.PI / 4) * r * 0.62); g.closePath(); g.fillStyle = '#8a6a30'; g.fill(); g.strokeStyle = '#2a1a0e'; g.lineWidth = 3; g.stroke();
+    turn(CONFIG.tv[k], () => { g.fillStyle = '#b3231a'; g.fillRect(-4, -r * 0.62, 8, r * 0.45); g.beginPath(); g.moveTo(0, -r * 1.02); g.lineTo(-10, -r * 1.02 - 20); g.lineTo(10, -r * 1.02 - 20); g.fill(); });
+    g.fillStyle = '#2a1a0e'; g.textAlign = 'center'; g.fillText(['I', 'II', 'III'][i], x, h * 0.86); g.textAlign = 'left';
   });
 }
 /* Calendar: order of the four symbols (Monday, Tuesday...). */

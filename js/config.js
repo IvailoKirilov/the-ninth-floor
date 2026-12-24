@@ -4,6 +4,7 @@
    digits, chalk drawing...) are DRAWN from these values, so if you
    change a number here, the clue and the answer change together.
    ============================================================ */
+const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 const CONFIG = {
   // The time the lift fell. Painting shows it, clock and final report need it.
   fallTime: { h: 3, m: 40 },

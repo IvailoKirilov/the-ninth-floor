@@ -11,10 +11,11 @@ const svgIcon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24"
 function openOverlay(kind, html) {
   if (game.mode !== 'play' && game.mode !== 'overlay') return false;
   game.mode = 'overlay'; player.keys.clear(); releaseJar(); updateFocus();
-  overlayCleanup = null; $('side').hidden = true;
+  overlayCleanup = null; $('side').hidden = true; $('side').innerHTML = '';
   // While solving a puzzle, every note found so far stays within reach.
   // They wait behind ONE button, so that they can never cover the panel, however many there are.
-  $('strip').innerHTML = SOLVING.includes(kind.split(' ')[0]) && state.notes.length ? `<div id="stripList" hidden>${state.notes.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('')}</div><button data-toggle>${t('cluesT')} (${state.notes.length})</button>` : '';
+  const what = kind.split(' ')[0], solving = SOLVING.includes(what), notes = solving && state.notes.length;
+  $('strip').innerHTML = solving || what === 'note' ? `${notes ? `<div id="stripList" hidden>${state.notes.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('')}</div><button data-toggle>${t('cluesT')} (${state.notes.length})</button>` : ''}<button data-book>${t('bookT')} (N)</button>` : '';
   panel.className = kind; panel.innerHTML = html; overlay.hidden = false;
   document.exitPointerLock?.(); updateHud(); return true;
 }
@@ -25,10 +26,11 @@ function closeOverlay() {
 /* Close only when the dark background itself was clicked:
    target = what was clicked, currentTarget = where the listener is. */
 // Not while solving: there a missed click must not throw the player out of the puzzle.
-overlay.addEventListener('click', e => { if ((e.target === e.currentTarget && !SOLVING.includes(panel.classList[0])) || e.target.closest('.close')) closeOverlay(); });
+overlay.addEventListener('click', e => { if ((e.target === e.currentTarget && ![...SOLVING, 'notebook'].includes(panel.classList[0])) || e.target.closest('.close')) closeOverlay(); });
 overlay.addEventListener('contextmenu', e => e.preventDefault());
 
 $('strip').addEventListener('click', e => {
+  if (e.target.closest('[data-book]')) return toggleBook();
   if (e.target.closest('[data-toggle]')) { $('stripList').hidden = !$('stripList').hidden; Sound.paper(); return; }
   const key = e.target.closest('[data-note]')?.dataset.note, side = $('side'); if (!key) return;
   const same = !side.hidden && side.dataset.key === key; side.hidden = same; side.dataset.key = key; $('stripList').hidden = true; if (!same) { fillNote(side, key); Sound.paper(); }
@@ -60,7 +62,7 @@ function openNote(key) {
 
 /* ---------- controls (key K, menu, journal) ---------- */
 function controlsHTML() {
-  const rows = [['W A S D', 'c_move'], ['Shift', 'c_run'], ['k_mouse', 'c_look'], ['k_lmb', 'c_lmb'], ['k_lmbHold', 'c_hold'], ['k_dbl', 'c_dbl'], ['k_rmb', 'c_rmb'], ['k_wheel', 'c_wheel'], ['R', 'c_r'], ['Q  E', 'c_qe'], ['↑ ↓', 'c_arrows'], ['1 2 3', 'c_pick'], ['k_space', 'c_space'], ['F', 'c_flash'], ['Tab', 'c_tab'], ['H', 'c_hint'], ['K', 'c_controls'], ['L', 'c_log'], ['Esc', 'c_esc']];
+  const rows = [['W A S D', 'c_move'], ['Shift', 'c_run'], ['k_mouse', 'c_look'], ['k_lmb', 'c_lmb'], ['k_lmbHold', 'c_hold'], ['k_dbl', 'c_dbl'], ['k_rmb', 'c_rmb'], ['k_wheel', 'c_wheel'], ['R', 'c_r'], ['Q  E', 'c_qe'], ['↑ ↓', 'c_arrows'], ['1 2 3', 'c_pick'], ['k_space', 'c_space'], ['F', 'c_flash'], ['Tab', 'c_tab'], ['H', 'c_hint'], ['N', 'c_book'], ['K', 'c_controls'], ['L', 'c_log'], ['Esc', 'c_esc']];
   return `<dl class="keysheet">${rows.map(([k, c]) => `<div><dt><kbd>${t(k)}</kbd></dt><dd>${t(c)}</dd></div>`).join('')}</dl>`;
 }
 function openControls() { openOverlay('sheet', `<h2>${t('controlsTitle')}</h2>${controlsHTML()}<button class="close">${t('close')}</button>`); }
@@ -71,29 +73,56 @@ function openJournal() {
   openOverlay('journal', `<h2>${t('journal')}</h2><p class="left">${t('solvedN')}: <b>${state.solved.length} / ${ids.length}</b>. ${t('leftT')}: <b>${left}</b></p>
     <div class="cols"><div>${rooms.map(r => `<h3>${t(r)}</h3><ul>${ids.filter(i => PUZZLES[i].room === r).map(i => `<li class="${isSolved(i) ? 'done' : ''}">${isSolved(i) || canSolve(i) ? t('p_' + i) : '…'}</li>`).join('')}</ul>`).join('')}</div>
     <div><h3>${t('itemsT')}</h3>${inventory().length ? `<ul class="items">${inventory().map(i => `<li>${itemIcon(i)}<span>${t('i_' + i)}<small>${t('d_' + i)}</small></span></li>`).join('')}</ul>` : `<p>${t('noItems')}</p>`}
-    <h3>${t('cluesT')}</h3><div id="noteList">${state.notes.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('') || `<p>${t('noClues')}</p>`}</div></div></div><button class="ghost" id="toKeys">${t('controlsTitle')}</button><button class="close">${t('close')}</button>`);
-  $('toKeys').addEventListener('click', openControls);
+    <h3>${t('cluesT')}</h3><div id="noteList">${state.notes.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('') || `<p>${t('noClues')}</p>`}</div></div></div><button class="ghost" id="toBook">${t('bookT')}</button><button class="ghost" id="toKeys">${t('controlsTitle')}</button><button class="close">${t('close')}</button>`);
+  $('toBook').addEventListener('click', openBook); $('toKeys').addEventListener('click', openControls);
   // Delegation: one listener for all note buttons, however many there are.
   $('noteList')?.addEventListener('click', e => { const b = e.target.closest('[data-note]'); if (b) openNote(b.dataset.note); });
 }
 
-/* ---------- television: input = while dragging, change = when released ---------- */
+/* ---------- television: input = while turning, change = when released ---------- */
+/* A knob goes round 270 degrees: value 0 = down left, 50 = up, 100 = down right. */
+const knobAngle = v => (v / 100 - 0.5) * 270, TV_START = { tracking: 12, hold: 84, contrast: 22 };
+const dialSVG = v => `<svg viewBox="-50 -50 100 100" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<rect class="tick" x="-1" y="-49" width="${i % 5 ? 2 : 3}" height="${i % 5 ? 6 : 10}" transform="rotate(${knobAngle(i * 10)})"/>`).join('')}<g class="turn" transform="rotate(${knobAngle(v)})"><polygon class="rim" points="13,-32 32,-13 32,13 13,32 -13,32 -32,13 -32,-13 -13,-32"/><polygon class="top" points="10,-25 25,-10 25,10 10,25 -10,25 -25,10 -25,-10 -10,-25"/><rect class="mark" x="-3" y="-31" width="6" height="24"/></g></svg>`;
+/* The three brass knobs of the 3D television stand the same way as the ones in the window. */
+function showTVKnobs() { const now = { ...TV_START, ...game.tvKnobs }; Object.keys(TV_START).forEach((k, i) => { W.tvKnobs[i].rotation.z = -knobAngle(now[k]) * Math.PI / 180; }); }
 function openTV() {
-  const start = { tracking: 12, hold: 84, contrast: 22 }, done = isSolved('tv'), cur = {};
+  const start = TV_START, done = isSolved('tv'), cur = {};
   for (const k in start) cur[k] = done ? CONFIG.tv[k] : (game.tvKnobs?.[k] ?? start[k]);
-  if (!openOverlay('tv', `<h2>${t('tvT')}</h2><div class="set"><canvas id="screen" width="320" height="220"></canvas><form id="tuner">${Object.keys(start).map(k => `<label>${t(k)}<input type="range" name="${k}" min="0" max="100" value="${cur[k]}" ${done ? 'disabled' : ''}></label>`).join('')}</form></div><p id="tvMsg">${t(done ? 'tvDone' : 'tvHelp')}</p><button class="close">${t('close')}</button>`)) return;
+  if (!openOverlay('tv', `<h2>${t('tvT')}</h2><div class="set"><canvas id="screen" width="320" height="220"></canvas><form id="tuner">${Object.keys(start).map(k => `<label><span>${t(k)}</span><input type="range" name="${k}" min="0" max="100" value="${cur[k]}" ${done ? 'disabled' : ''}>${dialSVG(cur[k])}</label>`).join('')}</form></div><p id="tvMsg">${t(done ? 'tvDone' : 'tvHelp')}</p><button class="close">${t('close')}</button>`)) return;
   const g = $('screen').getContext('2d'), form = $('tuner');
   // How far is each knob from its place? 0 = inside the accepted range.
   const off = k => { const d = cur[k] - CONFIG.tv[k]; return Math.sign(d) * Math.max(0, Math.abs(d) - CONFIG.tv.tolerance); }, all = () => Object.keys(start).map(off);
-  // Every small movement redraws the picture. The event bubbles from the slider to the form.
+  // Every small movement redraws the picture. The event bubbles from the knob to the form.
   form.addEventListener('input', e => {
-    const k = e.target.name, was = off(k); cur[k] = Number(e.target.value); game.tvKnobs = { ...cur };
+    const k = e.target.name, was = off(k); cur[k] = Number(e.target.value); game.tvKnobs = { ...cur }; showTVKnobs();
+    e.target.nextElementSibling.querySelector('.turn').setAttribute('transform', `rotate(${knobAngle(cur[k])})`);
     if (was !== 0 && off(k) === 0) Sound.click();                    // the knob "catches" the signal
   });
   // Only letting go counts as an answer.
   form.addEventListener('change', () => { if (all().every(d => d === 0) && solve('tv')) { for (const i of form.elements) i.disabled = true; $('tvMsg').innerHTML = t('tvDone'); } });
+  /* HTML has no round control. Under every knob there is a real <input type="range">: it gives us the keyboard,
+     its value and its events. We only teach it to be turned: hold the knob and go round it, or use the wheel. */
+  const set = (input, v) => { v = clamp(v, 0, 100); if (v === Number(input.value)) return; input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); };
+  const release = input => input.dispatchEvent(new Event('change', { bubbles: true }));
+  let hand = null;                                                   // which knob is held, the last angle, the exact value
+  const angleTo = e => { const r = hand.svg.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+  form.addEventListener('pointerdown', e => {
+    const svg = e.target.closest('svg'), input = svg?.previousElementSibling; if (!svg || input.disabled || e.button !== 0) return;
+    e.preventDefault(); form.setPointerCapture(e.pointerId); input.focus({ focusVisible: false }); hand = { svg, input, v: Number(input.value) }; hand.last = angleTo(e); svg.classList.add('held');
+  });
+  form.addEventListener('pointermove', e => {
+    if (!hand) return;
+    const now = angleTo(e), step = ((now - hand.last + 540) % 360) - 180; hand.last = now;      // the shorter way round
+    hand.v = clamp(hand.v + step / 2.7, 0, 100); set(hand.input, Math.round(hand.v));
+  });
+  form.addEventListener('lostpointercapture', () => { if (!hand) return; const { input, svg } = hand; hand = null; svg.classList.remove('held'); release(input); });
+  form.addEventListener('click', e => e.preventDefault());
+  let rest = 0; form.addEventListener('wheel', e => {
+    const input = e.target.closest('label')?.querySelector('input'); if (!input || input.disabled) return;
+    e.preventDefault(); set(input, Number(input.value) + (e.deltaY < 0 ? 2 : -2)); clearTimeout(rest); rest = setTimeout(() => release(input), 350);
+  }, { passive: false });
   const view = { roll: 0 }, timer = setInterval(() => drawTV(g, 320, 220, all(), view), 60);
-  overlayCleanup = () => { clearInterval(timer); game.tvNoise = 0; };
+  overlayCleanup = () => { clearInterval(timer); clearTimeout(rest); game.tvNoise = 0; };
 }
 /* Each knob has its own fault, and each fault fades out little by little:
    tracking = the lines are torn sideways, hold = the picture rolls, contrast = too dark or too bright.

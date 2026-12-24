@@ -32,7 +32,7 @@ let shownPrompt = '', shownGaze = -1;          // the page is touched only when 
 function updateLabel() {
   const id = focusEl?.dataset.id; $('cross').classList.toggle('on', !!focusEl);
   let text = '';
-  if (id) text = id.startsWith('knob-') ? `${t('a_' + id.slice(5))}: ${game.knobs[id.slice(5)]}` : t('o_' + id);
+  if (id) text = id.startsWith('knob-') ? `${t('a_' + id.slice(5))}: ${game.knobs[id.slice(5)]}` : id.startsWith('breaker') ? `${CONFIG.fuse.switches[id.slice(7)]} A: ${t(game.breakers[id.slice(7)] ? 'swOn' : 'swOff')}` : t('o_' + id);
   const h = game.hunt, keyHint = (k, u) => `<span><kbd>${t(k)}</kbd>${t(u)}</span>`;
   const keys = game.mode === 'inspect' ? (atMirror() ? (game.steam < 0.45 || isSolved('bmirror') ? '' : keyHint('k_lmbHold', 'u_wipe')) + keyHint('k_e', 'u_back') : keyHint('k_lmb', 'u_back')) : game.hidden ? (h?.phase === 'walking' || h?.phase === 'standing' ? keyHint('k_spaceHold', 'u_breath') : keyHint('k_lmb', 'u_out')) : id ? promptFor(id) : '';
   if (keys !== shownPrompt) { shownPrompt = keys; $('prompt').innerHTML = keys; }
@@ -86,7 +86,7 @@ function startGame(saved) {
   if (isSolved('bmirror')) { game.bathOpen = true; W.bdoor.rotation.y = -1.7; W.bdoorBlock.on = false; }
   const spawn = isSolved('frontdoor') ? [8.3, 1.4, -1.7] : isSolved('phone') ? [4.1, 1.4, -1.6] : [1.2, -0.7, 2.6];
   [player.x, player.z, player.yaw] = spawn; player.pitch = -0.12;
-  showStolen(); showMenu(false); grabMouse(); updateHud(); refreshShadows();
+  showTVKnobs(); showPin(); showStolen(); showMenu(false); grabMouse(); updateHud(); refreshShadows();
   setTimeout(() => say(saved ? 's_saved' : 's_intro'), 700);
 }
 function showEnd() {
@@ -125,6 +125,36 @@ function resize() {
   target.setSize(rw, rh); post.uniforms.size.value.set(rw, rh);
   renderer.setPixelRatio(1); renderer.setSize(rw * scale, rh * scale, false);
   canvas.style.width = rw * scale / dpr + 'px'; canvas.style.height = rh * scale / dpr + 'px';
+}
+
+/* ---------- draw only what can be seen ---------- */
+/* Rooms are connected by doorways. A room is drawn only when every doorway on the way to it is in the
+   picture. The boxes also hold the open door leaves, because they reach into the next room. */
+const PORTALS = { 'living kitchen': [2.95, 0.8, 4.15, 2], 'kitchen bath': [5.8, 2.45, 7, 3.65], 'kitchen landing': [7.15, 0.8, 8.35, 2], 'landing lift': [9.1, -2.8, 10.9, -2.4] };
+for (const k in PORTALS) { const [x0, z0, x1, z1] = PORTALS[k]; PORTALS[k] = new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 2.35, z1)); }
+const sight = new THREE.Frustum(), sightMatrix = new THREE.Matrix4(), ROOMS = ['living', 'kitchen', 'bath', 'landing', 'lift'];
+let culled = [];
+function cullRooms(from) {
+  sight.setFromProjectionMatrix(sightMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const seen = new Set([from]), next = [from];
+  while (next.length) { const at = next.pop(); for (const k in PORTALS) { const [a, b] = k.split(' '), to = at === a ? b : at === b ? a : null; if (to && !seen.has(to) && sight.intersectsBox(PORTALS[k])) { seen.add(to); next.push(to); } } }
+  culled = ROOMS.filter(r => W[r].visible && !seen.has(r)); for (const r of culled) W[r].visible = false;
+}
+const uncull = () => { for (const r of culled) W[r].visible = true; };
+/* Shadows: the lamps see the simple joined shapes (layer 1, mergeStatic) and also the rooms that you cannot see. */
+const drawShadows = renderer.shadowMap.render.bind(renderer.shadowMap);
+renderer.shadowMap.render = (lights, what, cam) => {
+  if (what !== scene) return drawShadows(lights, what, cam);
+  const mask = cam.layers.mask; cam.layers.enable(1); uncull(); drawShadows(lights, what, cam); for (const r of culled) W[r].visible = false; cam.layers.mask = mask;
+};
+let rest = 0;
+function drawScene() {
+  // Behind an open window the room is almost black: every third picture is enough there.
+  if ((game.mode === 'overlay' || game.mode === 'pause') && ++rest % 3) return;
+  W.flash.shadow.autoUpdate = W.flash.intensity > 0.02;                 // a torch that is off needs no shadows
+  cullRooms(game.mode === 'menu' ? 'living' : currentRoom());
+  renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  uncull(); culled = [];
 }
 
 /* ---------- animation of the world ---------- */
@@ -189,7 +219,7 @@ function frame(ms) {
   camera.updateMatrixWorld(); Sound.listen(camera); updateFocus(); updateGaze(dt); updateLabel(); updateWorld(dt, time);
   updateReflections(dt);                                              // mirror.js
   post.uniforms.time.value = time % 10;
-  renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  drawScene();
 }
 
 /* ---------- start ---------- */

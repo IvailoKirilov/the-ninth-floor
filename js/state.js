@@ -33,7 +33,7 @@ const PUZZLES = {
 };
 
 const SAVE_KEY = 'ninth-floor-save-2';
-const freshState = () => ({ solved: [], notes: [], seen: [], stolen: null, seconds: 0, hints: 0, events: 0 });
+const freshState = () => ({ solved: [], notes: [], seen: [], stolen: null, seconds: 0, hints: 0, events: 0, book: [], pin: null });
 let state = freshState();
 
 const isSolved = id => state.solved.includes(id);

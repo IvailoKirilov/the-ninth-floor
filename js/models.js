@@ -7,6 +7,23 @@ const partOf = id => { let o; scene.traverse(q => { if (q.userData.el?.dataset.i
 const knobAt = (p, r, d, mat, x, y, z, n = 8) => { const c = cyl(p, r, r, d, mat, x, y - d / 2, z, n); c.rotation.x = Math.PI / 2; return c; };      // round thing that faces +z
 function bolts(p, w, h, y0, z, mat = MAT.black) { for (const x of [-w / 2, w / 2]) for (const y of [y0, y0 + h]) knobAt(p, 0.011, 0.01, mat, x, y, z, 6); }
 function grille(p, n, w, step, x, y, z, mat = MAT.black) { for (let i = 0; i < n; i++) box(p, w, 0.008, 0.006, mat, x, y + i * step, z); }
+/* A solid with a drawn side view: points are [z, y], w = width along x. */
+function prism(parent, points, w, mat, x = 0, y = 0, z = 0) {
+  const shape = new THREE.Shape(points.map(([a, b]) => new THREE.Vector2(a, b))), geo = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false }), uv = geo.attributes.uv, s = mat.userData.tile;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / s, uv.getY(i) / s); geo.rotateY(-Math.PI / 2); geo.translate(w / 2, 0, 0); return mesh(parent, geo, mat, x, y, z);
+}
+/* Telephone: the dial lies ON the sloping front, the handset lies IN the cradle. */
+function buildPhone(p) {
+  prism(p, [[-0.1, 0], [0.105, 0], [0.105, 0.034], [-0.005, 0.105], [-0.1, 0.105]], 0.19, MAT.red); box(p, 0.2, 0.012, 0.215, MAT.black, 0, 0, 0.0025);
+  const dial = group(p, 0, 0.0695, 0.05); dial.rotation.x = Math.atan2(0.071, 0.11);             // the slope of the front
+  cyl(dial, 0.056, 0.058, 0.008, MAT.white, 0, 0, 0, 14); cyl(dial, 0.026, 0.026, 0.005, MAT.black, 0, 0.008, 0, 10); cyl(dial, 0.019, 0.019, 0.003, MAT.paper, 0, 0.013, 0, 8);
+  for (let i = 0; i < 10; i++) { const a = 0.75 + i * 0.5; cyl(dial, 0.0085, 0.0085, 0.002, MAT.black, Math.sin(a) * 0.041, 0.0075, Math.cos(a) * 0.041, 6); } box(dial, 0.006, 0.01, 0.022, MAT.chrome, 0.038, 0.006, 0.043).rotation.y = 0.7;
+  for (const s of [-1, 1]) for (const z of [-0.084, -0.026]) box(p, 0.022, 0.05, 0.012, MAT.red, s * 0.055, 0.103, z); box(p, 0.13, 0.014, 0.05, MAT.black, 0, 0.103, -0.055);
+  const h = W.handset = group(p, 0, 0.122, -0.055); box(h, 0.2, 0.026, 0.036, MAT.red, 0, 0.016, 0);
+  for (const s of [-1, 1]) { cyl(h, 0.031, 0.034, 0.034, MAT.red, s * 0.113, -0.008, 0, 9); cyl(h, 0.027, 0.027, 0.004, MAT.black, s * 0.113, -0.012, 0, 9); }
+  // The curly cord hangs from the handset, runs beside the body and goes in at the back
+  let last = null; for (let i = 0; i <= 44; i++) { const k = i / 44, a = i * 1.35, q = [-0.125 - Math.sin(k * Math.PI) * 0.035 + k * 0.03 + Math.cos(a) * 0.007, -0.012 - Math.sin(k * Math.PI / 2) * 0.1 + Math.sin(a) * 0.004, k * -0.02 + Math.sin(a) * 0.007]; if (last) rod(h, 0.0028, MAT.black, last, q, 3); last = q; }
+}
 function border(p, w, h, t, mat, x, y, z, d = 0.012) { for (const s of [-1, 1]) { box(p, t, h, d, mat, x + s * (w - t) / 2, y, z); box(p, w, t, d, mat, x, s > 0 ? y + h - t : y, z); } }
 /* Tap handle with four arms */
 function tapCross(p, x, y, z, mat, r = 0.035) { cyl(p, 0.01, 0.013, 0.04, MAT.chrome, x, y, z, 6); for (const a of [0, Math.PI / 2]) box(p, r * 2, 0.014, 0.014, mat, x, y + 0.04, z).rotation.y = a; }
@@ -83,16 +100,13 @@ function featuresLiving() {
   const g = W.living;
   // Television: frame, speaker, name plate, legs. Video: flap, buttons
   const tv = partOf('tv'); border(tv, 0.6, 0.53, 0.035, MAT.dark, -0.08, 0.045, 0.226, 0.02); grille(tv, 6, 0.1, 0.017, 0.3, 0.07, 0.213); box(tv, 0.12, 0.016, 0.006, MAT.brass, -0.08, 0.02, 0.214); for (const s of [-1, 1]) box(tv, 0.05, 0.03, 0.36, MAT.black, s * 0.33, -0.015, 0);
-  for (const y of [0.46, 0.34, 0.22]) box(tv, 0.006, 0.03, 0.012, MAT.black, 0.3, y - 0.015, 0.243); const vcr = partOf('vcr'); for (let i = 0; i < 4; i++) box(vcr, 0.022, 0.012, 0.01, MAT.chrome, 0.06 + i * 0.035, 0.022, 0.18); box(vcr, 0.48, 0.004, 0.004, MAT.dark, 0, 0.082, 0.181);
+  const vcr = partOf('vcr'); for (let i = 0; i < 4; i++) box(vcr, 0.022, 0.012, 0.01, MAT.chrome, 0.06 + i * 0.035, 0.022, 0.18); box(vcr, 0.48, 0.004, 0.004, MAT.dark, 0, 0.082, 0.181);
   const stand = group(g, 2.72, 0, -1, FACE.west); box(stand, 0.008, 0.33, 0.006, MAT.black, 0, 0.02, 0.25); for (const s of [-1, 1]) { box(stand, 0.02, 0.09, 0.02, MAT.brass, s * 0.05, 0.16, 0.26); border(stand, 0.44, 0.28, 0.02, MAT.dark, s * 0.25, 0.04, 0.252, 0.006); }
   // Radio: scale with a needle, ribs, handle
   const ra = partOf('radio'); for (let i = 0; i < 9; i++) box(ra, 0.006, 0.2, 0.008, MAT.dark, -0.22 + i * 0.03, 0.04, 0.106); box(ra, 0.004, 0.045, 0.004, MAT.red, 0.19, 0.182, 0.107); for (let i = 0; i < 6; i++) box(ra, 0.002, 0.012, 0.003, MAT.black, 0.1 + i * 0.024, 0.185, 0.107); border(ra, 0.57, 0.29, 0.016, MAT.dark, 0, -0.004, 0.1); rod(ra, 0.007, MAT.chrome, [-0.18, 0.28, 0], [-0.18, 0.32, 0]); rod(ra, 0.007, MAT.chrome, [0.18, 0.28, 0], [0.18, 0.32, 0]); rod(ra, 0.01, MAT.black, [-0.18, 0.32, 0], [0.18, 0.32, 0]);
-  // Telephone: finger holes, cradle, curly cord
-  const ph = partOf('phone'), dial = group(ph, 0, 0.082, 0.077); dial.rotation.x = 0.95; for (let i = 0; i < 10; i++) { const a = 0.6 + i * 0.52; cyl(dial, 0.009, 0.009, 0.004, MAT.black, Math.sin(a) * 0.047, 0.006, Math.cos(a) * 0.047, 6); }
-  for (const s of [-1, 1]) box(ph, 0.02, 0.045, 0.07, MAT.red, s * 0.07, 0.115, -0.03); let last = [-0.12, 0.03, -0.02]; for (let i = 1; i <= 14; i++) { const k = i / 14, p = [-0.12 - Math.sin(k * 3.14) * 0.07 + Math.sin(i * 2.4) * 0.008, 0.03 + k * 0.1 - Math.sin(k * 3.14) * 0.05, -0.02 + Math.cos(i * 2.4) * 0.008]; rod(ph, 0.004, MAT.black, last, p, 4); last = p; }
   // Sofa: buttons, seams, wooden arms and feet
   const so = group(g, 0, 0, 2.05, FACE.north), back = group(so, 0, 0.58, -0.33); back.rotation.x = -0.12; for (let i = 0; i < 7; i++) for (const y of [-0.02, 0.14]) knobAt(back, 0.014, 0.012, MAT.dark, -0.75 + i * 0.25, y, 0.113, 6); box(back, 1.8, 0.018, 0.02, MAT.dark, 0, 0.235, 0.105);
-  for (const s of [-1, 1]) { box(so, 0.21, 0.035, 0.8, MAT.wood, s * 0.95, 0.59, 0.02); box(so, 0.8, 0.012, 0.012, MAT.dark, s * 0.42, 0.39, 0.383); for (const z of [-0.34, 0.36]) cyl(so, 0.03, 0.02, 0.06, MAT.wood, s * 0.88, -0.005, z, 6); } box(so, 1.78, 0.012, 0.012, MAT.dark, 0, 0.3, 0.402);
+  for (const s of [-1, 1]) { box(so, 0.21, 0.035, 0.61, MAT.wood, s * 0.95, 0.59, 0.115); box(so, 0.8, 0.012, 0.012, MAT.dark, s * 0.42, 0.39, 0.383); for (const z of [-0.34, 0.36]) cyl(so, 0.03, 0.02, 0.06, MAT.wood, s * 0.88, -0.005, z, 6); } box(so, 1.78, 0.012, 0.012, MAT.dark, 0, 0.3, 0.402);
   // Cabinet: frame of the glass door, panels, key
   const cab = partOf('cabinet'); border(cab, 0.9, 0.57, 0.03, MAT.wood, 0.92, 0.845, 0.21); box(cab, 0.012, 0.03, 0.02, MAT.brass, 0.52, 1.1, 0.225); for (const [x, w] of [[-0.26, 0.4], [0.21, 0.4], [0.92, 0.82]]) border(cab, w, 0.62, 0.025, MAT.wood, x, 0.13, 0.224, 0.008);
   // Floor lamp: rims, pull cord
@@ -101,7 +115,7 @@ function featuresLiving() {
   const cl = partOf('clock'); for (const s of [-1, 1]) { cyl(cl, 0.014, 0.014, 0.8, MAT.brass, s * 0.162, -0.28, 0.076, 6); ball(cl, 0.028, MAT.brass, s * 0.17, 0.69, 0.02, 6); } box(cl, 0.2, 0.07, 0.1, MAT.wood, 0, 0.66, 0.02); ball(cl, 0.035, MAT.brass, 0, 0.76, 0.02, 6); mesh(cl, new THREE.TorusGeometry(0.16, 0.012, 5, 16), MAT.brass, 0, 0.33, 0.073);
   // Radiator: pipes, valve. Window: sill, handle
   const w = group(g, -2.98, 0.95, 0.5, FACE.east); rod(w, 0.016, MAT.enamel, [0.5, -0.95, 0.06], [0.5, -0.45, 0.06], 6); rod(w, 0.016, MAT.enamel, [0.5, -0.45, 0.06], [0.44, -0.45, 0.06], 6); cyl(w, 0.03, 0.03, 0.03, MAT.red, 0.5, -0.46, 0.09, 8).rotation.x = Math.PI / 2; for (const y of [-0.82, -0.4]) box(w, 0.92, 0.03, 0.04, MAT.enamel, 0, y, 0.07);
-  box(w, 1.34, 0.035, 0.2, MAT.white, 0, -0.06, 0.09); box(w, 0.025, 0.1, 0.03, MAT.brass, 0, 0.5, 0.065);
+  box(w, 0.96, 0.035, 0.2, MAT.white, 0, -0.06, 0.09); box(w, 0.025, 0.1, 0.03, MAT.brass, 0, 0.5, 0.065);
   // Coffee table: lower shelf
   const ta = group(g, 0, 0, 0.72); box(ta, 1.13, 0.02, 0.5, MAT.wood, 0, 0.15, 0); box(ta, 0.24, 0.02, 0.32, MAT.paper, -0.25, 0.17, 0).rotation.y = 0.2;
   cl.traverse(o => { o.castShadow = false; });                        // the lamp is so close that its shadow looked like a hole in the wall
@@ -125,7 +139,7 @@ function featuresKitchen() {
   // Raised frames on every cupboard door, and a bevelled edge on the worktops
   const frame = (p, w, h, x, y, z, m = MAT.lightwood) => { border(p, w, h, 0.05, m, x, y, z, 0.016); box(p, w - 0.13, h - 0.13, 0.008, m, x, y + 0.065, z); };
   for (const [x0, x1] of [[3.98, 5.38], [6.02, 7.2]]) { const w = x1 - x0, n = Math.round(w / 0.5); for (let i = 0; i < n; i++) frame(g, w / n - 0.04, 0.71, x0 + (i + 0.5) * w / n, 0.095, -1.924); box(g, w, 0.018, 0.02, MAT.chrome, (x0 + x1) / 2, 0.866, -1.885); }
-  for (const [x, w] of [[4.55, 1.3], [6.65, 1.1]]) for (const s of [-1, 1]) frame(g, w / 2 - 0.04, 0.59, x + s * w / 4, 1.53, -2.154);
+  for (const [x, w] of [[4.575, 1.25], [6.68, 1.04]]) for (const s of [-1, 1]) frame(g, w / 2 - 0.04, 0.59, x + s * w / 4, 1.53, -2.154);
   const cab = partOf('cabinet'); for (const x of [-0.26, 0.21]) frame(cab, 0.43, 0.72, x, 0.08, 0.228); for (const x of [0.7, 1.14]) frame(cab, 0.43, 0.72, x, 0.08, 0.238);
 }
 function featuresBath() {
@@ -141,7 +155,7 @@ function featuresBath() {
   // Sink: raised rim, drain, soap in a dish
   const sk = group(g, 6.25, 0, 5.06, FACE.north); border(sk, 0.54, 0.02, 0.02, MAT.enamel, 0, 0.845, 0.2, 0.03); for (const s of [-1, 1]) box(sk, 0.055, 0.018, 0.4, MAT.enamel, s * 0.245, 0.848, 0); cyl(sk, 0.022, 0.022, 0.005, MAT.chrome, 0, 0.856, 0.03, 8); box(sk, 0.09, 0.012, 0.06, MAT.chrome, 0.225, 0.866, 0.12); box(sk, 0.06, 0.02, 0.04, MAT.white, 0.225, 0.876, 0.12);
   // Boiler: straps, thermometer
-  const bo = partOf('boiler'); for (const z of [-0.33, 0.33]) mesh(bo, new THREE.TorusGeometry(0.243, 0.008, 4, 12), MAT.metal, 0, 0, z); const th = group(bo, 0.24, 0.02, -0.12, FACE.east); knobAt(th, 0.055, 0.02, MAT.chrome, 0, 0, 0, 10); knobAt(th, 0.045, 0.006, MAT.white, 0, 0, 0.012, 10); box(th, 0.005, 0.035, 0.004, MAT.red, 0, 0, 0.017).rotation.z = 0.7;
+  const bo = partOf('boiler'); for (const z of [-0.33, 0.42]) mesh(bo, new THREE.TorusGeometry(0.243, 0.008, 4, 12), MAT.metal, 0, 0, z); const th = group(bo, 0.24, 0.02, -0.12, FACE.east); knobAt(th, 0.055, 0.02, MAT.chrome, 0, 0, 0, 10); knobAt(th, 0.045, 0.006, MAT.white, 0, 0, 0.012, 10); box(th, 0.005, 0.035, 0.004, MAT.red, 0, 0, 0.017).rotation.z = 0.7;
 }
 function featuresLanding() {
   const g = W.landing;
@@ -210,22 +224,37 @@ function mergeStatic() {
   const anchors = new Set(), keep = v => { if (!v || typeof v !== 'object') return; if (v.isObject3D) { anchors.add(v); return; } if (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype) Object.values(v).forEach(keep); };
   keep(W); scene.traverse(o => { if (o.userData.el) anchors.add(o); keep({ ...o.userData, el: null }); });
   scene.updateMatrixWorld(true);
+  const shade = [false, true].map(two => new THREE.MeshBasicMaterial({ side: two ? THREE.DoubleSide : THREE.FrontSide }));
+  /* Many shapes -> one shape, in the coordinates of the anchor. */
+  const join = (pile, toLocal, look) => {
+    const data = look ? { position: [], normal: [], uv: [] } : { position: [] }, colour = [], gloss = [], index = []; let base = 0;
+    for (const m of pile) {
+      const g = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(toLocal, m.matrixWorld)), n = g.attributes.position.count;
+      for (const k in data) for (const v of g.attributes[k].array) data[k].push(v);
+      if (look === 'mixed') for (let i = 0; i < n; i++) { colour.push(...m.material.color.toArray()); gloss.push(m.material.userData.tint); }
+      for (let i = 0; i < (g.index ? g.index.count : n); i++) index.push(base + (g.index ? g.index.getX(i) : i));
+      base += n; g.dispose();
+    }
+    const geo = new THREE.BufferGeometry(); geo.setIndex(index); for (const k in data) geo.setAttribute(k, new THREE.Float32BufferAttribute(data[k], k === 'uv' ? 2 : 3));
+    if (look === 'mixed') { geo.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3)); geo.setAttribute('gloss', new THREE.Float32BufferAttribute(gloss, 1)); }
+    return geo;
+  };
   for (const anchor of anchors) {
     if (anchor.isLight || anchor.isSprite) continue;
-    const piles = new Map(), toLocal = anchor.matrixWorld.clone().invert();
-    const walk = o => { for (const c of o.children) { if (anchors.has(c)) continue; if (c.isMesh && !c.children.length && c.material.visible && c.visible) { const key = [c.material.uuid, c.castShadow, c.receiveShadow, Object.hasOwn(c, 'raycast')].join(); piles.has(key) ? piles.get(key).push(c) : piles.set(key, [c]); } else walk(c); } };
+    const piles = new Map(), casts = [[], []], toLocal = anchor.matrixWorld.clone().invert();
+    const walk = o => { for (const c of o.children) { if (anchors.has(c)) continue; if (c.isMesh && !c.children.length && c.material.visible && c.visible) {
+      // Plain colours go into one pile whatever their colour: it is stored in the corners of the shape.
+      const key = [c.material.userData.tint === undefined ? c.material.uuid : 'mixed', c.castShadow, c.receiveShadow, Object.hasOwn(c, 'raycast')].join(); piles.has(key) ? piles.get(key).push(c) : piles.set(key, [c]);
+      if (c.castShadow) casts[c.material.side === THREE.DoubleSide ? 1 : 0].push(c);
+    } else walk(c); } };
     walk(anchor);
-    for (const pile of piles.values()) {
-      if (pile.length < 2) continue;
-      const data = { position: [], normal: [], uv: [] }, index = []; let base = 0;
-      for (const m of pile) {
-        const g = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(toLocal, m.matrixWorld)), n = g.attributes.position.count;
-        for (const k in data) for (const v of g.attributes[k].array) data[k].push(v);
-        for (let i = 0; i < (g.index ? g.index.count : n); i++) index.push(base + (g.index ? g.index.getX(i) : i));
-        base += n; m.parent.remove(m); m.geometry.dispose(); g.dispose();
-      }
-      const geo = new THREE.BufferGeometry(); geo.setIndex(index); for (const k in data) geo.setAttribute(k, new THREE.Float32BufferAttribute(data[k], k === 'uv' ? 2 : 3));
-      const one = new THREE.Mesh(geo, pile[0].material); one.castShadow = pile[0].castShadow; one.receiveShadow = pile[0].receiveShadow; if (Object.hasOwn(pile[0], 'raycast')) one.raycast = () => {}; anchor.add(one);
+    // For a shadow only the outline matters, so all materials become one shape that nobody but the lamps can see (layer 1).
+    casts.forEach((pile, two) => { if (pile.length < 2) return; const one = new THREE.Mesh(join(pile, toLocal), shade[two]); one.castShadow = true; one.raycast = () => {}; one.layers.set(1); one.matrixAutoUpdate = false; anchor.add(one); for (const m of pile) m.userData.shaded = true; });
+    for (const [key, pile] of piles) {
+      const first = pile[0]; if (pile.length < 2) { if (first.userData.shaded) first.castShadow = false; continue; }
+      const mixed = key.startsWith('mixed') && new Set(pile.map(m => m.material)).size > 1, one = new THREE.Mesh(join(pile, toLocal, mixed ? 'mixed' : 'own'), mixed ? MAT.mixed : first.material);
+      one.castShadow = first.castShadow && !first.userData.shaded; one.receiveShadow = first.receiveShadow; one.matrixAutoUpdate = false; if (Object.hasOwn(first, 'raycast')) one.raycast = () => {};
+      for (const m of pile) { m.parent.remove(m); m.geometry.dispose(); } anchor.add(one);
     }
   }
 }

@@ -191,9 +191,11 @@ function insertFuse() {
   if (!has('fuse')) { Sound.spark(); return say('s_fuseNone'); }
   game.fuseIn = true; Sound.place(); say('s_fuseIn'); updateHud();
 }
+/* The little window above each switch: bright green = on, dark red = off. */
+function showFlag(i) { const m = W.flags[i].material, on = game.breakers[i]; m.color.set(on ? 0x2f8f3a : 0x4a120c); m.emissive.set(on ? 0x2fd044 : 0x2a0503); }
 function flipBreaker(i, now) {
   if (isSolved('fuse') && !now) return say('s_fuseDone');
-  game.breakers[i] = !game.breakers[i]; move(W.breakers[i].rotation, 'x', game.breakers[i] ? -0.6 : 0.6, 0.12, now); if (now) return;
+  game.breakers[i] = !game.breakers[i]; move(W.breakers[i].rotation, 'x', game.breakers[i] ? -0.8 : 0.8, 0.12, now); showFlag(i); if (now) return;
   Sound.switch(); const on = CONFIG.fuse.switches.filter((_, k) => game.breakers[k]); say(on.length ? `${on.join(' + ')} A` : '0 A', true);        // what is on. The sum is the player's job.
 }
 function pullMain() {
@@ -260,6 +262,7 @@ function globalKey(e) {
     case 'Tab': case 'KeyJ': openJournal(); break;
     case 'KeyH': showHint(); break;
     case 'KeyK': openControls(); break;
+    case 'KeyN': openBook(); break;
     case 'KeyL': game.log = !game.log; $('log').hidden = !game.log; break;
     case 'Digit1': case 'Digit2': case 'Digit3': pickFigure(Number(e.code.slice(-1)) - 1); break;
   }

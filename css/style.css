@@ -188,3 +188,23 @@ body[data-mode=overlay] #hud{z-index:7;pointer-events:none}
 #strip{z-index:8}#stripList{grid-auto-flow:column;grid-template-rows:repeat(7,auto);gap:8px 14px;background:rgba(17,15,12,.94);padding:14px 18px;margin-bottom:8px}
 body[data-mode=overlay] #say{top:auto;bottom:12px;max-width:calc(100vw - 330px);font-size:18px}
 .mbox{position:relative;min-height:72px;padding:8px}#letters{margin-bottom:8px}.mbox b{position:absolute;left:12px;top:6px}.mbox .env{height:46px;width:min(148px,74%);margin-left:14%}#deliver{position:sticky;bottom:4px;z-index:2}
+
+/* ---------- v7: notebook ---------- */
+.page{position:relative;aspect-ratio:5/6;container-type:inline-size;background:#ded6bd;color:#26242c}
+.page::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 11.6cqw,rgba(168,50,31,.45) 11.6cqw 12cqw,transparent 12cqw),repeating-linear-gradient(transparent 0 7.6cqw,rgba(60,80,110,.32) 7.6cqw 8cqw);pointer-events:none}
+.page canvas{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important;max-width:none!important;clip-path:none!important;cursor:crosshair;touch-action:none}
+.page[data-tool=rub] canvas{cursor:cell}.page[data-tool=type] canvas{pointer-events:none}
+.page textarea,#pin p{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:1.4cqw 3cqw 0 14cqw;border:0;background:none;color:inherit;font:5.2cqw/8cqw var(--hand);resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+.page textarea::placeholder{color:rgba(38,36,44,.5)}.page textarea:focus-visible{outline-offset:-3px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.tools b{font-size:19px;min-width:52px;text-align:center}
+.tools button{background:none;border:2px solid var(--print);color:var(--print);padding:3px 11px;min-height:36px;font-size:16px}.tools button:hover{background:rgba(60,45,20,.16)}.tools button[aria-pressed=true]{background:var(--print);color:var(--paper)}.tools button:disabled{opacity:.3;cursor:default}
+.tools [data-tool=red]:not([aria-pressed=true]){color:#8c1f12;border-color:#8c1f12}.tools [data-act=undo]{margin-left:auto}
+.notebook{background:var(--f-paper) 0 0/736px;clip-path:var(--cutbig);color:var(--print);padding:24px 34px 26px;width:min(560px,calc(100vw - 32px))!important}.notebook .page{width:min(100%,calc((100vh - 290px)*5/6));margin:auto}
+#strip button+button{margin-left:10px}#stripList button+button{margin-left:0}
+#pin{position:absolute;left:24px;top:24px;width:clamp(150px,17vw,250px);opacity:.92;transform:rotate(-1.2deg);clip-path:var(--cut)}#pin.page{background:#b9b199}body:not([data-mode=play]) #pin{display:none}
+
+/* ---------- v7: round knobs of the television ---------- */
+.set form{gap:10px;justify-items:center}.set label{position:relative;display:grid;justify-items:center;gap:2px;width:100%;text-align:center}
+.set input[type=range]{position:absolute;opacity:0;pointer-events:none;width:80px;bottom:30px}
+.set svg{width:clamp(74px,14vh,112px);aspect-ratio:1;cursor:grab;touch-action:none}.set svg.held{cursor:grabbing}.set input:focus-visible+svg{outline:3px solid #e8c25a}.set input:disabled+svg{cursor:default}
+.set .tick{fill:var(--ink)}.set .rim{fill:#4d3812}.set .top{fill:#b58a3c}.set .held .top{fill:#cda04b}.set .mark{fill:#17120e}

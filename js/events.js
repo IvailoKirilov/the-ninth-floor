@@ -33,7 +33,10 @@ function findFocus() {
   }
   return null;
 }
+let focusTurn = false;
 function updateFocus() {
+  // Looking for the object under the crosshair is slow, and 30 times a second is enough.
+  if (game.mode === 'play' && !game.hidden && !game.busy && (focusTurn = !focusTurn)) return;
   const el = game.mode === 'play' && !game.hidden && !game.busy ? findFocus() : null;
   if (el === focusEl) return;
   const old = focusEl; focusEl = el;
@@ -126,10 +129,11 @@ function setupWorldEvents() {
 /* ---------- keyboard, mouse look, window ---------- */
 function setupInputEvents() {
   window.addEventListener('keydown', e => {
-    if (e.target.matches('input:not([type=radio]):not([type=range]), select')) return;
+    if (e.target.matches('input:not([type=radio]):not([type=range]), select, textarea')) { if (e.code === 'Escape' && e.target.matches('textarea')) closeOverlay(); return; }
     if (game.mode === 'overlay') {                                                             // arrows keep moving sliders and radio buttons
       if (e.code === 'Tab') e.preventDefault(); if (e.repeat) return;
       if (['KeyE', 'Escape', 'Tab'].includes(e.code)) closeOverlay(); else if (e.code === 'KeyH') showHint();
+      else if (e.code === 'KeyN') { if (panel.classList.contains('notebook')) closeOverlay(); else if ($('strip').querySelector('[data-book]')) toggleBook(); }
       return;
     }
     if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && game.mode !== 'menu' && game.mode !== 'pause') e.preventDefault();

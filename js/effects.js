@@ -43,7 +43,7 @@ const EFFECTS = {
     move(W.clockDoor.rotation, 'y', -1.7, 1, now); if (!now) success('s_clock', () => Sound.creak());
   },
   drawer(now) { move(W.drawer2.position, 'z', 0.28, 0.9, now); take(W.tapeMesh, now); if (now) state.notes.includes('tapebox') || state.notes.push('tapebox'); if (!now) success('s_drawer', () => Sound.drawer()); },
-  tv(now) { game.tapeIn = true; W.vcrLed.material.emissive.set(0x35ff50); addNote('screen'); if (!now) success('s_tv'); },
+  tv(now) { game.tapeIn = true; W.vcrLed.material.emissive.set(0x35ff50); addNote('screen'); game.tvKnobs = { tracking: CONFIG.tv.tracking, hold: CONFIG.tv.hold, contrast: CONFIG.tv.contrast }; showTVKnobs(); if (!now) success('s_tv'); },
   phone(now) {
     move(W.kdoor.rotation, 'y', 1.75, 1.8, now); W.kdoorBlock.on = false;
     if (now) return;

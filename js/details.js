@@ -73,17 +73,17 @@ function detailLiving() {
   for (const [x, z, r] of [[-1.5, -0.9, 0.3], [-1.75, -0.6, 1.2], [0.9, 1.35, 2], [-0.9, 0.2, 0.7]]) box(g, 0.2, 0.004, 0.28, MAT.paper, x, 0.014, z).rotation.y = r;
   const tr = group(g, -1.7, 0.012, 0.55, 0.7); for (let i = 0; i < 3; i++) { box(tr, 0.13, 0.07, 0.08, [MAT.red, MAT.green, MAT.lightwood][i], i * 0.17, 0.025, 0); for (const x of [-0.04, 0.04]) cyl(tr, 0.02, 0.02, 0.1, MAT.black, i * 0.17 + x, -0.03, 0, 6).rotation.x = Math.PI / 2; } cyl(tr, 0.015, 0.02, 0.05, MAT.black, -0.03, 0.09, 0, 6);
   // Sofa: blanket, pillow. Table: cup, matches. Cabinet: figures
-  box(g, 0.55, 0.03, 0.68, MAT.green, -0.55, 0.455, 1.95).rotation.y = 0.06; box(g, 0.55, 0.36, 0.03, MAT.green, -0.57, 0.12, 1.622).rotation.y = 0.04; const pil = box(g, 0.44, 0.13, 0.34, MAT.lightwood, 0.55, 0.52, 2.13); pil.rotation.set(-1.05, 0.12, 0);
-  cyl(g, 0.045, 0.035, 0.08, MAT.white, 0.42, 0.45, 0.85, 8); box(g, 0.05, 0.012, 0.035, MAT.red, 0.36, 0.45, 0.58).rotation.y = 0.6; cyl(g, 0.05, 0.07, 0.1, MAT.red, 0.35, 1.48, -2.24, 7); ball(g, 0.05, MAT.white, 0.2, 1.5, -2.2, 6); for (let i = 0; i < 4; i++) box(g, 0.22, 0.03, 0.16, [MAT.red, MAT.dark, MAT.green, MAT.paper][i], 0.78, 2.3 + i * 0.03, -2.25).rotation.y = i * 0.2 - 0.3;
+  box(g, 0.46, 0.014, 0.6, MAT.green, -0.55, 0.457, 1.93); box(g, 0.46, 0.33, 0.014, MAT.green, -0.55, 0.141, 1.637); for (const [y, z] of [[0.15, 1.629], [0.2, 1.629]]) box(g, 0.46, 0.02, 0.004, MAT.paper, -0.55, y, z); for (let i = 0; i < 12; i++) box(g, 0.012, 0.035, 0.008, MAT.paper, -0.765 + i * 0.039, 0.108, 1.637); const pil = box(g, 0.44, 0.13, 0.34, MAT.lightwood, 0.55, 0.565, 2.1); pil.rotation.set(-1.05, 0.12, 0);
+  cyl(g, 0.045, 0.035, 0.08, MAT.white, 0.44, 0.45, 0.97, 8); box(g, 0.05, 0.012, 0.035, MAT.red, 0.36, 0.45, 0.58).rotation.y = 0.6; cyl(g, 0.034, 0.046, 0.1, MAT.red, 0.275, 1.45, -2.24, 7); ball(g, 0.05, MAT.white, 0.165, 1.5, -2.2, 6); for (let i = 0; i < 4; i++) box(g, 0.22, 0.03, 0.16, [MAT.red, MAT.dark, MAT.green, MAT.paper][i], 0.78, 2.3 + i * 0.03, -2.25).rotation.y = i * 0.2 - 0.3;
 }
 
 function detailKitchen() {
   const g = W.kitchen, R = 'room-kitchen';
   cornice(g, 3.2, -2.5, 7.2, 2.5, MAT.plaster, 0.06); cobweb(g, 7.17, 2.53, -2.46, -2.4, 0.5); cobweb(g, 3.205, 2.535, 2.495, 0.8, 0.4);
   const ut = group(g, 5.35, 0, -0.15); interactive('undertable', R, ut); box(ut, 1.36, 0.5, 0.94, MAT.hidden, 0, 0.02, 0.02);
-  for (const x of [-0.706, 0.706]) box(g, 0.012, 0.2, 0.85, MAT.cloth2, 5.35 + x, 0.55, -0.15);
+  for (const x of [-0.706, 0.706]) box(g, 0.012, 0.2, 0.85, MAT.cloth2, 5.35 + x, 0.55, -0.15, true); box(g, 1.424, 0.004, 0.864, MAT.cloth2, 5.35, 0.7585, -0.15, true).raycast = () => {};
   // The cloth hangs lower in front, with torn corners: what you look out under
-  for (const z of [-0.576, 0.276]) for (let i = 0; i < 7; i++) box(g, 0.206, z > 0 ? [0.27, 0.22, 0.17, 0.13, 0.16, 0.24, 0.29][i] : 0.18, 0.012, MAT.cloth2, 5.35 + (i - 3) * 0.202, z > 0 ? 0.752 - [0.27, 0.22, 0.17, 0.13, 0.16, 0.24, 0.29][i] : 0.572, z + (i % 2) * 0.006).raycast = () => {};
+  for (const z of [-0.576, 0.276]) for (let i = 0; i < 7; i++) box(g, 0.206, z > 0 ? [0.27, 0.22, 0.17, 0.13, 0.16, 0.24, 0.29][i] : 0.18, 0.012, MAT.cloth2, 5.35 + (i - 3) * 0.202, z > 0 ? 0.752 - [0.27, 0.22, 0.17, 0.13, 0.16, 0.24, 0.29][i] : 0.572, z + (i % 2) * 0.006, true).raycast = () => {};
   // Boiler switch (outside the bathroom, as in every panel flat)
   const bs = group(g, 7.02, 1.2, 2.49, FACE.north); interactive('bswitch', R, bs, { power: true }); box(bs, 0.13, 0.17, 0.025, MAT.white, 0, 0, 0); W.boilerKey = box(bs, 0.05, 0.07, 0.025, MAT.red, 0, 0.03, 0.015); W.switchLamp = box(bs, 0.025, 0.02, 0.01, material({ color: 0x220000, emissive: 0xff3010, emissiveIntensity: 0 }), 0, 0.13, 0.013); box(bs, 0.24, 0.28, 0.05, MAT.hidden, 0, -0.05, 0);
   // Red herrings: stopped clock, knocking cupboard
@@ -92,7 +92,7 @@ function detailKitchen() {
   mesh(ck, new THREE.CircleGeometry(0.13, 10), material({ map: face, emissive: 0x1c180f }), 0, 0, 0.045);
   const cb = group(g, 4.55, 1.5, -2.15); interactive('cupboard', R, cb); box(cb, 1.3, 0.65, 0.08, MAT.hidden, 0, 0, 0);
   // Pipes, gas meter, hood hooks
-  rod(g, 0.022, MAT.metal, [6.08, 0, -2.44], [6.08, 2.6, -2.44], 6); rod(g, 0.03, MAT.metal, [3.28, 2.42, -2.42], [3.28, 2.42, 0.9], 6); for (const z of [-1.5, 0.4]) box(g, 0.1, 0.05, 0.03, MAT.black, 3.25, 2.4, z);
+  rod(g, 0.02, MAT.metal, [6.105, 0, -2.44], [6.105, 2.6, -2.44], 6); cyl(g, 0.034, 0.034, 0.012, MAT.metal, 6.105, 0.9, -2.44, 8); rod(g, 0.03, MAT.metal, [3.28, 2.42, -2.42], [3.28, 2.42, 0.9], 6); for (const z of [-1.5, 0.4]) box(g, 0.1, 0.05, 0.03, MAT.black, 3.25, 2.4, z);
   // Counter: kettle, board with knife and bread, jars (the pot is on the stove, models.js)
   const ket = group(g, 6.95, 0.9, -2.15, 0.6); cyl(ket, 0.075, 0.1, 0.15, MAT.enamel, 0, 0, 0, 8); cyl(ket, 0.02, 0.075, 0.03, MAT.enamel, 0, 0.15, 0, 8); rod(ket, 0.014, MAT.enamel, [0.08, 0.06, 0], [0.17, 0.15, 0]); mesh(ket, new THREE.TorusGeometry(0.075, 0.009, 4, 8, Math.PI), MAT.black, 0, 0.17, 0);
   box(g, 0.16, 0.004, 0.025, MAT.chrome, 5.13, 0.92, -2.08); box(g, 0.09, 0.016, 0.022, MAT.wood, 5.25, 0.92, -2.08); const br = cyl(g, 0.05, 0.05, 0.2, MAT.lightwood, 5.12, 0.865, -2.19, 7); br.rotation.set(0, 0, Math.PI / 2); br.scale.z = 1.25; cyl(g, 0.05, 0.05, 0.02, MAT.bone, 5.25, 0.955, -2.19, 7).rotation.z = Math.PI / 2;
@@ -109,7 +109,7 @@ function detailBath() {
   cornice(g, 4.6, 2.7, 7.2, 5.3, MAT.concrete, 0.05); cobweb(g, 4.605, 2.545, 5.295, 0.8, 0.45);
   const cu = group(g, 5.4, 0, 4.78); interactive('curtain', R, cu); box(cu, 0.06, 1.75, 1, MAT.hidden, 0, 0.35, 0);
   // Shower curtain in folds. The gap is where you look out when you hide.
-  folds(g, MAT.curtain, 'z', 3.5, 3.74, 0.33, 1.75, 5.38, 0.05); folds(g, MAT.curtain, 'z', 4.36, 4.6, 0.33, 1.75, 5.38, 0.05); folds(g, MAT.curtain, 'z', 4.745, 5.27, 0.33, 1.75, 5.38, 0.05);
+  folds(g, MAT.curtain, 'z', 3.5, 3.74, 0.33, 1.75, 5.38, 0.05); folds(g, MAT.curtain, 'z', 4.36, 4.6, 0.33, 1.75, 5.38, 0.05); folds(g, MAT.curtain, 'z', 4.745, 5.215, 0.33, 1.75, 5.38, 0.05);
   // Boiler above the tub, with a lamp and pipes
   const bo = group(g, 4.92, 1.78, 3.95); interactive('boiler', R, bo); const tank = cyl(bo, 0.24, 0.24, 0.95, MAT.enamel, 0, 0, 0, 10); tank.rotation.x = Math.PI / 2; tank.position.y = 0; for (const s of [-1, 1]) { const cap = cyl(bo, 0.16, 0.24, 0.06, MAT.enamel, 0, -0.03, s * 0.5, 10); cap.rotation.x = s * Math.PI / 2; } W.boilerLamp = box(bo, 0.012, 0.05, 0.05, material({ color: 0x220000, emissive: 0xff3010, emissiveIntensity: 0 }), 0.24, -0.05, 0.25); box(bo, 0.01, 0.14, 0.22, MAT.black, 0.232, -0.1, 0.25);
   for (const z of [-0.33, 0.33]) box(bo, 0.12, 0.3, 0.05, MAT.metal, -0.26, -0.15, z); rod(g, 0.014, MAT.brass, [4.86, 1.6, 4.4], [4.66, 1.46, 4.4], 6); rod(g, 0.014, MAT.brass, [4.66, 1.46, 4.4], [4.66, 0.68, 4.4], 6); rod(g, 0.014, MAT.brass, [4.66, 0.68, 4.4], [4.66, 0.68, 5.26], 6); rod(g, 0.014, MAT.brass, [4.66, 0.68, 5.26], [6.22, 0.68, 5.26], 6);
@@ -145,7 +145,7 @@ function detailLanding() {
 }
 function buildDetails() {
   const tint = (n, color, extra) => { MAT[n] = material({ color, ...extra }); };
-  tint('plaster', 0x8d8468); tint('cloth2', 0x8c7f66, { map: TX.cloth, side: THREE.DoubleSide }); tint('blue', 0x2b4a72, { shiny: 0.3 }); tint('water', 0xa8b8b0, { transparent: true, opacity: 0.6, shiny: 0.8 }); tint('web', 0x9a9a90, { transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+  tint('plaster', 0x8d8468); tint('cloth2', 0xb5ab94, { map: TX.gingham, side: THREE.DoubleSide }); tint('blue', 0x2b4a72, { shiny: 0.3 }); tint('water', 0xa8b8b0, { transparent: true, opacity: 0.6, shiny: 0.8 }); tint('web', 0x9a9a90, { transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
   detailLiving(); detailKitchen(); detailBath(); detailLanding();
   featuresLiving(); featuresKitchen(); featuresBath(); featuresLanding();
 }
