@@ -22,4 +22,5 @@ It explains the one thing a new player needs (you live in a building with eight 
 ## Later fixes
 
 - **Clock:** the wheel works the same in every browser, up is forward, the view stands still while you hold R, and only letting go of R is an answer.
-- **Resonator:** the rings are called A, B, C, D (А, Б, В, Г), because the numbers in the chalk drawing mean the order. The three waves are lamps with the rings you played next to them, not something that looks like a button. "Start again" clears a slip without punishment. Every ring lights up under the mouse and when it sounds, also the one with the felt.
+- **Resonator:** the rings are called A, B, C, D (А, Б, В, Г), because the numbers in the chalk drawing mean the order. The three waves are lamps with the rings you played next to them, not something that looks like a button. "Start again" clears a slip without punishment. Every ring lights up under the mouse and when it sounds.
+- **Felt:** a ring with felt is now silent, and so are the rings after it. Before, the ring with the felt still sounded. In the chalk drawing the third wave is therefore only the two inner rings.

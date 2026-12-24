@@ -142,7 +142,7 @@ const TEXT = {
     'Уведомяваме Ви, че в блока <em>НЯМА</em> девети етаж.<br><br>Ако се намирате на него:<br>1. Захранете динамото.<br>2. Повикайте асансьора. Той не разбира от бутони, само от вълни.<br>3. Раздайте старата поща.<br>4. Не лъжете кабината.<br><br>Асансьорът е проверен и изправен.<br>Подпис: <em>техник Ковачев</em>',
     'Please note that this building has <em>NO</em> ninth floor.<br><br>If you find yourself on it:<br>1. Power the generator.<br>2. Call the lift. It does not understand buttons, only waves.<br>3. Deliver the old mail.<br>4. Do not lie to the cabin.<br><br>The lift has been inspected and is safe.<br>Signed: <em>technician Kovachev</em>'],
   t_chalk: ['Три вълни', 'Three waves'],
-  b_chalk: ['Числата показват кой пръстен звучи първи, втори, трети…', 'The numbers show which ring sounds first, second, third…'],
+  b_chalk: ['Числата показват кой пръстен звучи първи, втори, трети… Пръстените с прекъсната линия мълчат.', 'The numbers show which ring sounds first, second, third… The dashed rings stay silent.'],
 
   // panels
   tvT: ['Телевизор „София“', 'Television “Sofia”'], tracking: ['Следа', 'Tracking'], hold: ['Кадър', 'Hold'], contrast: ['Контраст', 'Contrast'],
@@ -151,7 +151,7 @@ const TEXT = {
   phoneHelp: ['Хванете дупка и завъртете по часовника до упора. Четири цифри.', 'Grab a hole and turn it clockwise to the stop. Four digits.'],
   safeT: ['Код', 'Code'], open: ['Отвори', 'Open'],
   mailHelp: ['Провлачете писмата до правилните етажи. Писма до хора, които никога не са живели тук, остават на купчината.', 'Drag the letters to the right floors. Letters to people who never lived here stay on the pile.'],
-  ringsHelp: ["Изсвирете трите вълни подред, както са нарисувани с тебешир. „Навън“ тръгва от докоснатия пръстен, „Навътре“ идва отвън до него. Пръстенът с филца още звучи, но вълната не минава нататък.", "Play the three waves in order, as in the chalk drawing. “Outward” starts at the ring you touch, “Inward” comes from outside to reach it. The ring with the felt still sounds, but the wave goes no further."],
+  ringsHelp: ["Изсвирете трите вълни подред, както са нарисувани с тебешир. „Навън“ тръгва от докоснатия пръстен, „Навътре“ идва отвън до него. Филцът заглушава пръстена и спира вълната: той и следващите мълчат.", "Play the three waves in order, as in the chalk drawing. “Outward” starts at the ring you touch, “Inward” comes from outside to reach it. Felt silences a ring and stops the wave: that ring and the ones after it stay silent."],
   inward: ['Навътре', 'Inward'], outward: ['Навън', 'Outward'], direction: ['Посока на вълната', 'Direction of the wave'], felt: ['Филц върху пръстен', 'Felt on ring'], touchRing: ['Докоснете пръстен', 'Touch a ring'], wavesT: ['Изсвирени вълни', 'Waves you played'], ringsAgain: ['Отначало', 'Start again'], ringNames: ['АБВГ', 'ABCD'], coreT: ['ядро', 'core'], none: ['няма', 'none'],
   repT: ['Протокол от технически оглед', 'Technical inspection report'], repLift: ['Асансьор, вход Б. Техник: Ковачев', 'Lift, entrance B. Technician: Kovachev'],
   repTime: ['Час на падането', 'Time of the fall'], repCount: ['Брой хора в кабината', 'People in the cabin'], repChecked: ['Проверихте ли въжето?', 'Did you check the cable?'],

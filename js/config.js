@@ -41,7 +41,7 @@ const CONFIG = {
   knocks: [1, 3, 3, 2, 4],
 
   // Resonator: three waves. 1 = outer ring, 4 = core.
-  waves: [[3, 2, 1], [1, 2, 3, 4], [4, 3, 2]],
+  waves: [[3, 2, 1], [1, 2, 3, 4], [4, 3]],
 
   // Lift panel: which of the 5 hollows are used (0 = first). The mirror shows them reversed.
   hollows: [0, 2, 3],

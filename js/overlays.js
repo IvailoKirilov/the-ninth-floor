@@ -248,7 +248,7 @@ function openRings() {
       <fieldset><legend><b>3</b>${t('touchRing')}</legend></fieldset>
       <div class="heard"><span>${t('wavesT')}</span><button type="button" id="again3">${t('ringsAgain')}</button><div id="waves"></div></div></form></div><p id="ringMsg">${t('ringsHelp')}</p><button class="close">${t('close')}</button>`)) return;
   const rings = [...panel.querySelectorAll('.ring')], form = $('ringForm');
-  let direction = 'capture', felt = 0, wave = [], played = [], step = 0, clean = true, playing = false;
+  let direction = 'capture', felt = 0, wave = [], played = [], step = 0, clean = true, playing = false, muffled = false;
   const lamps = () => { $('waves').innerHTML = CONFIG.waves.map((w, i) => `<span class="${i < step ? 'on' : i === step ? 'now' : ''}"><b>${'I'.repeat(i + 1)}</b>${played[i] ? played[i].map(name).join(' ') : '…'}</span>`).join(''); $('again3').disabled = !step; };
   const busy = on => { playing = on; rings[0].classList.toggle('busy', on); };
   $('again3').addEventListener('click', () => { if (playing) return; step = 0; clean = true; played = []; lamps(); Sound.click(); });
@@ -258,8 +258,9 @@ function openRings() {
   function sound(e, phase) {
     if (playing || direction !== phase) return;
     const ring = Number(e.currentTarget.dataset.ring);          // currentTarget = the ring that is hearing the event now
-    wave.push(ring); logEvent(e, phase); state.events++;
-    if (ring === felt) e.stopPropagation();                      // the felt stops the wave here
+    logEvent(e, phase); state.events++;
+    if (ring === felt) { e.stopPropagation(); muffled = true; return; }      // the felt: this ring is silent, and the wave never reaches the next ones
+    wave.push(ring);
   }
   // The ring under the mouse lights up: event.target is always the innermost one
   rings[0].addEventListener('mouseover', e => rings.forEach(r => r.classList.toggle('aim', r === e.target))); rings[0].addEventListener('mouseleave', () => rings.forEach(r => r.classList.remove('aim')));
@@ -272,6 +273,7 @@ function openRings() {
   function play() {
     if (playing) return; 
     setTimeout(() => {
+      const soft = muffled; muffled = false; if (soft) setTimeout(() => Sound.thud(), wave.length * 260);
       if (!wave.length) return; const heard = wave; wave = []; busy(true);
       heard.forEach((n, i) => setTimeout(() => { Sound.chime(n); const r = rings[n - 1]; r.classList.add('lit'); setTimeout(() => r.classList.remove('lit'), 420); }, i * 260));
       setTimeout(() => {
