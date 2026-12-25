@@ -77,7 +77,7 @@ function setupMenu() {
   $('skip').addEventListener('click', endRide);
   $('again').addEventListener('click', () => { clearSave(); location.reload(); });
   // The world of the ending is thrown away with a reload; this mark tells the new page to skip the menu (see the end of this file).
-  $('back').addEventListener('click', () => { sessionStorage.setItem(BACK_KEY, '1'); location.reload(); });
+  $('back').addEventListener('click', () => { try { sessionStorage.setItem(BACK_KEY, '1'); } catch { /* storage may be blocked */ } location.reload(); });
 }
 function showMenu(on) {
   $('menu').hidden = !on; $('menuTitle').dataset.t = game.started ? 'paused' : 'title'; $('menu').classList.toggle('paused', game.started);
@@ -257,5 +257,6 @@ function frame(ms) {
   paintUi(); buildWorld(); renderItems(); setupWorldEvents(); setupInputEvents(); setupMenu(); loadSettings(); resize(); showMenu(true); updateHud();
   showNeighbour(-1.75, -1.35, 0.9, 1.35);
   $('loading').remove(); requestAnimationFrame(frame);
-  if (sessionStorage.getItem(BACK_KEY)) { sessionStorage.removeItem(BACK_KEY); const saved = loadSave(); if (saved) startGame(saved); }     // "Back to the lift"
+  let back = null; try { back = sessionStorage.getItem(BACK_KEY); sessionStorage.removeItem(BACK_KEY); } catch { /* storage may be blocked */ }
+  if (back && loadSave()) startGame(loadSave());                      // "Back to the lift"
 })();
