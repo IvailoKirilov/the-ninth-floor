@@ -1,6 +1,6 @@
 # Night log
 
-Branch `night`. `main` and the online version are untouched.
+Written on the branch `night`, which was merged into `main` after it was tested.
 
 ## Overview
 
@@ -77,6 +77,13 @@ Decisions:
 - Every floor uses the same landing, because all landings in a panel block look alike. The number over the doors and the name of the person who gets out tell you where you are.
 - At the end the light is orange (evening), not white (morning), and somebody knocks.
 
+## After your test: five fixes
+1. **Ending 2.** The "wall" in the lift was the open kitchen door, which moves together with the living room. It is hidden in this ending.
+2. **Floor number.** The number on the screen (`#counter`) is removed. Only the sign above the doors counts.
+3. **Lift mirror.** The three stand higher in the picture, with all five plates visible. You stand in front of them, lower. When you lean in, your reflection stays.
+4. **Journal.** "Notes" and "Memories" are on their own lines.
+5. **Back to the lift.** `saveBeforeReport()` in `js/state.js`. After closing the browser, the button is in the menu, in the place of "Continue". If the game already has the call in flat 38, "No" gives ending 3 again, not ending 1, because the call cannot be undone.
+
 ## How to test
 
 Open `index.html` from the branch `night`. To jump ahead, open the game, press F12, choose Console, paste one of these lines and press Enter. The page reloads; click "Continue". It replaces the save in this browser.
@@ -101,7 +108,7 @@ Open `index.html` from the branch `night`. To jump ahead, open the game, press F
 6. **Ending 3.** Go on from 5 and send the report with **No**.
 7. **The stolen key.** Start with A, take key 38, make three mistakes at the mailboxes and let him catch you. If he took the key, it is in the birdcage in the living room.
 
-**Automatic tests:** `tests/run.sh` (needs Node.js and Playwright, takes about 15 minutes), or one group: `tests/run.sh stairs`. The groups are `texts`, `playthrough`, `save`, `story`, `endings`, `stairs`.
+**Automatic tests:** `tests/run.sh` (needs Node.js and Playwright, takes about 15 minutes), or one group: `tests/run.sh stairs`. The groups are `texts`, `playthrough`, `save`, `story`, `endings`, `back`, `stairs`.
 
 ## Not sure
 - **How it feels.** The tests use real keys and a real mouse, but no person has played this version. Please walk the stairs yourself and see if the camera is pleasant.
