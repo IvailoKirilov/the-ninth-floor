@@ -367,7 +367,7 @@ function buildKitchen() {
   const sh = group(g, 3.34, 1.12, 0.2, FACE.east); interactive('jars', R, sh); block(3.15, -0.33, 3.42, 0.73); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0, 0); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0.42, 0); for (const s of [-1, 1]) box(sh, 0.03, 0.75, 0.24, MAT.wood, s * 0.52, 0, 0);
   const jar = (p, x, y, mat) => { const j = group(p, x, y, 0); return [j, buildJar(j, mat)]; };
   for (let i = 0; i < 6; i++) if (i !== 3) jar(sh, -0.42 + i * 0.165, 0.03, i % 2 ? MAT.red : MAT.green); for (let i = 0; i < 4; i++) jar(sh, -0.38 + i * 0.24, 0.45, i % 2 ? MAT.green : MAT.lightwood);
-  const [j, lid] = jar(sh, -0.42 + 3 * 0.165, 0.03, MAT.brine); W.jar = j; W.jarLid = lid; interactive('jar', 'o-jars', j); W.fuseMesh = cyl(j, 0.018, 0.018, 0.07, MAT.brass, 0.01, 0.02, 0.01, 6); W.fuseMesh.rotation.z = 0.7;
+  const [j, lid] = jar(sh, -0.42 + 3 * 0.165, 0.03, MAT.brine); W.jar = j; W.jarLid = lid; interactive('jar', 'o-jars', j); W.fuseMesh = cyl(j, 0.018, 0.018, 0.07, material({ color: 0xd8a040, emissive: 0xffb040, emissiveIntensity: 0.35, shiny: 0.8 }), 0.004, 0.03, 0.008, 6); W.fuseMesh.rotation.z = 0.7;
 
   const cal = group(g, 4.0, 1.25, 2.497, FACE.north); interactive('calendar', R, cal); W.look.calendar = picture(cal, 0.3, 0.42, makeTexture(300, 420, drawCalendar, 0.3 * TINY, 0.42 * TINY), 0, 0.21, 0.005);
   // Bathroom door (hinges on the left, opens inwards)

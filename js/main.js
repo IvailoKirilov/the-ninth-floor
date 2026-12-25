@@ -7,7 +7,7 @@ const freshGame = () => ({
   gaze: 0, clockHeld: false, clockRest: 0, minutes: 0, handsAt: 0, tapeIn: false, shake: null,
   knobs: { bird: 0, fish: 0, deer: 0 }, knobTime: 0, arrows: [], light: false,
   charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
-  strikes: {}, hunt: null, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [], knockTime: 0,
+  strikes: {}, hunt: null, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [], knockTime: 0, jarTime: 3,
   ghost: null, ghostSpot: 0, ghostTime: 0, ghostSeen: 0, blackout: 0, quake: 0,
 });
 const game = freshGame();
@@ -186,7 +186,7 @@ function updateWorld(dt, time) {
   // The neighbour disappears when you come too close
   if (game.ghost === 'door' && Math.hypot(player.x - 6.3, player.z - 1.45) < 3) hideNeighbour(true);
   updateGhost(dt); updateShaft(time);
-  updatePipes(dt); updateWater(dt, time); updateHunt(dt); updateSounds(dt, time, r);
+  updateJar(dt); updatePipes(dt); updateWater(dt, time); updateHunt(dt); updateSounds(dt, time, r);
   if (W.neighbour.visible) { W.cageHead.rotation.z = Math.sin(Math.floor(time * HIS_FPS) / HIS_FPS * 1.7) * 0.06; }
 
   if ((tvTime += dt) > 0.09 && W.living.visible) {

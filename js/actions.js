@@ -84,7 +84,7 @@ const ACTIONS = {
 
   /* ---------------- hold the mouse button on the jar... ---------------- */
   mousedown: {
-    jar: e => { if (e.button === 0 && canSolve('jar')) { game.shake = { count: 0, dir: 0 }; player.lookLocked = true; Sound.play('jar', { vol: 0.6 }); } },
+    jar: e => { if (e.button === 0 && canSolve('jar')) { game.shake = { count: 0, dir: 0, path: 0 }; player.lookLocked = true; Sound.play('jar', { vol: 0.6 }); } },
     valve1: () => holdValve(1), valve2: () => holdValve(2), valve3: () => holdValve(3), valve4: () => holdValve(4),
   },
 
@@ -121,7 +121,7 @@ const ACTIONS = {
 
   /* ---------------- looking at / looking away ---------------- */
   mouseover: {
-    jar: () => { if (!isSolved('jar')) tween(0.6, k => { W.jar.rotation.z = Math.sin(k * 22) * 0.09 * (1 - k); }); },
+    jar: () => rattleJar(0.5),
     painting: () => { if (!isSolved('painting')) game.gaze = 0.001; },
   },
   mouseout: {
@@ -176,15 +176,30 @@ function insertTape() {
 }
 
 /* ---------- PUZZLE: jar (mousedown + shaking mousemove, before mouseup) ---------- */
-const JAR_LID_Y = 0.2075;
+const JAR_LID_Y = 0.2075, SWING = 15;          // SWING = how many pixels to one side count as one shake
+/* A fast mouse sends many tiny events (1-2 px), a slow one a few big ones. So we do not look at one event: we add them up.
+   "path" slides between -SWING/2 and +SWING/2. Reaching the other end means the hand has changed direction. */
 function shakeJar(e) {
   const s = game.shake; if (!s) return;
-  W.jar.rotation.z = THREE.MathUtils.clamp(e.movementX * 0.02, -0.35, 0.35);
-  const dir = Math.abs(e.movementX) > 3 ? Math.sign(e.movementX) : 0;
+  const end = SWING / 2; s.path = THREE.MathUtils.clamp(s.path + e.movementX, -end, end);
+  W.jar.rotation.z = s.path / end * 0.3;
+  const dir = Math.abs(s.path) === end ? Math.sign(s.path) : 0;
   if (!dir || dir === s.dir) return;
   s.dir = dir; if (s.count % 4 === 3) Sound.play('jar', { vol: 0.6, vary: 0.2 });
   W.jarLid.position.y = JAR_LID_Y + s.count * 0.0035;                                  // the lid visibly climbs
   if (++s.count >= CONFIG.shakesNeeded) { releaseJar(); solve('jar'); }
+}
+/* The clue: metal knocks on the glass. Loud when you look at the jar, quiet every 6-8 seconds while you stand near it. */
+function rattleJar(vol) {
+  const now = performance.now(); if (isSolved('jar') || game.shake || now - (game.rattled || -1e4) < 1000) return; game.rattled = now;
+  const at = W.jar.getWorldPosition(new THREE.Vector3()); Sound.play('jar', { vol, vary: 0.2, at }); game.jarTime = 6 + Math.random() * 2;
+  tween(0.6, k => { if (!game.shake) W.jar.rotation.z = Math.sin(k * 22) * 0.09 * (1 - k); });
+  tween(1.1, k => { W.fuseMesh.material.emissiveIntensity = 0.35 + 1.3 * Math.sin(k * Math.PI); });                    // the fuse glints inside
+}
+function updateJar(dt) {
+  if (isSolved('jar') || game.mode !== 'play' || game.hunt) return;
+  const at = W.jar.getWorldPosition(new THREE.Vector3()); if (Math.hypot(at.x - player.x, at.z - player.z) > 2 || currentRoom() !== 'kitchen') return;
+  game.jarTime -= dt; if (game.jarTime <= 0) rattleJar(0.18);
 }
 function releaseJar() { if (!game.shake) return; game.shake = null; player.lookLocked = false; W.jar.rotation.z = 0; if (!isSolved('jar')) W.jarLid.position.y = JAR_LID_Y; }
 
@@ -406,7 +421,7 @@ function punish() {
 /* ---------- control prompts: [key, text] for objects that need more than a click ---------- */
 const PROMPTS = {
   wardrobe: [['k_lmb', 'u_hide']], undertable: [['k_lmb', 'u_hide']], curtain: [['k_lmb', 'u_hide']], locker: [['k_lmb', 'u_hide']],
-  jar: [['k_lmb', 'u_shake']], clock: [['R', 'u_hold'], ['k_wheel', 'u_hands'], ['R', 'u_release']],
+  jar: [['k_lmbHold', 'u_shake']], clock: [['R', 'u_hold'], ['k_wheel', 'u_hands'], ['R', 'u_release']],
   drawer2: [['k_lmb', 'u_pull'], ['k_rmb', 'u_pullOther']], redbook: [['k_lmb', 'u_read'], ['k_dbl', 'u_tug']],
   oven: [['k_dbl', 'u_openHard']], 'knob-bird': [['k_wheel', 'u_turn']], 'knob-fish': [['k_wheel', 'u_turn']], 'knob-deer': [['k_wheel', 'u_turn']],
   fridge: [['↑ ↓', 'u_direction']], crankbox: [['Q', 'u_left'], ['E', 'u_right']], painting: [['k_mouse', 'u_still']],
@@ -419,6 +434,6 @@ const DONE_WHEN = { jar: 'jar', clock: 'clock', drawer2: 'drawer', redbook: 'boo
 function promptFor(id) {
   if (isSolved(DONE_WHEN[id])) return '';
   if (id.startsWith('valve') && isTurned(Number(id.slice(5)))) return `<span><kbd>${t('k_rmb')}</kbd>${t('u_undo')}</span>`;
-  const list = PROMPTS[id] && (state.seen.includes(id) || HIDING[id] || id.startsWith('knob-')) ? PROMPTS[id] : [['k_lmb', 'u_use']];
+  const list = PROMPTS[id] && (state.seen.includes(id) || HIDING[id] || id === 'jar' || id.startsWith('knob-')) ? PROMPTS[id] : [['k_lmb', 'u_use']];
   return list.map(([k, u]) => `<span><kbd>${t(k)}</kbd>${t(u)}</span>`).join('');
 }
