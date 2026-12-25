@@ -101,6 +101,7 @@ const TEXT = {
   s_fdoorOpen: ['Площадката. На стената пише 9.', 'The landing. The wall says 9.'],
   s_sink: ['Тече ръжда. После спира, сякаш е чула стъпки.', 'It runs rust. Then stops, as if it heard footsteps.'],
   s_mailBad: ['Писмата се върнаха в ръцете ми. Всичките.', 'The letters came back into my hands. All of them.'],
+  s_early: ['Вярно е. Но откъде го знам?', 'That is right. But how do I know it?'],
   s_mailNo: ['Още не съм видял лицата им. Касетата…', 'I have not seen their faces yet. The tape…'],
   s_mail: ['Кутия 9 се отвори сама. Костен елен и моят протокол.', 'Box 9 opened by itself. A bone stag, and my report.'],
   s_crankNone: ['Дупка за манивела. Нещо студено би паснало.', 'A socket for a crank. Something cold would fit.'],

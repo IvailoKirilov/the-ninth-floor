@@ -69,7 +69,7 @@ const ACTIONS = {
     oven: () => {
       if (isSolved('stove')) return;
       const right = Object.keys(game.knobs).every(n => game.knobs[n] === ANSWERS.bones[n]);
-      if (!right || !solve('stove')) { jiggle(W.oven); wrong('stove', 's_ovenBad'); }
+      if (!answer('stove', right, 's_ovenBad')) jiggle(W.oven);
     },
   },
 
@@ -109,7 +109,7 @@ const ACTIONS = {
       if (game.arrows.length < ANSWERS.arrows.length) return;
       const right = game.arrows.every((a, i) => a === ANSWERS.arrows[i]);
       game.arrows = [];
-      if (!right || !solve('fridge')) { jiggle(W.fridgeDoor); wrong('fridge', 's_fridgeBad'); }
+      if (!answer('fridge', right, 's_fridgeBad')) jiggle(W.fridgeDoor);
     },
     crankbox: turnCrank,
   },
@@ -161,8 +161,9 @@ function setHands(min) { game.handsAt = min; W.minuteHand.rotation.z = -min / 60
 function checkClock() {
   if (isSolved('clock') || game.minutes === 0) return;
   const target = (CONFIG.fallTime.h % 12) * 60 + CONFIG.fallTime.m;
-  if (Math.abs(game.minutes - target) <= 5 && solve('clock')) return;
-  const odd = CONFIG.decoys.clock; if (game.minutes === (odd.h % 12) * 60 + odd.m) { Sound.voice(); say('s_decoyClock'); } else wrong('clock', 's_clockLocked');
+  const right = Math.abs(game.minutes - target) <= 5, odd = CONFIG.decoys.clock;
+  if (game.minutes === (odd.h % 12) * 60 + odd.m) { Sound.voice(); say('s_decoyClock'); }
+  else if (answer('clock', right, 's_clockLocked') || right) return;                  // right but too early: the hands stay where they are
   game.minutes = game.clockRest = 0;                                                  // the hands slide back
 }
 
@@ -216,7 +217,7 @@ function pullMain() {
   if (isSolved('fuse')) return say('s_fuseDone');
   if (!fuseIn()) { Sound.metal(); return insertFuse(); }
   tween(0.5, k => { W.mainLever.rotation.x = Math.sin(k * Math.PI) * 0.8; }); Sound.metal();
-  if (game.breakers.every((on, i) => on === ANSWERS.breakers[i]) && solve('fuse')) return;
+  if (game.breakers.every((on, i) => on === ANSWERS.breakers[i])) return answer('fuse', true);
   const { switches, amps, up } = CONFIG.fuse, on = switches.filter((_, i) => game.breakers[i]), sum = on.reduce((a, b) => a + b, 0);
   if (!on.length) return say('s_fuseZero');
   Sound.spark(); if (sum === amps && on.length !== up) return say('s_decoyFuse');
@@ -261,9 +262,9 @@ function useSlot(i) {
   else return say(inventory().some(x => FIGURES.includes(x)) ? 's_slotPick' : 's_slotNone');
   drawSlots(); updateHud();
   if (game.slots.filter(Boolean).length < 3) return;                                   // two hollows stay empty
-  if (game.slots.every((s, n) => s === ANSWERS.slots[n]) && solve('offerings')) return;
+  const right = game.slots.every((s, n) => s === ANSWERS.slots[n]); if (right) return answer('offerings', true);
   game.busy = true;
-  setTimeout(() => { game.busy = false; game.slots = [null, null, null, null, null]; drawSlots(); updateHud(); game.quake = 0.6; wrong('offerings', 's_slotBad'); }, 700);
+  setTimeout(() => { game.busy = false; game.slots = [null, null, null, null, null]; drawSlots(); updateHud(); game.quake = 0.6; answer('offerings', false, 's_slotBad'); }, 700);
 }
 function drawSlots() {
   W.slots.forEach((s, i) => { if (s.userData.fig) { s.remove(s.userData.fig); s.userData.fig = null; } if (game.slots[i]) s.userData.fig = boneFigure(s, game.slots[i], 0, 0.052, 0.043, 0.15); });
@@ -341,6 +342,7 @@ function valveClick() {
 }
 function updatePipes(dt) {
   if (isSolved('pipes')) return;
+  if (game.valve && game.mode !== 'play') releaseValve();   // nothing turns while a panel is open
   const v = game.valve;
   if (v) {                                            // turning
     v.time += dt; W.valves[v.n - 1].userData.wheel.rotation.z -= dt * 4;
@@ -349,10 +351,10 @@ function updatePipes(dt) {
     say(ANSWERS.valves.map((_, i) => ['–', 'I', 'II', 'III', 'IV'][game.turned[i] || 0]).join(' · '), true);          // five places: how many are still missing
     if (game.turned.length < ANSWERS.valves.length) return;
     const right = game.turned.join() === ANSWERS.valves.join(); game.turned = [];
-    if (!right || !solve('pipes')) wrong('pipes', 's_valveBad');
+    answer('pipes', right, 's_valveBad');
     return;
   }
-  if (currentRoom() !== 'bath' || game.mode !== 'play') return;
+  if (currentRoom() !== 'bath' || (game.mode !== 'play' && !bookOpen())) return;        // with the notebook open you still hear them, so you can write the order down
   // The pipes repeat their knocking: one knock every 0.7 s, then a long pause.
   const before = Math.floor(game.knockTime / 0.7); game.knockTime += dt; const now = Math.floor(game.knockTime / 0.7);
   if (now !== before && now >= 0 && now < CONFIG.knocks.length) {

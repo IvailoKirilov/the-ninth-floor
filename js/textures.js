@@ -272,8 +272,12 @@ function drawChalk(g, w, h, background) {
     const cx = w * (i * 2 + 1) / 6, cy = h * 0.5, R = w / 6.8;
     for (let ring = 1; ring <= 4; ring++) {
       const r = R * (5 - ring) / 4, order = wave.indexOf(ring);
-      g.strokeStyle = order < 0 ? 'rgba(225,220,200,.28)' : 'rgba(236,230,208,.95)'; g.lineWidth = order < 0 ? 1.5 : 4; g.setLineDash(order < 0 ? [5, 6] : []);
+      // A silent ring is dashed and grey, about 70% as bright. On the wall it cannot be half transparent: makeTexture() erases that.
+      g.strokeStyle = order < 0 ? (background ? 'rgba(230,226,208,.7)' : '#cdc9b4') : 'rgba(236,230,208,.95)'; g.lineWidth = order < 0 ? 5 : 4; g.setLineDash(order < 0 ? [12, 10] : []);
       g.beginPath(); g.arc(cx, cy, Math.max(r - R / 12, 2), 0, 7); g.stroke();
+      if (order < 0) {                                                        // a small x where the number would be
+        const y = cy - (ring === 4 ? 0 : r - R / 12), s = R * 0.055; g.setLineDash([]); g.lineWidth = 5; g.beginPath(); g.moveTo(cx - s, y - s); g.lineTo(cx + s, y + s); g.moveTo(cx + s, y - s); g.lineTo(cx - s, y + s); g.stroke();
+      }
       if (order >= 0) { g.fillStyle = '#f2ecd6'; g.font = `bold ${Math.round(R * 0.25)}px "PT Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; const y = cy + (ring === 4 ? 0 : -(r - R / 8 + 0)); g.clearRect && background && (g.fillStyle = '#2c3d33', g.fillRect(cx - R * 0.1, y - R * 0.12, R * 0.2, R * 0.24)); g.fillStyle = '#ffd98a'; g.fillText(order + 1, cx, y); }
     }
     g.setLineDash([]); g.fillStyle = 'rgba(236,230,208,.9)'; g.font = `${Math.round(R * 0.34)}px "PT Mono", monospace`; g.textAlign = 'center'; g.fillText('I'.repeat(i + 1), cx, h * 0.94);

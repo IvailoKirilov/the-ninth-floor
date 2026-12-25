@@ -68,6 +68,14 @@ function wrong(id, line) {
   game.strikes[id] = 0; startHunt();
 }
 
+/* Every checked answer goes through here. Three cases:
+   right -> solved;  right, but the clue has not been found yet -> a line, never a strike;  wrong -> strike. */
+function answer(id, right, line) {
+  if (right && solve(id)) return true;
+  if (right && !isSolved(id)) say('s_early'); else wrong(id, line);
+  return false;
+}
+
 function addNote(key) { if (!state.notes.includes(key)) { state.notes.push(key); save(); } }
 
 function save() {

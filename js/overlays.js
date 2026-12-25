@@ -177,7 +177,7 @@ function openPhone() {
     number += d; Sound.click(); $('dialled').textContent = [0, 1, 2, 3].map(i => number[i] ?? '–').join(' ');
     if (number.length < 4) return;
     const right = number === ANSWERS.phone, odd = { [CONFIG.decoys.phone]: 's_decoyPhone', [CONFIG.decoys.advert]: 's_decoyAdvert' }[number]; number = ''; timer = -1;
-    setTimeout(() => { if (game.mode !== 'overlay' || !panel.classList.contains('phone')) return; Sound.voice(); if (right && canSolve('phone')) { closeOverlay(); solve('phone'); } else { timer = 0; $('dialled').textContent = '– – – –'; if (odd) say(odd); else if (isSolved('phone')) say('s_phoneBad'); else wrong('phone', 's_phoneBad'); } }, 700);
+    setTimeout(() => { if (game.mode !== 'overlay' || !panel.classList.contains('phone')) return; Sound.voice(); if (right && canSolve('phone')) { closeOverlay(); solve('phone'); } else if (right && !isSolved('phone')) { timer = 0; $('dialled').textContent = '– – – –'; answer('phone', true); } else { timer = 0; $('dialled').textContent = '– – – –'; if (odd) say(odd); else if (isSolved('phone')) say('s_phoneBad'); else wrong('phone', 's_phoneBad'); } }, 700);
   };
   overlayCleanup = () => { W.handset.visible = true; };
 }

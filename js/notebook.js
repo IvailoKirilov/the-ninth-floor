@@ -96,6 +96,8 @@ function openBook() {
   if (!openOverlay('notebook', '')) return;
   fillBook(panel); panel.insertAdjacentHTML('beforeend', `<button class="close">${t('close')}</button>`); Sound.paper();
 }
+/* Is the notebook on the screen now, full size or beside something? */
+const bookOpen = () => game.mode === 'overlay' && (panel.classList.contains('notebook') || (!$('side').hidden && $('side').dataset.key === 'book'));
 /* Beside the puzzle: the same place where the found notes open. */
 function toggleBook() {
   const side = $('side'), same = !side.hidden && side.dataset.key === 'book'; side.hidden = same; side.dataset.key = 'book';
