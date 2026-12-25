@@ -64,8 +64,9 @@ const EFFECTS = {
   fridge(now) { move(W.fridgeDoor.rotation, 'y', -1.75, 1.1, now); take(W.crankMesh, now); if (!now) success('s_fridgeOk', () => Sound.play('fridge', { vol: 0.8 })); },
   safe(now) { move(W.safeDoor.rotation, 'y', -1.8, 1, now); take(W.keyMesh, now); if (!now) success('s_safe', () => Sound.metal()); },
   frontdoor(now) { move(W.fdoor.rotation, 'y', 1.75, 1.6, now); W.fdoorBlock.on = false; if (!now) success('s_fdoorOpen', () => { Sound.metal(); Sound.door(); }); },
-  bmirror(now) { addNote('mirrored'); if (!now) success('s_bmirror', () => Sound.play('breath', { vol: 0.6 })); },
+  bmirror(now) { addNote('mirrored'); if (!now) clearGlass(); if (!now) success('s_bmirror', () => Sound.play('breath', { vol: 0.6 })); },
   pipes(now) {
+    game.turned = [...ANSWERS.valves]; showValves(true);                    // they stay turned
     if (now) { W.water.visible = false; return; }
     success('s_pipes', () => Sound.play('drain', { vol: 0.9 })); move(W.water.position, 'y', 0.18, 2.6); setTimeout(() => { W.water.visible = false; Sound.play('drain', { vol: 0.7, rate: 0.7 }); take(W.stampMesh); }, 2700);
   },

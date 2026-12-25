@@ -79,6 +79,7 @@ const ACTIONS = {
       if (isSolved('drawer')) return;
       if (!solve('drawer')) { Sound.locked(); jiggle(W.drawer2); say('s_drawer2key'); }
     },
+    valve1: undoValve, valve2: undoValve, valve3: undoValve, valve4: undoValve,
   },
 
   /* ---------------- hold the mouse button on the jar... ---------------- */
@@ -333,36 +334,66 @@ function pullLever() {
 }
 
 /* ---------- PUZZLE: pipes (press and HOLD a valve; order matters) ---------- */
-function holdValve(n) { if (!isSolved('pipes')) { game.valve = { n, time: 0 }; Sound.play('squeak', { vol: 0.6 }); } }
-function releaseValve() { game.valve = null; if (game.valveTurned === Infinity) game.valveTurned = performance.now(); }
+const KNOCK = 1, SILENCE = 3, TURNED = -Math.PI * 1.25;     // seconds between two knocks, seconds between two rounds, how far a wheel goes
+const isTurned = n => game.turned.includes(n);
+function holdValve(n) {
+  if (isSolved('pipes') || isTurned(n)) return;
+  game.valve = { n, time: 0 }; Sound.play('squeak', { vol: 0.6 });
+}
+function releaseValve() {
+  if (game.valve) { game.valve = null; showValves(); }                                 // let go too early: the wheel springs back
+  if (game.valveTurned === Infinity) game.valveTurned = performance.now();
+}
 /* A click also arrives after a long hold. Only a short one means: the player does not know how it works yet. */
-function valveClick() {
+function valveClick(e, el) {
   if (performance.now() - (game.valveTurned || -1e4) < 700) return;
-  say(isSolved('pipes') ? 's_valveDone' : 's_valve');
+  say(isSolved('pipes') ? 's_valveDone' : isTurned(Number(el.dataset.id.slice(5))) ? 's_valveTurned' : 's_valve');
+}
+/* contextmenu on a turned valve: take back the last turn. The browser menu is stopped with preventDefault(). */
+function undoValve(e, el) {
+  e.preventDefault(); if (isSolved('pipes') || !isTurned(Number(el.dataset.id.slice(5)))) return;
+  game.turned.pop(); game.knockTime = -2; Sound.play('squeak', { vol: 0.6 }); showValves(); sayTurns();
+}
+const sayTurns = () => say(ANSWERS.valves.map((_, i) => ['–', 'I', 'II', 'III', 'IV'][game.turned[i] || 0]).join(' · '), true);          // four places: how many are still missing
+/* The room shows game.turned: a turned wheel stays turned, and its plate has the number of the turn in chalk. */
+function showValves(now) {
+  W.valves.forEach((v, i) => {
+    const turn = game.turned.indexOf(i + 1) + 1, { wheel, tex } = v.userData;
+    move(wheel.rotation, 'z', turn ? TURNED : 0, 0.3, now); wheel.position.z = turn ? 0.07 : 0.09;
+    if (v.userData.turn !== turn) { v.userData.turn = turn; tex.repaint(c => drawValvePlate(c, i + 1, turn)); }
+  });
 }
 function updatePipes(dt) {
   if (isSolved('pipes')) return;
   if (game.valve && game.mode !== 'play') releaseValve();   // nothing turns while a panel is open
   const v = game.valve;
   if (v) {                                            // turning
-    v.time += dt; W.valves[v.n - 1].userData.wheel.rotation.z -= dt * 4;
+    v.time += dt; W.valves[v.n - 1].userData.wheel.rotation.z = TURNED * Math.min(1, v.time / 0.8);
     if (v.time < 0.8) return;
-    game.valve = null; game.valveTurned = Infinity; game.turned.push(v.n); game.knockTime = -3; Sound.play('pipe', { vol: 0.5, at: W.valves[v.n - 1].position });
-    say(ANSWERS.valves.map((_, i) => ['–', 'I', 'II', 'III', 'IV'][game.turned[i] || 0]).join(' · '), true);          // five places: how many are still missing
+    game.valve = null; game.valveTurned = Infinity; game.turned.push(v.n); game.knockTime = -SILENCE; Sound.play('pipe', { vol: 0.5, at: W.valves[v.n - 1].position });
+    showValves(true); sayTurns();
     if (game.turned.length < ANSWERS.valves.length) return;
-    const right = game.turned.join() === ANSWERS.valves.join(); game.turned = [];
-    answer('pipes', right, 's_valveBad');
-    return;
+    if (answer('pipes', game.turned.join() === ANSWERS.valves.join(), 's_valveBad')) return;
+    game.turned = []; showValves(); return;           // all four spin back
   }
-  if (currentRoom() !== 'bath' || (game.mode !== 'play' && !bookOpen())) return;        // with the notebook open you still hear them, so you can write the order down
-  // The pipes repeat their knocking: one knock every 0.7 s, then a long pause.
-  const before = Math.floor(game.knockTime / 0.7); game.knockTime += dt; const now = Math.floor(game.knockTime / 0.7);
+  if (currentRoom() !== 'bath' || (game.mode !== 'play' && !bookOpen())) return;        // with the notebook open they go on, so you can write the order down
+  // The pipes repeat their knocking: one knock every second, then silence.
+  const before = Math.floor(game.knockTime / KNOCK); game.knockTime += dt; const now = Math.floor(game.knockTime / KNOCK);
   if (now !== before && now >= 0 && now < CONFIG.knocks.length) {
-    const n = CONFIG.knocks[now], pipe = W.valves[n - 1]; Sound.play('pipe', { vol: 0.8, rate: 0.7 + n * 0.15, vary: 0, at: pipe.position });
-    tween(0.6, k => { pipe.position.x = 7.12 - Math.abs(Math.sin(k * 28)) * 0.06 * (1 - k); pipe.userData.wheel.scale.setScalar(1 + 0.3 * (1 - k)); });
+    knock(CONFIG.knocks[now]);
     if (now === 0 && !game.heardPipes) { game.heardPipes = true; say('s_knocks'); }
   }
-  if (game.knockTime > CONFIG.knocks.length * 0.7 + 3) game.knockTime = -0.4;
+  if (game.knockTime > CONFIG.knocks.length * KNOCK + SILENCE) game.knockTime = -0.01;
+}
+/* One knock: sound, shaking pipe, glowing plate, rust that falls down. */
+function knock(n) {
+  const pipe = W.valves[n - 1], { wheel, plate } = pipe.userData; Sound.play('pipe', { vol: 0.8, rate: 0.7 + n * 0.15, vary: 0, at: pipe.position });
+  tween(0.8, k => {
+    pipe.position.x = 7.12 - Math.abs(Math.sin(k * 28)) * 0.06 * (1 - k); wheel.scale.setScalar(1 + 0.3 * (1 - k));
+    plate.emissive.setRGB(1.5, 0.95, 0.35).multiplyScalar(1 - k * k);
+  });
+  const crumbs = W.rust.map(m => ({ m, x: pipe.position.x - 0.05 - Math.random() * 0.1, z: pipe.position.z + (Math.random() - 0.5) * 0.16, y: 1.1 + Math.random() * 0.9, late: Math.random() * 0.25 }));
+  tween(0.9, k => { for (const { m, x, y, z, late } of crumbs) { const s = Math.max(0, k - late); m.position.set(x, Math.max(0.005, y - 4 * s * s), z); m.visible = k < 1; } });
 }
 
 /* ---------- punishment for guessing ---------- */
@@ -387,6 +418,7 @@ CONFIG.books.forEach((_, i) => { PROMPTS['book' + i] = PROMPTS.redbook; });
 const DONE_WHEN = { jar: 'jar', clock: 'clock', drawer2: 'drawer', redbook: 'book', oven: 'stove', 'knob-bird': 'stove', 'knob-fish': 'stove', 'knob-deer': 'stove', fridge: 'fridge', crankbox: 'crank', painting: 'painting', valve1: 'pipes', valve2: 'pipes', valve3: 'pipes', valve4: 'pipes', slot0: 'offerings', slot1: 'offerings', slot2: 'offerings', slot3: 'offerings', slot4: 'offerings' };
 function promptFor(id) {
   if (isSolved(DONE_WHEN[id])) return '';
+  if (id.startsWith('valve') && isTurned(Number(id.slice(5)))) return `<span><kbd>${t('k_rmb')}</kbd>${t('u_undo')}</span>`;
   const list = PROMPTS[id] && (state.seen.includes(id) || HIDING[id] || id.startsWith('knob-')) ? PROMPTS[id] : [['k_lmb', 'u_use']];
   return list.map(([k, u]) => `<span><kbd>${t(k)}</kbd>${t(u)}</span>`).join('');
 }

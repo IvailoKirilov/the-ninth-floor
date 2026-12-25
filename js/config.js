@@ -37,8 +37,8 @@ const CONFIG = {
   // Safe: each glowing digit has a symbol. The calendar gives the order of the symbols.
   safeCode: '6108', safeSymbols: ['deer', 'bird', 'cage', 'fish'], wallOrder: ['bird', 'fish', 'cage', 'deer'],
 
-  // Bathroom pipes: they knock in this order. The mirror says "backwards".
-  knocks: [1, 3, 3, 2, 4],
+  // Bathroom pipes: they knock in this order, every pipe once. The mirror says "backwards".
+  knocks: [1, 3, 2, 4],
 
   // Resonator: three waves. 1 = outer ring, 4 = core.
   waves: [[3, 2, 1], [1, 2, 3, 4], [4, 3]],

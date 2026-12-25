@@ -299,6 +299,13 @@ function drawChalk(g, w, h, background) {
   for (let n = 1; n <= 3; n++) number(n, x0 + step * (n - 0.5) * 1.1, y);
 }
 
+/* Plate above a valve: the Roman numeral, and in chalk: which turn it was (1, 2, 3...). 0 = not turned. */
+function drawValvePlate(c, n, turn) {
+  fill(c, 96, 128, '#b4ad95'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3a120d'; c.font = 'bold 58px "Oranienbaum", serif'; c.fillText(['I', 'II', 'III', 'IV'][n - 1], 48, 36);
+  c.fillStyle = '#3d4a42'; c.fillRect(6, 68, 84, 54);                      // a dark strip to write on
+  if (turn) { c.fillStyle = '#f4efdc'; c.font = 'bold 50px "PT Mono", monospace'; c.fillText(turn, 48, 97); }
+}
+
 /* Plate: animal on the rim. Only the dove's plate still has bones. */
 function drawPlate(c, name) {
   const bones = name === 'bird' ? CONFIG.doveBones : 0, disc = (r, color) => { c.fillStyle = color; c.beginPath(); c.arc(80, 80, r, 0, 7); c.fill(); };

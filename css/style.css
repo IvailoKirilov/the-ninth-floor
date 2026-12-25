@@ -251,3 +251,6 @@ body[data-mode=ride] #hud{display:block!important}body[data-mode=ride] :is(#cros
 .ring>i{position:absolute;z-index:3;left:50%;top:calc(var(--d)/16);transform:translate(-50%,-50%);width:calc(var(--d)/11);height:calc(var(--d)/11);display:grid;place-items:center;border-radius:50%;background:#17120e;border:2px solid #ffcb4d;color:#ffcb4d;font:700 calc(var(--d)/15)/1 var(--mono);pointer-events:none}
 .ring .ring .ring .ring>i{left:36%;top:34%}.ring>i:empty{display:none}.ring>i.mute{border-color:transparent;color:#cdc9b4}
 .note.chalk canvas{width:auto;max-height:calc(100vh - 300px);margin-inline:auto}
+/* ---------- notebook in the bathroom: at the side, on a light background, so that the pipes stay in sight ---------- */
+#overlay.aside{background:linear-gradient(90deg,transparent 45%,rgba(24,22,19,.45));justify-content:end;padding-right:24px}
+#overlay.aside .notebook{width:clamp(300px,34vw,460px)!important;padding:20px 22px}#overlay.aside .notebook .page{width:min(100%,calc((100vh - 330px)*5/6))}

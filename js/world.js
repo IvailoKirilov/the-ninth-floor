@@ -423,10 +423,12 @@ function buildBath() {
   for (let i = 0; i < 4; i++) {
     const v = group(g, 7.12, 1.05, 3.2 + i * 0.42, FACE.west); interactive('valve' + (i + 1), R, v); cyl(v, 0.03, 0.03, 2.6, MAT.metal, 0, -1.05, 0, 7); cyl(v, 0.045, 0.045, 0.09, MAT.metal, 0, -0.045, 0, 7);
     const wheel = group(v, 0, 0, 0.09); mesh(wheel, new THREE.TorusGeometry(0.085, 0.014, 5, 10), MAT.red, 0, 0, 0); for (const a of [0, Math.PI / 2]) box(wheel, 0.16, 0.016, 0.012, MAT.red, 0, -0.008, 0).rotation.z = a; cyl(v, 0.014, 0.014, 0.1, MAT.metal, 0, -0.05, 0.05, 5).rotation.x = Math.PI / 2;
-    picture(v, 0.1, 0.1, makeTexture(64, 64, c => { fill(c, 64, 64, '#b4ad95'); c.fillStyle = '#3a120d'; c.font = 'bold 40px "Oranienbaum", serif'; c.textAlign = 'center'; c.fillText(['I', 'II', 'III', 'IV'][i], 32, 46); }, 0.1 * TINY, 0.1 * TINY), 0, 0.24, 0.0365); box(v, 0.104, 0.104, 0.007, MAT.metal, 0, 0.188, 0.032); cyl(v, 0.036, 0.036, 0.03, MAT.black, 0, 0.225, 0, 8); box(v, 0.3, 0.3, 0.12, MAT.hidden, 0, -0.15, 0.06);
-    v.userData.wheel = wheel; W.valves.push(v);
+    const tex = makeTexture(96, 128, c => drawValvePlate(c, i + 1, 0), 0.15 * TINY, 0.2 * TINY); v.userData.plate = picture(v, 0.15, 0.2, tex, 0, 0.27, 0.0365, { emissive: 0, emissiveMap: tex }).material; box(v, 0.158, 0.208, 0.007, MAT.metal, 0, 0.166, 0.032); for (const y of [0.2, 0.31]) cyl(v, 0.036, 0.036, 0.03, MAT.black, 0, y, 0, 8); box(v, 0.3, 0.3, 0.12, MAT.hidden, 0, -0.15, 0.06);
+    v.userData.wheel = wheel; v.userData.tex = tex; W.valves.push(v);
   }
   block(7.05, 3.05, 7.2, 4.65);
+  const rust = material({ color: 0x8a5228 }); W.rust = [];                // crumbs that fall from the pipe that knocks (updatePipes)
+  for (let i = 0; i < 12; i++) { const m = box(g, 0.014, 0.014, 0.014, rust, 0, 0, 0); m.visible = m.castShadow = false; W.rust.push(m); }
   // Small things
   bucketHandle(buildBucket(g, MAT.metal, 0.14, 0.26, 6.9, 0, 4.95), 0.14, 0.26, 1.2); block(6.72, 4.8, 7.2, 5.3); box(g, 0.3, 0.46, 0.012, MAT.fabric, 5.67, 0.98, 5.255); box(g, 0.3, 0.3, 0.012, MAT.fabric, 5.67, 1.14, 5.215); box(g, 0.3, 0.014, 0.05, MAT.fabric, 5.67, 1.435, 5.235); cyl(g, 0.009, 0.009, 0.4, MAT.chrome, 5.67, 1.225, 5.235, 6).rotation.z = Math.PI / 2; for (const x of [5.48, 5.86]) box(g, 0.02, 0.03, 0.07, MAT.chrome, x, 1.41, 5.265); box(g, 0.6, 0.02, 0.42, MAT.fabric, 6.1, 0.004, 4.35);
   W.bathBulb = material({ color: 0x665f50, emissive: 0xe8e0b0, emissiveIntensity: 0 }); ball(g, 0.055, W.bathBulb, 6, 2.47, 4, 7).castShadow = false; cyl(g, 0.05, 0.03, 0.09, MAT.white, 6, 2.51, 4, 8);

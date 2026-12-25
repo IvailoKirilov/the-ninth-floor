@@ -81,12 +81,20 @@ function drawDrops(g) {
   for (let i = 0; i < 17; i++) { let x = 12 + rnd() * (GLASS.w - 24), y = rnd() * 220; const end = y + 30 + rnd() * 130, size = 1.2 + rnd() * 1.8; g.strokeStyle = `rgba(0,0,0,${0.3 + rnd() * 0.35})`; g.lineWidth = size; g.beginPath(); g.moveTo(x, y); while ((y += 7) < end) { x += (rnd() - 0.5) * 2.4; g.lineTo(x, y); } g.stroke(); g.fillStyle = 'rgba(0,0,0,.65)'; g.beginPath(); g.ellipse(x, y, size, size * 1.6, 0, 0, 7); g.fill(); }
   for (let i = 0; i < 130; i++) { g.fillStyle = `rgba(0,0,0,${0.12 + rnd() * 0.3})`; g.beginPath(); g.arc(rnd() * GLASS.w, rnd() * GLASS.h, 0.7 + rnd() * 1.5, 0, 7); g.fill(); }
 }
+/* Under the word: a pipe with a valve, drawn with the same red finger. It says WHAT is backwards. */
+function drawValveSign(g, x, y) {
+  g.strokeStyle = '#c0241a'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath();
+  for (const s of [-1, 1]) { g.moveTo(x + s * 68, y + 34); g.lineTo(x + s * 67, y + 58); g.moveTo(x - 76, y + 46 + s * 9); g.lineTo(x + 76, y + 45 + s * 9); }   // the pipe
+  g.moveTo(x, y + 34); g.lineTo(x, y + 20); g.moveTo(x + 24, y - 3); g.arc(x, y - 3, 23, 0, 6.4);                                                             // stem and wheel
+  for (const a of [0.8, 2.37]) { g.moveTo(x - Math.cos(a) * 22, y - 3 - Math.sin(a) * 22); g.lineTo(x + Math.cos(a) * 22, y - 3 + Math.sin(a) * 22); }        // spokes
+  g.stroke();
+}
 function drawGlass() {
   const g = glass.canvas.getContext('2d'), m = glass.mist.getContext('2d'), { w, h } = GLASS, s = game.steam;
   g.clearRect(0, 0, w, h); g.drawImage(glass.base, 0, 0);
   if (s > 0.02) {
     // Red word, written the wrong way round. It only holds on to steam.
-    g.save(); g.globalAlpha = THREE.MathUtils.clamp(s * 1.6 - 0.5, 0, 1); g.translate(w, 0); g.scale(-1, 1); g.fillStyle = '#c0241a'; g.font = '56px "Bad Script", cursive'; g.textAlign = 'center'; g.fillText(t('backwards'), w / 2, 214, w - 24); g.restore();
+    g.save(); g.globalAlpha = THREE.MathUtils.clamp(s * 1.6 - 0.5, 0, 1); g.translate(w, 0); g.scale(-1, 1); g.fillStyle = '#c0241a'; g.font = '56px "Bad Script", cursive'; g.textAlign = 'center'; g.fillText(t('backwards'), w / 2, 214, w - 24); drawValveSign(g, w / 2, 272); g.restore();
     // Steam climbs from the sink upwards, without a hard edge, minus everything you wiped off
     const front = h * (1 - s * 1.7), fog = m.createLinearGradient(0, front, 0, front + h * 0.7), thick = Math.min(1, s * 1.15);
     for (let i = 0; i <= 6; i++) { const k = i / 6; fog.addColorStop(k, `rgba(${150 + k * 22},${158 + k * 20},${148 + k * 20},${thick * 0.97 * k * k * (3 - 2 * k)})`); }
@@ -126,6 +134,12 @@ function wipeGlass(a, b) {
   for (const [size, alpha] of [[58, 0.25], [46, 0.5], [34, 1]]) { g.lineWidth = size; g.strokeStyle = `rgba(0,0,0,${alpha})`; g.beginPath(); g.moveTo(a.x, a.y - 8); g.lineTo(b.x + 0.1, b.y - 8); g.stroke(); }   // soft edge
   for (let i = 0; i <= 8; i++) { const x = a.x + (b.x - a.x) * i / 8, y = a.y + (b.y - a.y) * i / 8 - 8; if (Math.abs(y - 200) < 44) glass.cells.add(Math.floor(x / (GLASS.w / 10))); }
   if (glass.cells.size >= 8 && canSolve('bmirror')) solve('bmirror');
+}
+/* Solved: the steam thins out softly and uncovers the whole word and the valve under it. */
+function clearGlass() {
+  const g = glass.wiped.getContext('2d'), soft = g.createLinearGradient(0, 120, 0, 360);
+  [[0, 0], [0.18, 1], [0.86, 1], [1, 0]].forEach(([at, a]) => soft.addColorStop(at, `rgba(0,0,0,${a})`));
+  tween(2, k => { g.save(); g.globalAlpha = k * k * 0.2; g.fillStyle = soft; g.fillRect(0, 120, GLASS.w, 240); g.restore(); drawGlass(); });
 }
 function resetGlass() { glass.cells.clear(); glass.wiped.getContext('2d').clearRect(0, 0, GLASS.w, GLASS.h); glass.drawn = 0; }
 

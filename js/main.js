@@ -215,7 +215,7 @@ function frame(ms) {
   const dt = Math.min(0.05, (ms - last) / 1000 || 0.016), time = ms / 1000; last = ms;
   updateTweens(dt);
   if (game.mode === 'menu') { camera.position.set(0.9, 1.5, 1.35); camera.rotation.set(-0.05 + Math.sin(time * 0.3) * 0.01, 1.12 + Math.sin(time * 0.13) * 0.05, 0); }
-  else { if (game.mode === 'play') state.seconds += dt; if (game.mode === 'inspect') updateInspect(dt); else if (game.mode !== 'pause') updatePlayer(dt); }
+  else { if (game.mode === 'play') state.seconds += dt; if (game.mode === 'inspect' || game.peek) updateInspect(dt); else if (game.mode !== 'pause') updatePlayer(dt); }
   if (game.quake > 0) { game.quake = Math.max(0, game.quake - dt); const q = Math.min(0.025, game.quake * 0.04); camera.position.x += (Math.random() - 0.5) * q; camera.position.y += (Math.random() - 0.5) * q; }
   updateRide(dt); camera.updateMatrixWorld(); Sound.listen(camera); updateFocus(); updateGaze(dt); updateLabel(); updateWorld(dt, time);
   updateReflections(dt);                                              // mirror.js

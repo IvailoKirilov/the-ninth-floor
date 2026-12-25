@@ -94,7 +94,15 @@ function fillBook(where) {
 /* ---------- where it opens ---------- */
 function openBook() {
   if (!openOverlay('notebook', '')) return;
+  if (currentRoom() === 'bath') { overlay.classList.add('aside'); if (!isSolved('pipes') && !game.hidden && !game.hunt) lookAtPipes(); }
   fillBook(panel); panel.insertAdjacentHTML('beforeend', `<button class="close">${t('close')}</button>`); Sound.paper();
+}
+/* In the bathroom the notebook stands at the right side. The camera steps back until all four pipes fit in the free part on the left. */
+function lookAtPipes() {
+  const free = panel.getBoundingClientRect().left / innerWidth, half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;      // half = how much the camera sees to one side, 1 m away
+  const dist = clamp(1.7 / (2 * half * free), 1.2, 1.6), mid = (W.valves[0].position.z + W.valves[3].position.z) / 2;
+  const to = new THREE.Vector3(7.12 - dist, 1.4, mid + (1 - free) * half * dist), turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
+  game.look = { k: 0, p0: camera.position.clone(), q0: camera.quaternion.clone(), p1: to, q1: turn, dist, id: 'pipes' }; game.peek = true;             // updateInspect() (hunt.js) moves the camera
 }
 /* Is the notebook on the screen now, full size or beside something? */
 const bookOpen = () => game.mode === 'overlay' && (panel.classList.contains('notebook') || (!$('side').hidden && $('side').dataset.key === 'book'));

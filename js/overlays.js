@@ -11,6 +11,7 @@ const svgIcon = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24"
 function openOverlay(kind, html) {
   if (game.mode !== 'play' && game.mode !== 'overlay') return false;
   game.mode = 'overlay'; player.keys.clear(); releaseJar(); updateFocus();
+  game.peek = false; overlay.classList.remove('aside');                      // both only for the notebook in the bathroom
   overlayCleanup = null; $('side').hidden = true; $('side').innerHTML = '';
   // While solving a puzzle, every note found so far stays within reach.
   // They wait behind ONE button, so that they can never cover the panel, however many there are.
@@ -21,7 +22,7 @@ function openOverlay(kind, html) {
 }
 function closeOverlay() {
   if (game.mode !== 'overlay') return;
-  overlayCleanup?.(); overlayCleanup = null; overlay.hidden = true; panel.innerHTML = ''; game.mode = 'play'; grabMouse(); updateHud();
+  overlayCleanup?.(); overlayCleanup = null; overlay.hidden = true; panel.innerHTML = ''; game.mode = 'play'; game.peek = false; grabMouse(); updateHud();
 }
 /* Close only when the dark background itself was clicked:
    target = what was clicked, currentTarget = where the listener is. */
