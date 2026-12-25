@@ -30,7 +30,8 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, aim, click
     await report('yes'); ok(!await solved('report') && /TRUTH|ИСТИНАТА/.test(await msg()) && await js(() => !game.strikes.report), 'first lie: ' + await msg() + ' No strike.');
     await report('yes', { count: '2' }); ok(!await solved('report') && await js(() => game.strikes.report) === 1, 'something changed: not the same lie');
     await report('yes'); ok(!await solved('report'), 'so it is asked again'); await close(); await open(); await p.click('.btns [type=submit]'); await wait(300); ok(await solved('report'), 'the same lie twice is accepted');
-    for (let i = 0; i < 60 && !await js(() => game.flat37); i++) await wait(1000); await wait(3600); await shot('end2_room'); await wait(7600); await shot('end2_mirror');
+    for (let i = 0; i < 60 && !await js(() => game.flat37); i++) await wait(1000);
+    const inside = await js(() => { let n = 0; scene.updateMatrixWorld(true); W.living.traverseVisible(o => { if (!o.isMesh) return; const v = new THREE.Vector3(), q = o.geometry.attributes.position; for (let i = 0; i < q.count; i++) if (v.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld).z < -2.7) n++; }); return n; }); ok(inside === 0, 'nothing of the living room reaches into the lift'); await wait(3600); await shot('end2_room'); await wait(7600); await shot('end2_mirror');
     ok(await js(() => game.flat37 && Math.abs(W.selfParts.leaf.rotation.y) < 0.05), 'flat 37, and the cage is shut'); await atTheEnd(/Signed|Подписано/, 2);
   }
   if (n === '3') {

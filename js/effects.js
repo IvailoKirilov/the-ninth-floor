@@ -154,7 +154,8 @@ async function endWithTheThree() {
 /* Ending 2: the lift does not stop at 0. The doors open on the living room where the game began. */
 async function endInFlat37() {
   await countFloors([9, 8, 7, 6, 5, 4, 3, 2, 1, 0, '−1', '−2', '−3']);
-  Sound.thud(); game.flat37 = true; for (const o of landingParts()) o.visible = false;
+  Sound.thud(); game.flat37 = true; W.kdoor.visible = false;                              // the open kitchen door would reach into the lift
+  for (const o of landingParts()) o.visible = false;
   // The whole room is turned and put in front of the lift, with its two lamps
   W.living.position.set(8.6, 0, 0.62); W.living.rotation.y = Math.PI / 2; W.lampLight.position.set(6.5, 1.55, 3.22); W.tvLight.position.set(7.6, 0.95, -1.48); refreshShadows();
   await film(0.8); moveDoors(0.7, 2.5); await film(4);
