@@ -88,6 +88,7 @@ function delegate(e) {
   state.events++;
   if (e.type === 'click' && !state.seen.includes(el.dataset.id)) state.seen.push(el.dataset.id);   // now show its controls
   Sound.at = focusPoint.clone(); action(e, el); Sound.at = null;                                   // sound comes from the object
+  if (['click', 'contextmenu', 'wheel'].includes(e.type)) save();                                   // half-finished work goes into the save (state.js, WIP)
 }
 
 /* BUBBLING: the cabinet itself does not care which drawer or book was touched.

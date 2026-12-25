@@ -34,7 +34,7 @@ const TEXT = {
   a_bird: ['Гълъб', 'Dove'], a_fish: ['Шаран', 'Carp'], a_deer: ['Елен', 'Stag'], floor: ['етаж', 'floor'],
 
   // object labels
-  o_letter: ['Бележка', 'Note'], o_painting: ['Портрет', 'Portrait'], o_clock: ['Стенен часовник', 'Wall clock'],
+  o_letter: ['Бележка', 'Note'], o_notebook: ['Моята тетрадка', 'My notebook'], o_painting: ['Портрет', 'Portrait'], o_clock: ['Стенен часовник', 'Wall clock'],
   o_cabinet: ['Секция', 'Cabinet'], o_drawer1: ['Горно чекмедже', 'Top drawer'], o_drawer2: ['Средно чекмедже', 'Middle drawer'], o_drawer3: ['Долно чекмедже', 'Bottom drawer'],
   o_books: ['Книги', 'Books'], o_redbook: ['Книга', 'Book'], o_tv: ['Телевизор', 'Television'], o_vcr: ['Видео', 'VCR'],
   o_phone: ['Телефон', 'Telephone'], o_window: ['Прозорец', 'Window'], o_radio: ['Радио', 'Radio'], o_kdoor: ['Врата към кухнята', 'Kitchen door'],
@@ -56,6 +56,10 @@ const TEXT = {
   r_nine: ['Не спря. Но блокът има само осем етажа.', 'It did not stop. But the building only has eight floors.'],
   s_intro: ['Главата ми… Това не е моят апартамент. Но табелката на вратата е с моето име.', 'My head… This is not my flat. But the nameplate on the door is mine.'],
   s_paintMove: ['Помръднах. Той също.', 'I moved. So did he.'],
+  // the notebook introduces itself
+  s_myBook: ['Тетрадката ми. Поне тя е тук. (N)', 'My notebook. At least that is here. (N)'], bookFirst: ['Записвай всичко. Този път.', 'Write everything down. This time.'],
+  s_writeIt: ['Да си го запиша. (N)', 'I should write that down. (N)'],
+  s_pinTip: ['„Дръж пред очите“ оставя този лист в ъгъла на екрана.', '“Keep in sight” leaves this page in the corner of the screen.'],
   s_paint: ['Стрелките в клетката се появиха. Кога съм виждал този час?', 'Hands appeared inside the cage. Where have I seen that hour?'],
   s_clockLocked: ['Стрелките се връщат обратно. Не знам кой час търся.', 'The hands slide back. I don’t know which hour I am looking for.'],
   s_clockHold: ['Хлабави са. Ако ги държа, докато ги въртя… На циферблата е гравирано „R“.', 'They are loose. If I hold them while I roll them… There is an “R” engraved on the dial.'],
@@ -93,6 +97,7 @@ const TEXT = {
   s_oven: ['Топло е. На тавата лежи шаран от кост.', 'Warm. On the tray lies a carp carved from bone.'],
   s_fridge: ['Няма дръжка. Само две магнитни стрелки: нагоре и надолу.', 'No handle. Only two arrow magnets: up and down.'],
   s_fridgeBad: ['Не. Асансьорът не пътува така.', 'No. That is not how the lift travelled.'],
+  s_fridgeForgot: ['Отместих поглед и хладилникът забрави. Отначало.', 'I looked away and the fridge forgot. From the beginning.'],
   s_fridgeOk: ['Вместо храна – манивела, покрита със скреж.', 'No food. Just a crank, covered in frost.'],
   s_safeLight: ['Кодът е верен, но сейфът мълчи. Знае, че съм тук. Вижда светлината.', 'The code is right, but the safe is silent. It knows I am here. It sees the light.'],
   s_safeBad: ['Нещо вътре се изсмя с четири щраквания.', 'Something inside laughed in four clicks.'],

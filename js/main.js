@@ -7,7 +7,8 @@ const freshGame = () => ({
   gaze: 0, clockHeld: false, clockRest: 0, minutes: 0, handsAt: 0, tapeIn: false, shake: null,
   knobs: { bird: 0, fish: 0, deer: 0 }, knobTime: 0, arrows: [], light: false,
   charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
-  strikes: {}, hunt: null, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [], knockTime: 0, jarTime: 3,
+  strikes: {}, hunt: null, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [],
+  rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [] }, knockTime: 0, jarTime: 3,
   ghost: null, ghostSpot: 0, ghostTime: 0, ghostSeen: 0, blackout: 0, quake: 0,
 });
 const game = freshGame();
@@ -25,6 +26,7 @@ function showItems(items) {
 }
 function updateHud() {
   document.body.dataset.mode = game.mode; document.body.dataset.hidden = game.hidden ? 1 : 0;
+  $('keys').classList.toggle('on', state.notes.includes('letter'));
   $('clickme').hidden = !(['play', 'ride'].includes(game.mode) && !hasMouse());
     $('inv').innerHTML = inventory().filter(i => (!game.slots.includes(i) || isSolved('offerings')) && !(i === 'fuse' && game.fuseIn)).map(i => { const fig = FIGURES.includes(i); return `<li class="${game.held === i ? 'held' : ''}" title="${t('i_' + i)}">${itemIcon(i)}${fig ? `<kbd>${FIGURES.indexOf(i) + 1}</kbd>` : ''}<span>${t('i_' + i)}</span></li>`; }).join('');
 }
@@ -66,7 +68,7 @@ function setupMenu() {
     const action = e.target.closest('[data-do]')?.dataset.do; if (!action) return;
     Sound.start();
     if (action === 'controls') { $('controls').hidden = !$('controls').hidden; return; }
-    if (action === 'new') { clearSave(); if (game.started) return location.reload(); startGame(null); }
+    if (action === 'new') { clearSave(); if (game.started) { game.started = false; return location.reload(); } startGame(null); }     // not started = autosave() stays quiet
     if (action === 'continue') startGame(loadSave());
     if (action === 'resume') { game.mode = 'play'; showMenu(false); grabMouse(); updateHud(); }
   });
@@ -76,19 +78,31 @@ function setupMenu() {
 function showMenu(on) {
   $('menu').hidden = !on; $('menuTitle').dataset.t = game.started ? 'paused' : 'title'; $('menu').classList.toggle('paused', game.started);
   const show = (name, v) => { $('menu').querySelector(`[data-do=${name}]`).hidden = !v; };
-  show('resume', game.started); show('continue', !game.started && !!loadSave()?.solved.length); show('new', true);
+  show('resume', game.started); show('continue', !game.started && !!loadSave()); show('new', true);
   $('menu').querySelector('[data-do=new]').dataset.t = game.started ? 'restart' : 'newGame'; applyLanguage();
 }
 function pauseGame() { game.mode = 'pause'; player.keys.clear(); game.breath = false; releaseJar(); updateFocus(); showMenu(true); updateHud(); }
 
 function startGame(saved) {
-  state = saved || freshState(); game.started = true; game.mode = 'play'; W.neighbour.visible = false;
-  for (const id of state.solved) EFFECTS[id](true);
-  if (isSolved('bmirror')) { game.bathOpen = true; W.bdoor.rotation.y = -1.7; W.bdoorBlock.on = false; }
+  state = saved || freshState(); const at = state.at;
+  Object.assign(game, state.wip, { started: true, mode: 'play' }); W.neighbour.visible = false;          // 1. the half-finished work
+  for (const id of state.solved) EFFECTS[id](true);                                                       // 2. the solved puzzles, they win
+  if (isSolved('bmirror')) game.bathOpen = true;
+  showWork();                                                                                             // 3. the room shows all of it
   const spawn = isSolved('frontdoor') ? [8.3, 1.4, -1.7] : isSolved('phone') ? [4.1, 1.4, -1.6] : [1.2, -0.7, 2.6];
-  [player.x, player.z, player.yaw] = spawn; player.pitch = -0.12;
-  showTVKnobs(); showPin(); showStolen(); showMenu(false); grabMouse(); updateHud(); refreshShadows();
+  [player.x, player.z, player.yaw, player.pitch] = at || [...spawn, -0.12];
+  if (at && !isOpen(currentRoom())) [player.x, player.z] = spawn;                                         // only an edited save can stand behind a locked door
+  showPin(); showStolen(); showMenu(false); grabMouse(); updateHud(); refreshShadows();
   if (saved) setTimeout(() => say('s_saved'), 700); else startRide();                       // a new game begins in the lift (intro.js)
+}
+const isOpen = room => ({ kitchen: isSolved('phone'), bath: game.bathOpen, landing: isSolved('frontdoor'), lift: isSolved('rings') })[room] ?? true;
+/* Draw everything that is half done: hands, knobs, switches, water, door, valves, figures. */
+function showWork() {
+  setHands(game.minutes); showTVKnobs(); showValves(true); drawSlots();
+  for (const name in game.knobs) showKnob(name);
+  game.breakers.forEach((_, i) => showBreaker(i, true));
+  W.boilerKey.rotation.x = game.boiler ? 0.35 : 0; W.stream.visible = game.hot; if (game.hot) W.taphot.rotation.y = -2.4;
+  if (game.bathOpen) { W.bdoor.rotation.y = -1.7; W.bdoorBlock.on = false; }
 }
 function showEnd() {
   game.mode = 'end'; updateHud(); const s = Math.round(state.seconds);
@@ -177,6 +191,7 @@ function updateWorld(dt, time) {
   near(W.ambient, kitchenIsDark() && r === 'kitchen' ? 0.08 : 0.34, 4);
   const glow = kitchenIsDark() ? 0.95 : 0; for (const m of W.glow) m.opacity += (glow - m.opacity) * Math.min(1, dt * (glow ? 1.4 : 8));
 
+  W.notebook.material.emissiveIntensity = state.told.includes('s_myBook') && !state.told.includes('book') ? 0.35 + 0.25 * Math.sin(time * 3) : 0;      // "look, here I am", until it is opened
   updateClock(dt); if (!isSolved('clock')) W.pendulum.rotation.z = Math.sin(time * 3.1) * 0.14;
   W.fuseSlot.visible = isSolved('fuse') || fuseIn();
   const drip = (time * 0.6) % 1; W.drop.position.y = 0.205 - drip * drip * 0.32;                      // from the tap down into the basin

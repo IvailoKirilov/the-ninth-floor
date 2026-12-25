@@ -23,6 +23,8 @@ function openOverlay(kind, html) {
 function closeOverlay() {
   if (game.mode !== 'overlay') return;
   overlayCleanup?.(); overlayCleanup = null; overlay.hidden = true; panel.innerHTML = ''; game.mode = 'play'; game.peek = false; grabMouse(); updateHud();
+  if (panel.classList.contains('letter')) once('s_myBook');                  // the welcome note was read: now the notebook beside it glows
+  save();
 }
 /* Close only when the dark background itself was clicked:
    target = what was clicked, currentTarget = where the listener is. */
@@ -100,7 +102,7 @@ function openTV() {
     if (was !== 0 && off(k) === 0) Sound.click();                    // the knob "catches" the signal
   });
   // Only letting go counts as an answer.
-  form.addEventListener('change', () => { if (all().every(d => d === 0) && solve('tv')) { for (const i of form.elements) i.disabled = true; $('tvMsg').innerHTML = t('tvDone'); } });
+  form.addEventListener('change', () => { save(); if (all().every(d => d === 0) && solve('tv')) { for (const i of form.elements) i.disabled = true; $('tvMsg').innerHTML = t('tvDone'); } });
   /* HTML has no round control. Under every knob there is a real <input type="range">: it gives us the keyboard,
      its value and its events. We only teach it to be turned: hold the knob and go round it, or use the wheel. */
   const set = (input, v) => { v = clamp(v, 0, 100); if (v === Number(input.value)) return; input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -219,7 +221,7 @@ function openMail() {
   const area = panel, place = e => e.target.closest('.mbox, #letters');
   const over = e => { const p = place(e); for (const m of $('boxes').children) m.classList.toggle('over', m === p); if (p) e.preventDefault(); };   // preventDefault = "you may drop here"
   const leave = e => place(e)?.classList.remove('over');
-  const drop = e => { const p = place(e), who = e.dataTransfer.getData('text/plain'); if (!p || !people.includes(who)) return; e.preventDefault(); where[who] = Number(p.dataset.floor) || null; Sound.paper(); draw(); };
+  const drop = e => { const p = place(e), who = e.dataTransfer.getData('text/plain'); if (!p || !people.includes(who)) return; e.preventDefault(); where[who] = Number(p.dataset.floor) || null; Sound.paper(); draw(); save(); };
   area.addEventListener('dragstart', start); area.addEventListener('dragover', over); area.addEventListener('dragleave', leave); area.addEventListener('drop', drop);
   overlayCleanup = () => { area.removeEventListener('dragstart', start); area.removeEventListener('dragover', over); area.removeEventListener('dragleave', leave); area.removeEventListener('drop', drop); };
   $('deliver').addEventListener('click', () => {
@@ -249,21 +251,23 @@ function openRings() {
       <fieldset><legend><b>3</b>${t('touchRing')}</legend></fieldset>
       <div class="heard"><span>${t('wavesT')}</span><button type="button" id="again3">${t('ringsAgain')}</button><div id="waves"></div></div></form></div><p id="ringMsg">${t('ringsHelp')}</p><button class="close">${t('close')}</button>`)) return;
   const rings = [...panel.querySelectorAll('.ring')], form = $('ringForm');
-  let direction = 'capture', felt = 0, wave = [], played = [], step = 0, clean = true, playing = false, muffled = false;
-  const lamps = () => { $('waves').innerHTML = CONFIG.waves.map((w, i) => `<span class="${i < step ? 'on' : i === step ? 'now' : ''}"><b>${'I'.repeat(i + 1)}</b>${played[i] ? played[i].map(name).join(' ') : '…'}</span>`).join(''); $('again3').disabled = !step; };
+  const mine = game.rings, waves = $('waves');                   // mine = { direction, felt, played }: kept when you leave, and in the save
+  let wave = [], playing = false, muffled = false;
+  form.dir.value = mine.direction; form.felt.value = mine.felt;
+  const lamps = () => { const step = mine.played.length; waves.innerHTML = CONFIG.waves.map((w, i) => `<span class="${i < step ? 'on' : i === step ? 'now' : ''}"><b>${'I'.repeat(i + 1)}</b>${mine.played[i] ? mine.played[i].map(name).join(' ') : '…'}</span>`).join(''); $('again3').disabled = !step; };
   // The order of the last wave, written on the rings like in the chalk drawing: a yellow number, or an x for a silent ring.
   // The <i> elements have pointer-events: none, so event.target is always a ring.
   const showOrder = heard => rings.forEach((r, i) => { const n = heard ? heard.indexOf(i + 1) : -1, mark = r.firstElementChild; mark.textContent = !heard ? '' : n < 0 ? '×' : n + 1; mark.className = n < 0 ? 'mute' : ''; });
   const busy = on => { playing = on; rings[0].classList.toggle('busy', on); };
-  $('again3').addEventListener('click', () => { if (playing) return; step = 0; clean = true; played = []; lamps(); showOrder(null); Sound.click(); });
-  const showFelt = () => rings.forEach(r => r.classList.toggle('felt', Number(r.dataset.ring) === felt)); lamps();
-  form.addEventListener('change', e => { if (e.target.name === 'dir') direction = e.target.value; else felt = Number(e.target.value); showFelt(); Sound.click(); });
+  $('again3').addEventListener('click', () => { if (playing) return; mine.played = []; lamps(); showOrder(null); Sound.click(); save(); });
+  const showFelt = () => rings.forEach(r => r.classList.toggle('felt', Number(r.dataset.ring) === mine.felt)); showFelt(); lamps(); showOrder(mine.played.at(-1));
+  form.addEventListener('change', e => { if (e.target.name === 'dir') mine.direction = e.target.value; else mine.felt = Number(e.target.value); showFelt(); Sound.click(); save(); });
 
   function sound(e, phase) {
-    if (playing || direction !== phase) return;
+    if (playing || mine.direction !== phase) return;
     const ring = Number(e.currentTarget.dataset.ring);          // currentTarget = the ring that is hearing the event now
     logEvent(e, phase); state.events++;
-    if (ring === felt) { e.stopPropagation(); muffled = true; return; }      // the felt: this ring is silent, and the wave never reaches the next ones
+    if (ring === mine.felt) { e.stopPropagation(); muffled = true; return; }      // the felt: this ring is silent, and the wave never reaches the next ones
     wave.push(ring);
   }
   // The ring under the mouse lights up: event.target is always the innermost one
@@ -278,23 +282,26 @@ function openRings() {
     if (playing) return; 
     setTimeout(() => {
       const soft = muffled; muffled = false; if (soft) setTimeout(() => Sound.thud(), wave.length * 260);
-      if (!wave.length) return; const heard = wave; wave = []; busy(true); showOrder(null);
+      if (!wave.length) return; const heard = wave; wave = []; busy(true); showOrder(null); mine.played.push(heard); save();
       heard.forEach((n, i) => setTimeout(() => { Sound.chime(n); const r = rings[n - 1]; r.classList.add('lit'); setTimeout(() => r.classList.remove('lit'), 420); }, i * 260));
       setTimeout(() => {
-        busy(false); if (!$('waves')) return;
-        // The lamp only says "heard". Right or wrong is known after all three waves.
-        if (heard.join() !== CONFIG.waves[step].join()) clean = false;
-        played[step] = heard; step++; lamps(); showOrder(heard); if (step < CONFIG.waves.length) return;
-        busy(true); setTimeout(() => {
-          if (!$('waves')) return; const all = clean; step = 0; clean = true;
-          if (all && canSolve('rings')) { closeOverlay(); solve('rings'); return; }
-          // Show the mistake inside the panel first, then count it
-          Sound.bad(); $('waves').classList.add('bad'); $('ringMsg').innerHTML = t('s_ringsBad');
-          setTimeout(() => { if (!$('waves')) return; played = []; busy(false); lamps(); showOrder(null); $('waves').classList.remove('bad'); $('ringMsg').innerHTML = t('ringsHelp'); wrong('rings', 's_ringsBad'); }, 1500);
-        }, 700);
+        busy(false); if (!waves.isConnected) return;               // the panel was closed; the wave is already in mine.played
+        lamps(); showOrder(heard); if (mine.played.length === CONFIG.waves.length) check();
       }, heard.length * 260 + 250);
     }, 0);
   }
+  // The lamps only say "heard". Right or wrong is known after all three waves.
+  function check() {
+    busy(true); setTimeout(() => {
+      if (!waves.isConnected) return;
+      const right = mine.played.every((w, i) => w.join() === CONFIG.waves[i].join()); mine.played = [];
+      if (right && canSolve('rings')) { closeOverlay(); solve('rings'); return; }
+      // Show the mistake inside the panel first, then count it
+      Sound.bad(); waves.classList.add('bad'); $('ringMsg').innerHTML = t('s_ringsBad');
+      setTimeout(() => { if (!waves.isConnected) return; busy(false); lamps(); showOrder(null); waves.classList.remove('bad'); $('ringMsg').innerHTML = t('ringsHelp'); wrong('rings', 's_ringsBad'); }, 1500);
+    }, 700);
+  }
+  if (mine.played.length === CONFIG.waves.length) check();       // closed right after the third wave: check it now
 }
 
 /* ---------- FINAL FORM: input + change + pointer signature + submit ---------- */
@@ -305,24 +312,40 @@ function openReport() {
     <label class="row">${t('repLast')}<select id="repLast">${['bird', 'wolf', 'fish', 'deer'].map(n => `<option value="${n}">${t('n_' + n)}</option>`).join('')}</select></label>
     <fieldset class="row"><legend>${t('repChecked')}</legend><label><input type="radio" name="checked" value="yes" checked>${t('yes')}</label><label><input type="radio" name="checked" value="no">${t('no')}</label></fieldset>
     <div class="row sign"><span>${t('repSign')}</span><canvas id="sign" width="360" height="100"></canvas>${svgIcon('stamp', 'inkstamp')}</div><div class="btns"><button type="reset">${t('clearSign')}</button><button type="submit">${t('submit')}</button></div><p id="repMsg"></p></form><button class="close">${t('close')}</button>`)) return;
-  const time = $('repTime'), form = $('repForm'), sign = $('sign'), g = sign.getContext('2d'); let ink = 0, last = null, honest = false;
-  const clear = () => { ink = 0; g.clearRect(0, 0, 360, 100); g.font = '15px "PT Mono", monospace'; g.fillStyle = 'rgba(40,20,10,.62)'; g.textAlign = 'center'; g.fillText(t('signHere'), 180, 56); }; clear();
-  time.addEventListener('input', () => { const d = time.value.replace(/\D/g, '').slice(0, 4); time.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; });
+  const time = $('repTime'), form = $('repForm'), sign = $('sign'), g = sign.getContext('2d');
+  const mine = game.report;        // mine = { time, count, last, checked, lines }: kept when you leave, and in the save
+  time.value = mine.time; $('repCount').value = mine.count; $('repLast').value = mine.last; form.checked.value = mine.checked;
+  // The signature is a list of lines, and every line is a list of points. So it can be saved and drawn again.
+  let line = null; const honest = () => mine.checked === 'no';
+  const ink = () => {                                              // how long all the lines are together
+    let length = 0; for (const l of mine.lines) for (let i = 1; i < l.length; i++) length += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]);
+    return length;
+  };
+  const draw = () => {
+    g.clearRect(0, 0, 360, 100); g.strokeStyle = '#1c1a3c'; g.lineWidth = 2.6; g.lineCap = g.lineJoin = 'round';
+    for (const l of mine.lines) { g.beginPath(); l.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }
+    if (mine.lines.length) return;
+    g.font = '15px "PT Mono", monospace'; g.fillStyle = 'rgba(40,20,10,.62)'; g.textAlign = 'center'; g.fillText(t('signHere'), 180, 56);
+  }; draw();
+  time.addEventListener('input', () => { const d = time.value.replace(/\D/g, '').slice(0, 4); mine.time = time.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; });
   for (const el of [time, $('repCount'), $('repLast')]) el.addEventListener('keydown', e => { if (e.code === 'Escape') closeOverlay(); e.stopPropagation(); });
-  form.addEventListener('change', e => { if (e.target.name === 'checked') { honest = e.target.value === 'no'; honest ? Sound.tone(220, 1.5, { type: 'triangle' }) : Sound.bad(); } });
-  const at = e => { const r = sign.getBoundingClientRect(); return [(e.clientX - r.left) * 360 / r.width, (e.clientY - r.top) * 100 / r.height]; };
-  sign.addEventListener('pointerdown', e => { if (!ink) g.clearRect(0, 0, 360, 100); sign.setPointerCapture(e.pointerId); last = at(e); });
-  sign.addEventListener('pointermove', e => { if (!last) return; const p = at(e); g.strokeStyle = '#1c1a3c'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); ink += Math.hypot(p[0] - last[0], p[1] - last[1]); last = p; });
-  sign.addEventListener('pointerup', () => { last = null; });
-  form.addEventListener('reset', e => { e.preventDefault(); clear(); });
+  form.addEventListener('change', e => {
+    mine.count = $('repCount').value; mine.last = $('repLast').value; mine.checked = form.checked.value; save();
+    if (e.target.name === 'checked') { honest() ? Sound.tone(220, 1.5, { type: 'triangle' }) : Sound.bad(); }
+  });
+  const at = e => { const r = sign.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 360 / r.width), Math.round((e.clientY - r.top) * 100 / r.height)]; };
+  sign.addEventListener('pointerdown', e => { sign.setPointerCapture(e.pointerId); line = [at(e)]; mine.lines.push(line); draw(); });
+  sign.addEventListener('pointermove', e => { if (!line) return; const p = at(e), q = line.at(-1); if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= 2) { line.push(p); draw(); } });
+  sign.addEventListener('pointerup', () => { line = null; save(); });
+  form.addEventListener('reset', e => { e.preventDefault(); mine.lines = []; draw(); save(); });
   form.addEventListener('submit', e => {
     e.preventDefault(); const { h, m } = CONFIG.fallTime, [hh, mm] = time.value.split(':').map(Number);
-    if (ink < 80) { Sound.bad(); $('repMsg').innerHTML = t('s_noSign'); return; }
+    if (ink() < 80) { Sound.bad(); $('repMsg').innerHTML = t('s_noSign'); return; }
     Sound.play('stamp', { vol: 0.8 });
-    const right = honest && hh % 12 === h % 12 && mm === m && Number($('repCount').value) === Object.keys(CONFIG.tenants).length && $('repLast').value === ANSWERS.lastIn;
+    const right = honest() && hh % 12 === h % 12 && mm === m && Number($('repCount').value) === Object.keys(CONFIG.tenants).length && $('repLast').value === ANSWERS.lastIn;
     if (!right && Number($('repCount').value) === CONFIG.decoys.count) { Sound.voice(); $('repMsg').innerHTML = t('s_decoyCount'); return; }   // believed the newspaper
     if (!right) {                                                    // never says WHICH answer is wrong
-      game.quake = 0.5; if (!honest) game.blackout = 0.6; $('repMsg').innerHTML = t('s_lie');
+      game.quake = 0.5; if (!honest()) game.blackout = 0.6; $('repMsg').innerHTML = t('s_lie');
       panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake'); wrong('report', 's_lie'); return;
     }
     closeOverlay(); solve('report');

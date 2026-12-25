@@ -33,8 +33,13 @@ const PUZZLES = {
 };
 
 const SAVE_KEY = 'ninth-floor-save-2';
-const freshState = () => ({ solved: [], notes: [], seen: [], stolen: null, seconds: 0, hints: 0, events: 0, book: [], pin: null });
+const freshState = () => ({ solved: [], notes: [], seen: [], stolen: null, seconds: 0, hints: 0, events: 0, book: [], pin: null, told: [], wip: null, at: null });
 let state = freshState();
+
+/* Half-finished work. The rule: if you can see your progress on the object, it is kept. If you cannot see it, it resets.
+   These parts of `game` are copied into state.wip with every save, and back into `game` by startGame() (main.js).
+   Not here, so they reset: the number on the phone, the code of the safe, the arrows of the fridge. */
+const WIP = ['minutes', 'tapeIn', 'tvKnobs', 'fuseIn', 'breakers', 'knobs', 'boiler', 'heat', 'hot', 'steam', 'bathOpen', 'turned', 'mail', 'rings', 'slots', 'report'];
 
 const isSolved = id => state.solved.includes(id);
 const canSolve = id => !isSolved(id) && PUZZLES[id].requires.every(isSolved) && (PUZZLES[id].uses || []).every(has);
@@ -78,7 +83,14 @@ function answer(id, right, line) {
 
 function addNote(key) { if (!state.notes.includes(key)) { state.notes.push(key); save(); } }
 
+/* A line that is said only once in the whole game. */
+function once(key) { if (state.told.includes(key)) return false; state.told.push(key); say(key); return true; }
+
 function save() {
+  if (game.started) {
+    state.wip = Object.fromEntries(WIP.map(key => [key, game[key]]));
+    if (!game.ride && !game.hidden && !game.hunt) state.at = [player.x, player.z, player.yaw, player.pitch];     // where "Continue" puts you
+  }
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* storage may be blocked */ }
 }
 function loadSave() {
@@ -89,7 +101,7 @@ function loadSave() {
     const ok = [];
     for (const id of data.solved)
       if (PUZZLES[id] && PUZZLES[id].requires.every(r => ok.includes(r))) ok.push(id);
-    return { ...freshState(), ...data, solved: ok };
+    return { ...freshState(), ...data, solved: ok };        // an old save has no wip and no at: they stay null
   } catch { return null; }
 }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } }

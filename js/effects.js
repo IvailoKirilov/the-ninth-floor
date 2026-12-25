@@ -36,7 +36,7 @@ function hideNeighbour(scare = false) {
 const EFFECTS = {
   painting(now) {
     W.portrait.repaint((c, w, h) => drawPortrait(c, w, h, true));
-    if (!now) { game.blackout = 0.2; success('s_paint', () => Sound.scare()); }
+    if (!now) { game.blackout = 0.2; success('s_paint', () => Sound.scare()); setTimeout(() => { if (once('s_writeIt')) save(); }, 6000); }
   },
   clock(now) {
     const { h, m } = CONFIG.fallTime; game.minutes = (h % 12) * 60 + m; setHands(game.minutes);
@@ -56,7 +56,7 @@ const EFFECTS = {
     if (now) return rest();
     const y = L.position.y; tween(0.7, k => { L.position.y = y + Math.sin(k * Math.PI) * 0.22; L.rotation.x = k * 6.28; }, rest); success('s_jar', () => Sound.play('pop', { vol: 0.8 }));
   },
-  fuse(now) { game.fuseIn = true; ANSWERS.breakers.forEach((on, i) => { if (game.breakers[i] !== on) flipBreaker(i, true); }); W.fuseLed.material.emissive.set(0x35ff50); game.light = true; if (!now) success('s_fuse', () => Sound.spark()); },
+  fuse(now) { game.fuseIn = true; game.breakers = [...ANSWERS.breakers]; game.breakers.forEach((_, i) => showBreaker(i, now)); W.fuseLed.material.emissive.set(0x35ff50); game.light = true; if (!now) success('s_fuse', () => Sound.spark()); },
   stove(now) {
     for (const n in game.knobs) { game.knobs[n] = ANSWERS.bones[n]; showKnob(n); }
     move(W.oven.rotation, 'x', 1.45, 0.9, now); take(W.boneFish, now); if (!now) success('s_oven', () => Sound.play('oven', { vol: 0.7 }));

@@ -262,6 +262,11 @@ function buildLiving() {
   buildSofa(sofa);
   const table = group(g, 0, 0, 0.72); block(-0.63, 0.39, 0.63, 1.05); buildCoffeeTable(table);
   const letter = group(table, 0.1, 0.452, 0, 0.25); interactive('letter', R, letter); box(letter, 0.21, 0.004, 0.29, material({ map: noteTexture(), emissive: 0x3a3322 }), 0, 0, 0); box(letter, 0.34, 0.12, 0.42, MAT.hidden, 0, 0, 0);
+  // Your notebook with a pencil on it. It glows softly after the note is closed (main.js).
+  const nb = group(table, -0.18, 0.451, 0.03, -0.18); interactive('notebook', R, nb); box(nb, 0.142, 0.012, 0.196, MAT.paper, 0.002, 0.003, 0);
+  box(nb, 0.15, 0.003, 0.205, MAT.ink, 0, 0, 0); W.notebook = box(nb, 0.15, 0.003, 0.205, material({ color: 0x232a3a, emissive: 0xffc36a, emissiveIntensity: 0 }), 0, 0.015, 0); box(nb, 0.09, 0.001, 0.045, MAT.paper, 0.01, 0.018, -0.04);
+  for (let i = 0; i < 7; i++) box(nb, 0.012, 0.021, 0.006, MAT.chrome, -0.074, 0, -0.084 + i * 0.028); rod(nb, 0.0045, MAT.lightwood, [-0.02, 0.0225, 0.08], [0.05, 0.0225, -0.01], 6); rod(nb, 0.0046, MAT.black, [0.05, 0.0225, -0.01], [0.055, 0.0225, -0.0165], 6);
+  box(nb, 0.19, 0.12, 0.26, MAT.hidden, 0, 0, 0);
   lathe(table, [[0.05, 0], [0.066, 0.008], [0.072, 0.03], [0.06, 0.03], [0.048, 0.01]], MAT.glass, -0.36, 0.45, 0.05, 9); for (let i = 0; i < 4; i++) { const f = cyl(table, 0.006, 0.006, 0.05, MAT.white, -0.37 + i * 0.015, 0.465, 0.04 + i * 0.012, 5); f.rotation.set(1.3, i * 1.7, 0); }
 
   const news = group(table, 0.44, 0.45, -0.06, -0.3); interactive('news', R, news); box(news, 0.27, 0.008, 0.2, MAT.paper, 0, 0, 0); picture(news, 0.27, 0.2, newsTexture(), 0, 0.009, 0, { emissive: 0x1c180f }).rotation.set(-Math.PI / 2, 0, Math.PI); box(news, 0.27, 0.05, 0.22, MAT.hidden, 0, 0, 0);

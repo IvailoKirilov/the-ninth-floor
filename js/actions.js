@@ -13,7 +13,7 @@ function wrongBook(e) { const b = W.books[e.target.dataset.id]; move(b.position,
 const ACTIONS = {
   /* ---------------- simple clicks ---------------- */
   click: {
-    letter: readNote('letter'), recipe: readNote('recipe'), notice: readNote('notice'),
+    letter: readNote('letter'), notebook: () => openBook(), recipe: readNote('recipe'), notice: readNote('notice'),
     ridelog: readNote('ridelog'),
     // Pictures: the camera leans in, no window (hunt.js -> inspect)
     calendar: () => { inspect('calendar', 'b_calendar'); addNote('calendar'); },
@@ -125,6 +125,7 @@ const ACTIONS = {
     painting: () => { if (!isSolved('painting')) game.gaze = 0.001; },
   },
   mouseout: {
+    fridge: () => { if (game.arrows.length) { game.arrows = []; say('s_fridgeForgot'); } },              // nothing on the door shows the arrows, so they reset
     valve1: () => releaseValve(), valve2: () => releaseValve(), valve3: () => releaseValve(), valve4: () => releaseValve(),
     painting: () => { game.gaze = 0; }, clock: () => holdClock(false) },          // looking away is not an answer, the hands just stay
 };
@@ -223,10 +224,13 @@ function insertFuse() {
   game.fuseIn = true; Sound.place(); say('s_fuseIn'); updateHud();
 }
 /* The little window above each switch: bright green = on, dark red = off. */
-function showFlag(i) { const m = W.flags[i].material, on = game.breakers[i]; m.color.set(on ? 0x2f8f3a : 0x4a120c); m.emissive.set(on ? 0x2fd044 : 0x2a0503); }
-function flipBreaker(i, now) {
-  if (isSolved('fuse') && !now) return say('s_fuseDone');
-  game.breakers[i] = !game.breakers[i]; move(W.breakers[i].rotation, 'x', game.breakers[i] ? -0.8 : 0.8, 0.12, now); showFlag(i); if (now) return;
+function showBreaker(i, now) {
+  const m = W.flags[i].material, on = game.breakers[i]; move(W.breakers[i].rotation, 'x', on ? -0.8 : 0.8, 0.12, now);
+  m.color.set(on ? 0x2f8f3a : 0x4a120c); m.emissive.set(on ? 0x2fd044 : 0x2a0503);
+}
+function flipBreaker(i) {
+  if (isSolved('fuse')) return say('s_fuseDone');
+  game.breakers[i] = !game.breakers[i]; showBreaker(i);
   Sound.switch(); const on = CONFIG.fuse.switches.filter((_, k) => game.breakers[k]); say(on.length ? `${on.join(' + ')} A` : '0 A', true);        // what is on. The sum is the player's job.
 }
 function pullMain() {
@@ -386,10 +390,10 @@ function updatePipes(dt) {
     v.time += dt; W.valves[v.n - 1].userData.wheel.rotation.z = TURNED * Math.min(1, v.time / 0.8);
     if (v.time < 0.8) return;
     game.valve = null; game.valveTurned = Infinity; game.turned.push(v.n); game.knockTime = -SILENCE; Sound.play('pipe', { vol: 0.5, at: W.valves[v.n - 1].position });
-    showValves(true); sayTurns();
+    showValves(true); sayTurns(); save();
     if (game.turned.length < ANSWERS.valves.length) return;
     if (answer('pipes', game.turned.join() === ANSWERS.valves.join(), 's_valveBad')) return;
-    game.turned = []; showValves(); return;           // all four spin back
+    game.turned = []; showValves(); save(); return;           // all four spin back
   }
   if (currentRoom() !== 'bath' || (game.mode !== 'play' && !bookOpen())) return;        // with the notebook open they go on, so you can write the order down
   // The pipes repeat their knocking: one knock every second, then silence.

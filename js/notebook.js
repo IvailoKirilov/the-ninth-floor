@@ -37,6 +37,7 @@ function nearLine(p, x, y) {
 
 /* ---------- the notebook itself, inside any element ---------- */
 function fillBook(where) {
+  if (!state.told.includes('book')) { state.told.push('book'); if (!pageUsed(0)) bookPage(0).text = t('bookFirst') + '\n'; }        // opened for the first time: it stops glowing, one line is already there
   const tools = ['pen', 'red', 'rub', 'type'];
   where.innerHTML = `<div class="book"><h2>${t('bookT')}</h2>
     <div class="tools">${tools.map(k => `<button data-tool="${k}">${t('bk_' + k)}</button>`).join('')}<button data-act="undo">${t('bk_undo')}</button><button data-act="clear">${t('bk_clear')}</button></div>
@@ -86,7 +87,10 @@ function fillBook(where) {
     for (const one of e.getCoalescedEvents?.() || [e]) { const [x, y] = at(one), p = line.p; if (Math.hypot(x - p.at(-2), y - p.at(-1)) >= 2.5) p.push(x, y); }
     redraw();
   });
-  const stop = () => { if (!line && !rubbing) return; line = null; rubbing = false; done(); };
+  const stop = () => {
+    if (!line && !rubbing) return; if (line && once('s_pinTip')) root.querySelector('[data-act=pin]').classList.add('tip');
+    line = null; rubbing = false; done();
+  };
   sheet.addEventListener('pointerup', stop); sheet.addEventListener('lostpointercapture', stop);
   show();
 }
