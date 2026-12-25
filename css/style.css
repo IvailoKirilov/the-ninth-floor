@@ -246,3 +246,8 @@ body[data-mode=ride] #hud{display:block!important}body[data-mode=ride] :is(#cros
 #again3:disabled{visibility:visible;opacity:.35;cursor:default;text-decoration:none}
 /* ---------- journal: never taller than the screen. The middle scrolls, the buttons stay ---------- */
 #panel.journal{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-columns:auto auto 1fr;max-height:calc(100vh - 96px)}.journal>h2,.journal>.left,.journal>.cols{grid-column:1/-1}.journal>h2{justify-self:start}.journal>.cols{overflow:auto;padding-right:12px;scrollbar-width:thin;scrollbar-color:#8d8160 transparent}.journal>button{align-self:center;margin-top:12px}.journal>.close{justify-self:end}
+/* ---------- resonator: same places and colours as the chalk drawing: letter at the lower right, yellow order number on top ---------- */
+.ring::before{left:calc(85.4% - var(--d)/22.6);top:calc(85.4% - var(--d)/22.6)}.ring .ring .ring .ring::before{left:69%;top:70%}
+.ring>i{position:absolute;z-index:3;left:50%;top:calc(var(--d)/16);transform:translate(-50%,-50%);width:calc(var(--d)/11);height:calc(var(--d)/11);display:grid;place-items:center;border-radius:50%;background:#17120e;border:2px solid #ffcb4d;color:#ffcb4d;font:700 calc(var(--d)/15)/1 var(--mono);pointer-events:none}
+.ring .ring .ring .ring>i{left:36%;top:34%}.ring>i:empty{display:none}.ring>i.mute{border-color:transparent;color:#cdc9b4}
+.note.chalk canvas{width:auto;max-height:calc(100vh - 300px);margin-inline:auto}

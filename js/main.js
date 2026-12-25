@@ -49,14 +49,14 @@ function setSetting(e) {
   if (name === 'sens') player.sens = Number(value);
   if (name === 'volume') Sound.setLevel(Number(value));
   if (name === 'gfx') { gfx = value; steps.value = gfx === 'retro' ? 7 : 16; resize(); }
-  if (name === 'lang') { lang = value; applyLanguage(); updateHud(); $('controls').innerHTML = controlsHTML(); shownPrompt = ''; }
+  if (name === 'lang') { lang = value; applyLanguage(); updateHud(); $('controls').innerHTML = controlsHTML(); shownPrompt = ''; W.chalkTexture.repaint(drawWallChalk); }
   try { localStorage.setItem('ninth-floor-settings', JSON.stringify({ sens: player.sens, volume: Sound.level, gfx, lang })); } catch { /* ignore */ }
 }
 function loadSettings() {
   let s = {}; try { s = JSON.parse(localStorage.getItem('ninth-floor-settings')) || {}; } catch { /* ignore */ }
   const f = $('settings'); if (s.lang) lang = s.lang;
   f.lang.value = lang; if (s.sens) f.sens.value = s.sens; if (s.volume !== undefined) f.volume.value = s.volume; if (s.gfx) f.gfx.value = s.gfx;
-  for (const el of [f.sens, f.volume]) setSetting({ target: el }); setSetting({ target: { name: 'gfx', value: f.gfx.value } }); applyLanguage(); $('controls').innerHTML = controlsHTML();
+  for (const el of [f.sens, f.volume]) setSetting({ target: el }); setSetting({ target: { name: 'gfx', value: f.gfx.value } }); applyLanguage(); $('controls').innerHTML = controlsHTML(); W.chalkTexture.repaint(drawWallChalk);
 }
 function setupMenu() {
   const f = $('settings');

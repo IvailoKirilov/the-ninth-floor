@@ -433,6 +433,7 @@ function buildBath() {
 }
 
 /* ---------- LANDING + LIFT ---------- */
+const drawWallChalk = (c, w, h) => drawChalk(c, w, h, false);            // it has letters and a word, so main.js draws it again when the language changes
 function buildLanding() {
   const g = room('landing', 7.4, -2.5, 12.4, 2.5, { floor: MAT.terrazzo, ceiling: MAT.concrete, wall: MAT.landing }, { w: [[0.95, 1.85, 2.1]], n: [[9.5, 10.5, 2.05]], s: [[11.2, 12.2, 2.2]] });
   const R = 'room-landing';
@@ -457,7 +458,7 @@ function buildLanding() {
   const mb = group(g, 12.32, 1, -0.6, FACE.west); interactive('mail', R, mb); mailCase(mb); prism(mb, [[-0.07, 0], [0.095, 0], [0.095, 0.012], [-0.07, 0.05]], 1.03, MAT.metal, 0, 0.795, 0); W.box9 = null;
   for (let i = 0; i < 9; i++) { const x = -0.32 + (i % 3) * 0.32, y = 0.54 - Math.floor(i / 3) * 0.25, d = group(mb, x - 0.14, y, 0.08); box(d, 0.28, 0.21, 0.02, MAT.green, 0.14, 0, 0); box(d, 0.16, 0.015, 0.01, MAT.black, 0.14, 0.16, 0.01); picture(d, 0.11, 0.11, sign(String(i + 1), 110, i === 8 ? '#c33a26' : '#d8cda8'), 0.14, 0.08, 0.012, { transparent: true }); box(d, 0.07, 0.022, 0.004, MAT.paper, 0.07, 0.02, 0.012); cyl(d, 0.009, 0.009, 0.006, MAT.brass, 0.25, 0.08, 0.012, 6).rotation.x = Math.PI / 2; if (i === 8) W.box9 = d; }
   // Drawings and notice on the south wall
-  const ch = group(g, 8.75, 1.05, 2.497, FACE.north); interactive('chalk', R, ch); W.chalkTexture = makeTexture(900, 397, (c, w, h) => drawChalk(c, w, h, false), 1.7 * TINY, 0.75 * TINY); W.look.chalk = picture(ch, 1.7, 0.75, W.chalkTexture, 0, 0.45, 0.002, { transparent: true, emissive: 0x6a6656, emissiveMap: W.chalkTexture });
+  const ch = group(g, 8.75, 1.05, 2.497, FACE.north); interactive('chalk', R, ch); W.chalkTexture = makeTexture(900, 476, drawWallChalk, 1.7 * TINY, 0.9 * TINY); W.look.chalk = picture(ch, 1.7, 0.9, W.chalkTexture, 0, 0.335, 0.002, { transparent: true, emissive: 0x6a6656, emissiveMap: W.chalkTexture });
   const no = group(g, 10.4, 1.25, 2.485, FACE.north); interactive('notice', R, no); picture(no, 0.4, 0.54, noteTexture(), 0, 0.27, 0.005, { emissive: 0x1c180f }); box(no, 0.5, 0.64, 0.01, MAT.wood, 0, -0.05, -0.005);
   // Stairs behind bars (models.js)
   const gt = group(g, 11.7, 0, 2.55, FACE.north); interactive('gate', R, gt); box(gt, 1.02, 0.09, 0.05, MAT.black, 0, 2.12, 0); for (let i = 0; i < 8; i++) cyl(gt, 0.013, 0.013, 2.2, MAT.black, -0.46 + i * 0.131, 0, 0, 5); for (const y of [0.1, 1.05, 2.1]) box(gt, 1, 0.03, 0.03, MAT.black, 0, y, 0); box(gt, 1, 2.2, 0.03, MAT.hidden, 0, 0, 0); block(11.2, 2.5, 12.2, 2.6);

@@ -265,23 +265,38 @@ function drawPortrait(g, w, h, awake) {
   g.fillStyle = '#6d5a34'; g.fillRect(cx - r, cy + r * 0.98, r * 2, 8); g.beginPath(); g.arc(cx, cy - r * 1.18, 8, 0, 7); g.lineWidth = 3; g.stroke();
 }
 
-/* Chalk: three groups of circles with numbers = order in which the rings sound. */
+/* Chalk: three groups of circles, one for each wave.
+   White LETTER at the lower right = which ring. Yellow NUMBER in a circle = when it sounds. Small x = silent.
+   The resonator on the screen (openRings) uses the same places and colours, so the two pictures can be compared. */
 function drawChalk(g, w, h, background) {
+  const white = 'rgba(236,230,208,.95)', yellow = '#ffcb4d', R = w * 0.171, step = R / 4;
   if (background) { fill(g, w, h, '#2c3d33'); stains(g, w, h, 5, '10,14,10', 0.35); } else g.clearRect(0, 0, w, h);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = 'butt';
+  // Wipe a small round place clean, so that signs do not touch the ring behind them
+  const wipe = (x, y, r) => { g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); if (background) fill(g, w, h, '#2c3d33'); else g.clearRect(0, 0, w, h); g.restore(); };
+  const number = (n, x, y) => {
+    wipe(x, y, step * 0.47); g.strokeStyle = g.fillStyle = yellow; g.lineWidth = 3; g.beginPath(); g.arc(x, y, step * 0.4, 0, 7); g.stroke();
+    g.font = `bold ${Math.round(step * 0.68)}px "PT Mono", monospace`; g.fillText(n, x, y + 1);
+  };
   CONFIG.waves.forEach((wave, i) => {
-    const cx = w * (i * 2 + 1) / 6, cy = h * 0.5, R = w / 6.8;
+    const cx = w * (i * 2 + 1) / 6, cy = h * 0.345;
     for (let ring = 1; ring <= 4; ring++) {
-      const r = R * (5 - ring) / 4, order = wave.indexOf(ring);
-      // A silent ring is dashed and grey, about 70% as bright. On the wall it cannot be half transparent: makeTexture() erases that.
-      g.strokeStyle = order < 0 ? (background ? 'rgba(230,226,208,.7)' : '#cdc9b4') : 'rgba(236,230,208,.95)'; g.lineWidth = order < 0 ? 5 : 4; g.setLineDash(order < 0 ? [12, 10] : []);
-      g.beginPath(); g.arc(cx, cy, Math.max(r - R / 12, 2), 0, 7); g.stroke();
-      if (order < 0) {                                                        // a small x where the number would be
-        const y = cy - (ring === 4 ? 0 : r - R / 12), s = R * 0.055; g.setLineDash([]); g.lineWidth = 5; g.beginPath(); g.moveTo(cx - s, y - s); g.lineTo(cx + s, y + s); g.moveTo(cx + s, y - s); g.lineTo(cx - s, y + s); g.stroke();
-      }
-      if (order >= 0) { g.fillStyle = '#f2ecd6'; g.font = `bold ${Math.round(R * 0.25)}px "PT Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; const y = cy + (ring === 4 ? 0 : -(r - R / 8 + 0)); g.clearRect && background && (g.fillStyle = '#2c3d33', g.fillRect(cx - R * 0.1, y - R * 0.12, R * 0.2, R * 0.24)); g.fillStyle = '#ffd98a'; g.fillText(order + 1, cx, y); }
+      const r = step * (5 - ring) - step * 0.3, order = wave.indexOf(ring), silent = order < 0, top = cy - (ring === 4 ? 0 : r);
+      // A silent ring is dashed and about 70% as bright. On the wall it cannot be half transparent: makeTexture() erases that.
+      g.strokeStyle = silent ? (background ? 'rgba(230,226,208,.7)' : '#cdc9b4') : white; g.lineWidth = silent ? 5 : 4; g.setLineDash(silent ? [12, 10] : []);
+      g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.setLineDash([]);
+      if (silent) { const s = step * 0.2; wipe(cx, top, step * 0.36); g.lineWidth = 5; g.beginPath(); g.moveTo(cx - s, top - s); g.lineTo(cx + s, top + s); g.moveTo(cx + s, top - s); g.lineTo(cx - s, top + s); g.stroke(); }
+      else number(order + 1, cx, top);
+      const at = (ring === 4 ? r + step * 0.28 : r) * Math.SQRT1_2;                       // lower right, on the ring itself
+      wipe(cx + at, cy + at, step * 0.38); g.fillStyle = white; g.font = `bold ${Math.round(step * 0.74)}px "PT Mono", monospace`; g.fillText(t('ringNames')[ring - 1], cx + at, cy + at + 1);
     }
-    g.setLineDash([]); g.fillStyle = 'rgba(236,230,208,.9)'; g.font = `${Math.round(R * 0.34)}px "PT Mono", monospace`; g.textAlign = 'center'; g.fillText('I'.repeat(i + 1), cx, h * 0.94);
+    g.fillStyle = white; g.font = `${Math.round(step * 1.2)}px "PT Mono", monospace`; g.fillText('I'.repeat(i + 1), cx, h * 0.755);
   });
+  // One line that says what the numbers mean:  1 2 3 = order
+  const text = '= ' + t('chalkOrder'); g.font = `${Math.round(step * 1.05)}px "Bad Script", cursive`;
+  const wide = g.measureText(text).width, x0 = w / 2 - (wide + step * 3.6) / 2, y = h * 0.92;
+  g.fillStyle = white; g.textAlign = 'left'; g.fillText(text, x0 + step * 3.6, y); g.textAlign = 'center';
+  for (let n = 1; n <= 3; n++) number(n, x0 + step * (n - 0.5) * 1.1, y);
 }
 
 /* Plate: animal on the rim. Only the dove's plate still has bones. */
