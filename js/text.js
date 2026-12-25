@@ -212,6 +212,8 @@ const TEXT = {
   end1B: ['Приземен етаж. Сутрин е. Зад вас асансьорът е просто асансьор, а клетката е празна. Казахте го на глас.', 'Ground floor. It is morning. Behind you the lift is only a lift, and the cage is empty. You finally said it.'],
   end2T: ['Подписано', 'Signed'],
   end2B: ['Асансьорът е проверен и изправен. Подпис: техник Ковачев. Добре дошли в апартамент 37.', 'The lift has been inspected and is safe. Signed: technician Kovachev. Welcome to flat 37.'],
+  end3T: ['Вдигнахте', 'You picked up'],
+  end3B: ['Никулден, вечерта. Асансьорът стои празен, с табела „Не работи“. Някой чука на вратата ви и пита ще слезете ли за шарана.', 'The evening of Nikulden. The lift stands empty, with an “Out of order” sign on it. Somebody knocks on your door and asks if you are coming down for the carp.'],
   /* ################### end of the story ################### */
 
   // panels

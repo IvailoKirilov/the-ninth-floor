@@ -4,11 +4,12 @@
 #       tests/run.sh save     only the tests whose name starts with "save"
 cd "$(dirname "$0")"; export OUT=${OUT:-$(mktemp -d)}
 list() {
+  echo texts en-US -
   for lang in en-US bg-BG; do
     for part in 1 k b 2 3 4; do echo playthrough $lang $part; done
     for part in 1 2 3 4; do echo save $lang $part; done
     echo story $lang -
-    for part in 0 1 2; do echo endings $lang $part; done
+    for part in 0 1 2 3; do echo endings $lang $part; done
     for part in 1 2 3; do echo stairs $lang $part; done
   done
 }

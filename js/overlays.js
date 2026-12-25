@@ -354,6 +354,6 @@ function openReport() {
       if (!facts) wrong('report', 's_lie'); else { mine.lied = true; Sound.voice(); save(); }                          // the lie itself is a choice, not a mistake: no strike
       return;
     }
-    game.ending = honest() ? 1 : 2; closeOverlay(); solve('report');                                                   // the same lie a second time is accepted
+    game.ending = !honest() ? 2 : isSolved('call38') ? 3 : 1; closeOverlay(); solve('report');                                                   // the same lie a second time is accepted
   });
 }

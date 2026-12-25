@@ -48,7 +48,7 @@ body[data-mode=overlay] #say{bottom:74px}
 #log{position:fixed;z-index:9;right:0;top:0;bottom:0;width:min(400px,44vw);background:rgba(10,14,11,.93);padding:18px;font-size:13px;overflow:hidden;pointer-events:none}
 #log h2{font:24px var(--title);margin-bottom:10px}#log ol{list-style:none;padding:0;display:grid;gap:9px;color:#a7b9a9;overflow-wrap:anywhere}#log b{color:#fff}#log i{color:#ff9d73;font-style:normal}#log u{color:#cfe6a0;text-decoration:none}
 #counter{position:fixed;left:50%;top:9vh;transform:translateX(-50%);font-size:110px;line-height:1;color:#ff4a1c}
-#white{position:fixed;inset:0;background:#efe7d2;opacity:0;pointer-events:none;transition:opacity 3s ease-in}#white.on{opacity:1}
+#white{position:fixed;inset:0;background:#efe7d2;opacity:0;pointer-events:none;transition:opacity 3s ease-in}#white.on{opacity:1}#white.evening{background:#c98f4a}
 
 #prompt kbd{text-shadow:none}
 

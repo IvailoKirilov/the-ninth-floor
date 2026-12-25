@@ -105,7 +105,7 @@ const EFFECTS = {
 };
 
 /* ---------- the endings ----------
-   The report (overlays.js) chooses one: 1 = the truth, 2 = the lie, signed twice.
+   The report (overlays.js) chooses one: 1 = the truth, 2 = the lie, signed twice, 3 = the truth after the call in flat 38.
    await film(3) means: wait 3 seconds. The second argument is a step like in tween(). */
 const film = (seconds, step = () => {}) => new Promise(done => tween(seconds, step, done));
 /* The camera is led to x, z and turns to yaw, the shorter way round. */
@@ -123,16 +123,33 @@ async function countFloors(floors) {
 async function startEnding() {
   game.mode = 'ending'; document.exitPointerLock?.(); updateHud(); clearSave(); addEnding(game.ending); player.flashOn = false;
   if (game.ending === 1) { showNeighbour(10, -1.35, 10, -4); W.cageBird.visible = false; }                        // he stands outside, and the cage is empty now
-  await lead(10, -3.75, Math.PI, 2.4); await film(1.2);
+  await lead(10, game.ending === 3 ? -4.1 : -3.75, Math.PI, 2.4); await film(1.2);
   moveDoors(0.25, 2); await film(2.6);
   W.neighbour.visible = false; Sound.liftMove(9);
-  if (game.ending === 2) await endInFlat37(); else await endInTheMorning();
+  if (game.ending === 2) await endInFlat37(); else if (game.ending === 3) await endWithTheThree(); else await endInTheMorning();
   showEnd();
 }
 /* Ending 1: the ground floor, daylight. */
 async function endInTheMorning() {
   await countFloors([9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
   Sound.good(); $('white').classList.add('on'); moveDoors(0.7, 2.5); await film(3.2);
+}
+/* Ending 3: the three ride down with you. The lift stops where each of them lives. */
+async function endWithTheThree() {
+  const places = { bird: 9.55, deer: 10, fish: 10.45 }, home = who => CONFIG.tenants[who].floor;
+  for (const who in places) { const r = W.rider[who]; r.position.set(places[who], 0, -2.95); r.rotation.y = Math.atan2(player.x - places[who], player.z + 2.95); }       // between you and the doors, facing you
+  MAT.riderEye.color.set(0xf3dcae);                                                                                          // this time their eyes are not red
+  game.blackout = 0.4; W.riders.visible = true; Sound.play('breath', { vol: 0.4, at: null }); await film(2);
+  let floor = 9;
+  for (const who of Object.keys(places).sort((a, b) => home(b) - home(a))) {
+    const down = []; while (floor > home(who)) down.push(--floor); await countFloors(down);
+    say(t('n_' + who), true); moveDoors(0.7, 1.6); await film(1.8);
+    const r = W.rider[who], x = r.position.x, turn = r.rotation.y, step = Math.PI * 6;                                                             // turns round, walks out
+    await film(0.9, k => { r.rotation.y = turn * (1 - ease(k)); });
+    await film(2.4, k => { r.position.set(x + (10 - x) * Math.min(1, k * 3), Math.abs(Math.sin(k * step)) * 0.02, -2.95 + k * 2.5); });
+    moveDoors(0.25, 1.4); await film(1.6); r.visible = false;
+  }
+  await countFloors([1, 0]); Sound.good(); $('white').classList.add('evening', 'on'); moveDoors(0.7, 2.5); await film(1.6); Sound.knock(); await film(1.8);
 }
 /* Ending 2: the lift does not stop at 0. The doors open on the living room where the game began. */
 async function endInFlat37() {

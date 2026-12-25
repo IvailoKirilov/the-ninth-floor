@@ -1,6 +1,6 @@
 /* The endings. Each one goes through the final report, and "Play again" works after it.
    node tests/endings.js en-US 1   (the number of the ending; 0 = nobody can skip the report) */
-require('./lib').start().then(async ({ p, ok, js, wait, solved, load, aim, click, close, said, report, shot, finish }) => {
+require('./lib').start().then(async ({ p, ok, js, wait, solved, load, aim, click, close, said, report, shot, finish, ORDER }) => {
   const n = process.argv[3] || '1', MEM = ['coat', 'fishcard', 'pills', 'request', 'jacket'];
   const open = async () => { await aim('board', 10, -3.4); await click(); await p.waitForSelector('#repForm'); }, msg = () => p.textContent('#repMsg');
   const atTheEnd = async (title, found) => {
@@ -32,6 +32,21 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, aim, click
     await report('yes'); ok(!await solved('report'), 'so it is asked again'); await close(); await open(); await p.click('.btns [type=submit]'); await wait(300); ok(await solved('report'), 'the same lie twice is accepted');
     for (let i = 0; i < 60 && !await js(() => game.flat37); i++) await wait(1000); await wait(3600); await shot('end2_room'); await wait(7600); await shot('end2_mirror');
     ok(await js(() => game.flat37 && Math.abs(W.selfParts.leaf.rotation.y) < 0.05), 'flat 37, and the cage is shut'); await atTheEnd(/Signed|Подписано/, 2);
+  }
+  if (n === '3') {
+    const ALL = [...ORDER, 'mat38', 'stairs', 'wall38'].filter(i => i !== 'report');
+    await js(() => { addEnding(1); addEnding(2); }); await load('offerings', { solved: ALL, notes: MEM }); await open(); await close(); ok(await js(() => allMemories() && !isSolved('call38')), '5 / 5 memories, not answered yet');
+    await js(() => { player.x = 11.9; player.z = 7; player.y = floorAt(11.9, 7); }); await wait(400); await aim('receiver', 11.9, 7); await p.mouse.down(); await p.waitForFunction(() => isSolved('call38'), null, { timeout: 40000 }); await p.mouse.up(); ok(!await solved('report'), 'the call does not skip the report');
+    await js(() => { player.x = 10; player.z = -3.4; player.y = 0; }); await wait(400); await open(); await report('no', { time: '0815' }); ok(!await solved('report') && await js(() => game.strikes.report) === 1, 'wrong hour is still a mistake');
+    await report('no'); ok(await solved('report') && await js(() => game.ending) === 3, 'the truth after the call');
+    await p.waitForFunction(() => W.riders.visible, null, { timeout: 40000 }); await wait(1500); await shot('end3_ride'); const stops = [];
+    for (const [who, floor] of [['fish', 7], ['deer', 4], ['bird', 2]]) {
+      await p.waitForFunction(w => Math.cos(W.rider[w].rotation.y) > 0.9 && W.rider[w].position.z > -2.2, who, { timeout: 60000, polling: 50 }); await shot('end3_' + who); ok(await js(() => Number(document.getElementById('counter').textContent)) === floor, `${who} gets out on ${floor}`);
+      await p.waitForFunction(w => !W.rider[w].visible, who, { timeout: 30000 });
+    }
+    ok(await js(() => Object.values(W.rider).every(r => !r.visible)), 'nobody is left in the lift'); await atTheEnd(/You picked up|Вдигнахте/, 3);
+    // Signing the lie after the call still gives ending 2, never 3
+    await load('offerings', { solved: [...ALL, 'call38'], notes: MEM }); await open(); await report('yes'); await p.click('.btns [type=submit]'); await wait(300); ok(await solved('report') && await js(() => game.ending) === 2, 'the lie after the call is still the lie');
   }
   await finish();
 }).catch(e => { console.log('CRASH', e.stack.slice(0, 600)); process.exit(1); });

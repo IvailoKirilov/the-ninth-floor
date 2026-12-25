@@ -10,8 +10,9 @@ const RIDE = { from: 4, perFloor: 2.6, x: 10, z: -3.55 };
 function buildRide() {
   // Three people who stand behind you, but only in the mirror
   W.riders = new THREE.Group(); scene.add(W.riders); W.riders.visible = false;
-  for (const [x, z, h, wide] of [[10.35, -4.13, 1.62, 1], [10.6, -3.3, 1.9, 1.1], [10.3, -2.9, 1.5, 0.92]]) {
-    const r = group(W.riders, x, 0, z, FACE.west), k = h / 1.75;
+  W.rider = {};                                                             // the same three people, by name: ending 3 needs them one by one
+  for (const [who, x, z, h, wide] of [['fish', 10.35, -4.13, 1.62, 1], ['deer', 10.6, -3.3, 1.9, 1.1], ['bird', 10.3, -2.9, 1.5, 0.92]]) {
+    const r = W.rider[who] = group(W.riders, x, 0, z, FACE.west), k = h / 1.75;
     loft(r, [[0.34, 0.26, 0, OVAL], [0.4, 0.3, 0.5, OVAL], [0.36, 0.26, 1, OVAL], [0.46, 0.25, 1.32, OVAL], [0.36, 0.2, 1.44, OVAL], [0.12, 0.12, 1.5, OVAL]], MAT.black, 0, 0, 0).scale.set(wide * k, k, k);
     const head = ball(r, 0.115, MAT.black, 0, 1.62 * k, 0, 8); head.scale.set(0.85, 1.15, 0.95);
     for (const s of [-1, 1]) box(r, 0.012, 0.008, 0.006, MAT.riderEye, s * 0.038, 1.63 * k, 0.108);

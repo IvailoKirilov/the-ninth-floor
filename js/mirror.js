@@ -54,10 +54,10 @@ function updateReflections(dt) {
     // The light of your torch that comes back from the glass onto you: the lift lamp is lent for a moment
     const lamp = W.cabinLight, was = [lamp.position.clone(), lamp.intensity], lend = r === glass.view; if (lend) { lamp.position.copy(at).addScaledVector(out, 0.3); lamp.position.y += 0.35; lamp.intensity = player.flashOn ? 1.5 : game.light ? 0.5 : 0; lamp.updateMatrixWorld(); }
     W.self.visible = r === glass.view || r.mat.uniforms.veil.value < 0.75;          // leaning in: you fade, only they are left
-    W.riders.visible = !!game.ride?.guests;                              // intro.js: they exist only here
+    const real = W.riders.visible; W.riders.visible = !!game.ride?.guests;       // in the first ride they exist only here, in ending 3 only outside the mirror
     r.mesh.visible = false; renderer.shadowMap.autoUpdate = false;
     renderer.setRenderTarget(r.pic); renderer.render(scene, cam); renderer.setRenderTarget(null);
-    W.self.visible = W.riders.visible = false; r.mesh.visible = true; renderer.shadowMap.autoUpdate = true; if (lend) { lamp.position.copy(was[0]); lamp.intensity = was[1]; lamp.updateMatrixWorld(); }
+    W.self.visible = false; W.riders.visible = real; r.mesh.visible = true; renderer.shadowMap.autoUpdate = true; if (lend) { lamp.position.copy(was[0]); lamp.intensity = was[1]; lamp.updateMatrixWorld(); }
   }
 }
 const CAGE_OPEN = -2.1;                                             // the little door of the cage: his is shut, yours is open... for now

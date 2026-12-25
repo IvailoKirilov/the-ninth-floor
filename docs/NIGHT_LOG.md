@@ -53,3 +53,12 @@ Decisions:
 - The H hint talks about the optional path only on the stairs and in flat 38, so nobody is sent there by accident.
 - He never comes to flat 38. A hunt that starts on the stairs leaves enough time to run to the locker (tested with real keys).
 - Flat 38 uses the bathroom's lamp, moved. The two rooms can never be seen together, and one lamp less is faster.
+
+## Part 6: ending 3
+Done.
+
+Decisions:
+- Condition: the truth ("No") and the call in flat 38 answered. The lie after the call is still ending 2.
+- The three are the same figures as in the first ride. Here their eyes are pale instead of red, because this is the kind ending. They look at you; the mirror does not show them.
+- Every floor uses the same landing, because all landings in a panel block look alike. The number over the doors and the name of the person who gets out tell you where you are.
+- At the end the light is orange (evening), not white (morning), and somebody knocks.
