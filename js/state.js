@@ -39,7 +39,7 @@ const PUZZLES = {
 const MAIN = Object.keys(PUZZLES).filter(id => !PUZZLES[id].optional);
 
 const SAVE_KEY = 'ninth-floor-save-2';
-const freshState = () => ({ solved: [], notes: [], seen: [], stolen: null, seconds: 0, hints: 0, events: 0, book: [], pin: null, told: [], wip: null, at: null });
+const freshState = () => ({ solved: [], notes: [], seen: [], stolen: null, seconds: 0, hints: 0, events: 0, book: [], pin: null, told: [], wip: null, at: null, back: false });
 let state = freshState();
 
 /* Half-finished work. The rule: if you can see your progress on the object, it is kept. If you cannot see it, it resets.
@@ -119,4 +119,10 @@ function loadSave() {
 const ENDINGS = [1, 2, 3], ENDINGS_KEY = 'ninth-floor-endings';
 function seenEndings() { try { return JSON.parse(localStorage.getItem(ENDINGS_KEY)) || []; } catch { return []; } }
 function addEnding(n) { try { localStorage.setItem(ENDINGS_KEY, JSON.stringify([...new Set([...seenEndings(), n])])); } catch { /* ignore */ } }
+/* When an ending starts, the save goes one step back: everything as it was, but the report is not sent and its form is empty.
+   So "Back to the lift" on the end screen, and "Continue" in the menu, both lead back to the lift. back = true changes the text of that menu button. */
+function saveBeforeReport() {
+  const before = { ...state, solved: state.solved.filter(id => id !== 'report'), wip: { ...state.wip, report: freshGame().report }, back: true };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(before)); } catch { /* storage may be blocked */ }
+}
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } }

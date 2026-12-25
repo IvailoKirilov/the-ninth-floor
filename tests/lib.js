@@ -5,10 +5,11 @@ const URL = 'file://' + require('path').resolve(__dirname, '../index.html');
 const ORDER = ['painting', 'clock', 'drawer', 'tv', 'phone', 'book', 'jar', 'fuse', 'stove', 'fridge', 'safe', 'frontdoor', 'bmirror', 'pipes', 'mail', 'crank', 'rings', 'offerings'];
 const MID = [450, 310];
 
-async function start(max = 280) {
-  setTimeout(() => { console.log('TIMEOUT'); process.exit(1); }, max * 1000);
-  const lang = process.argv[2] || 'en-US', browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await browser.newPage({ viewport: { width: 900, height: 620 }, locale: lang }); p.setDefaultTimeout(40000);
+/* profile = a folder: then the browser keeps its storage there, as a real one does, and can be closed and opened again. */
+async function start(max = 280, profile = null) {
+  const clock = setTimeout(() => { console.log('TIMEOUT'); process.exit(1); }, max * 1000);
+  const lang = process.argv[2] || 'en-US', options = { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }, view = { viewport: { width: 900, height: 620 }, locale: lang };
+  const browser = profile ? await chromium.launchPersistentContext(profile, { ...options, ...view }) : await chromium.launch(options), p = await browser.newPage(profile ? undefined : view); p.setDefaultTimeout(40000);
   let bad = 0; const t0 = Date.now();
   const ok = (good, what) => { console.log(((Date.now() - t0) / 1000).toFixed(1), (good ? 'ok   ' : 'FAIL ') + what); if (!good) bad++; };
   p.on('pageerror', e => ok(false, 'ERROR ' + e.stack.slice(0, 400)));
@@ -49,7 +50,8 @@ async function start(max = 280) {
   };
   const shot = async name => { if (!process.env.SHOTS) return; await js(() => { renderer.render = DRAW; }); await wait(900); await p.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); await js(() => { renderer.render = () => {}; }); };
   const finish = async () => { console.log(bad ? `${bad} PROBLEMS` : 'ALL OK'); await browser.close(); process.exit(bad ? 1 : 0); };
+  const quit = async () => { clearTimeout(clock); await browser.close(); return bad; };
   await p.goto(URL); await ready();
-  return { p, ok, js, wait, solved, load, reload, aim, click, close, said, report, shot, finish, ORDER, MID };
+  return { p, ok, js, wait, solved, load, reload, aim, click, close, said, report, shot, finish, quit, ready, ORDER, MID };
 }
 module.exports = { start, URL };

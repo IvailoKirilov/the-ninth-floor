@@ -232,7 +232,7 @@ const TEXT = {
 
 
   endingN: ['Финал', 'Ending'], of: ['от', 'of'],
-  endTime: ['Време', 'Time'], endEvents: ['Обработени събития', 'Events handled'], endHints: ['Подсказки', 'Hints used'], again: ['Изиграй отново', 'Play again'],
+  endTime: ['Време', 'Time'], endEvents: ['Обработени събития', 'Events handled'], endHints: ['Подсказки', 'Hints used'], again: ['Изиграй отново', 'Play again'], backLift: ['Обратно в асансьора', 'Back to the lift'],
 
   // puzzle names (journal) and hints
   p_painting: ['Човекът с клетката', 'The man with the cage'], p_clock: ['Часът', 'The hour'], p_drawer: ['Дясната ръка', 'The right hand'], p_tv: ['Касетата', 'The tape'], p_phone: ['Обаждането', 'The call'], p_book: ['Червената книга', 'The red book'],

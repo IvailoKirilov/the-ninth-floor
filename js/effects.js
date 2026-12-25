@@ -121,7 +121,7 @@ async function countFloors(floors) {
   game.falling = false; game.quake = 0;
 }
 async function startEnding() {
-  game.mode = 'ending'; document.exitPointerLock?.(); updateHud(); clearSave(); addEnding(game.ending); player.flashOn = false;
+  game.mode = 'ending'; document.exitPointerLock?.(); updateHud(); saveBeforeReport(); addEnding(game.ending); player.flashOn = false;
   if (game.ending === 1) { showNeighbour(10, -1.35, 10, -4); W.cageBird.visible = false; }                        // he stands outside, and the cage is empty now
   await lead(10, game.ending === 3 ? -4.1 : -3.75, Math.PI, 2.4); await film(1.2);
   moveDoors(0.25, 2); await film(2.6);

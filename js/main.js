@@ -61,6 +61,7 @@ function loadSettings() {
   f.lang.value = lang; if (s.sens) f.sens.value = s.sens; if (s.volume !== undefined) f.volume.value = s.volume; if (s.gfx) f.gfx.value = s.gfx;
   for (const el of [f.sens, f.volume]) setSetting({ target: el }); setSetting({ target: { name: 'gfx', value: f.gfx.value } }); applyLanguage(); $('controls').innerHTML = controlsHTML(); W.chalkTexture.repaint(drawWallChalk);
 }
+const BACK_KEY = 'ninth-floor-back';
 function setupMenu() {
   const f = $('settings');
   f.addEventListener('input', setSetting);
@@ -75,17 +76,19 @@ function setupMenu() {
   });
   $('skip').addEventListener('click', endRide);
   $('again').addEventListener('click', () => { clearSave(); location.reload(); });
+  // The world of the ending is thrown away with a reload; this mark tells the new page to skip the menu (see the end of this file).
+  $('back').addEventListener('click', () => { sessionStorage.setItem(BACK_KEY, '1'); location.reload(); });
 }
 function showMenu(on) {
   $('menu').hidden = !on; $('menuTitle').dataset.t = game.started ? 'paused' : 'title'; $('menu').classList.toggle('paused', game.started);
   const show = (name, v) => { $('menu').querySelector(`[data-do=${name}]`).hidden = !v; };
-  show('resume', game.started); show('continue', !game.started && !!loadSave()); show('new', true);
+  show('resume', game.started); show('continue', !game.started && !!loadSave()); $('menu').querySelector('[data-do=continue]').dataset.t = loadSave()?.back ? 'backLift' : 'cont'; show('new', true);
   $('menu').querySelector('[data-do=new]').dataset.t = game.started ? 'restart' : 'newGame'; applyLanguage();
 }
 function pauseGame() { game.mode = 'pause'; player.keys.clear(); game.breath = false; releaseJar(); updateFocus(); showMenu(true); updateHud(); }
 
 function startGame(saved) {
-  state = saved || freshState(); const at = state.at;
+  state = saved || freshState(); state.back = false; const at = state.at;
   Object.assign(game, state.wip, { started: true, mode: 'play' }); W.neighbour.visible = false;          // 1. the half-finished work
   for (const id of state.solved) EFFECTS[id](true);                                                       // 2. the solved puzzles, they win
   if (isSolved('bmirror')) game.bathOpen = true;
@@ -111,7 +114,7 @@ function showEnd() {
   $('endT').textContent = t(`end${n}T`); $('endB').textContent = t(`end${n}B`); $('endN').textContent = `${t('endingN')} ${n} ${t('of')} ${ENDINGS.length}`;
   $('endings').innerHTML = ENDINGS.map(i => `<li class="${i === n ? 'now' : ''}">${seen.includes(i) ? t(`end${i}T`) : '???'}</li>`).join('');
   $('stats').innerHTML = [[t('endTime'), `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [t('endEvents'), state.events], [t('endHints'), state.hints]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-  $('end').hidden = false; $('again').focus();
+  $('end').hidden = false; $('back').focus();
 }
 
 /* ---------- rendering: draw small, then enlarge (retro look) ---------- */
@@ -254,4 +257,5 @@ function frame(ms) {
   paintUi(); buildWorld(); renderItems(); setupWorldEvents(); setupInputEvents(); setupMenu(); loadSettings(); resize(); showMenu(true); updateHud();
   showNeighbour(-1.75, -1.35, 0.9, 1.35);
   $('loading').remove(); requestAnimationFrame(frame);
+  if (sessionStorage.getItem(BACK_KEY)) { sessionStorage.removeItem(BACK_KEY); const saved = loadSave(); if (saved) startGame(saved); }     // "Back to the lift"
 })();

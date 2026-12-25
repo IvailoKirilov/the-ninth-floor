@@ -10,6 +10,7 @@ list() {
     for part in 1 2 3 4; do echo save $lang $part; done
     echo story $lang -
     for part in 0 1 2 3; do echo endings $lang $part; done
+    for part in 1 2; do echo back $lang $part; done
     for part in 1 2 3; do echo stairs $lang $part; done
   done
 }

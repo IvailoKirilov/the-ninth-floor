@@ -113,7 +113,7 @@ function setupWorldEvents() {
 
   for (const type of ['dblclick', 'mousedown', 'mouseup']) canvas.addEventListener(type, forward);
   canvas.addEventListener('click', e => {
-    if (!hasMouse()) { grabMouse(); return; } if (game.mode === 'ride') return;
+    if (!hasMouse()) { Sound.start(); grabMouse(); return; } if (game.mode === 'ride') return;
     if (game.mode === 'inspect') { if (!atMirror()) endInspect(); } else if (game.hidden) leaveHiding(); else if (e.button === 0) forward(e);
   });
   /* Right click. While the mouse is captured (Pointer Lock) Chrome does not send
