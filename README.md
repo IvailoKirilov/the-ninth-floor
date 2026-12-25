@@ -19,4 +19,8 @@
 | L | списък на DOM събитията на живо |
 | Esc | пауза, освобождава мишката |
 
-Документи: [документация за предаване](docs/DOCUMENTATION.md) · [подготовка за защита](docs/DEFENCE.md) · [звуци](docs/SOUNDS.md) · [план](docs/PLAN.md) · [версия 2](docs/PLAN_V2.md) · [версия 3](docs/PLAN_V3.md) · [версия 4](docs/PLAN_V4.md) · [версия 5](docs/PLAN_V5.md) · [версия 6](docs/PLAN_V6.md) · [версия 7](docs/PLAN_V7.md) · [версия 8](docs/PLAN_V8.md) · [версия 9](docs/PLAN_V9.md)
+Играта има три финала. Прогресът се пази сам, също и наполовина решена загадка.
+
+**Тестове** (по желание, иска Node.js и Playwright): `tests/run.sh` играе цялата игра сама на двата езика.
+
+Документи: [документация за предаване](docs/DOCUMENTATION.md) · [подготовка за защита](docs/DEFENCE.md) · [звуци](docs/SOUNDS.md) · [план](docs/PLAN.md) · [версия 2](docs/PLAN_V2.md) · [версия 3](docs/PLAN_V3.md) · [версия 4](docs/PLAN_V4.md) · [версия 5](docs/PLAN_V5.md) · [версия 6](docs/PLAN_V6.md) · [версия 7](docs/PLAN_V7.md) · [версия 8](docs/PLAN_V8.md) · [версия 9](docs/PLAN_V9.md) · [нощен дневник](docs/NIGHT_LOG.md)

@@ -2,6 +2,20 @@
 
 Branch `night`. `main` and the online version are untouched.
 
+## Overview
+
+| Step | State |
+|---|---|
+| Part 3: half-finished work is kept, the notebook | done |
+| Part 4: the story, five memories | done |
+| Part 6: endings 1 and 2 | done |
+| Part 5: key 38, stairs, bricks, flat 38, the call | done, full version |
+| Part 6: ending 3 | done |
+| Documentation and `DEFENCE.md` | done |
+| Tag `part-2-ok` on GitHub | **not done**, see below |
+
+The decisions made for you are listed under each part. "How to test" and "Not sure" are at the end.
+
 ## Not done: the tag on GitHub
 The tag `part-2-ok` (commit `627d670`) could not be pushed: GitHub answered 403 to the tag, although pushing branches works. To make it yourself:
 
@@ -62,3 +76,38 @@ Decisions:
 - The three are the same figures as in the first ride. Here their eyes are pale instead of red, because this is the kind ending. They look at you; the mirror does not show them.
 - Every floor uses the same landing, because all landings in a panel block look alike. The number over the doors and the name of the person who gets out tell you where you are.
 - At the end the light is orange (evening), not white (morning), and somebody knocks.
+
+## How to test
+
+Open `index.html` from the branch `night`. To jump ahead, open the game, press F12, choose Console, paste one of these lines and press Enter. The page reloads; click "Continue". It replaces the save in this browser.
+
+**A. On the landing, nothing optional done yet** (key 38, gate, stairs, memories, hiding):
+
+    game.started = false; localStorage.setItem(SAVE_KEY, JSON.stringify({ solved: MAIN.slice(0, 12), notes: ['letter'] })); location.reload()
+
+**B. Only the report is left, no memories** (endings 1 and 2):
+
+    game.started = false; localStorage.setItem(SAVE_KEY, JSON.stringify({ solved: MAIN.filter(id => id !== 'report') })); location.reload()
+
+**C. Only the report is left, all five memories** (stairs, bricks, flat 38, ending 3):
+
+    game.started = false; localStorage.setItem(SAVE_KEY, JSON.stringify({ solved: MAIN.filter(id => id !== 'report'), notes: MEMORIES })); location.reload()
+
+1. **Part 3.** Turn two valves, put two letters in the boxes, or flip two breakers. Press F5 and "Continue": all of it is still there. The notebook lies on the coffee table and glows at the start.
+2. **Part 4.** Start with A. Click the wardrobe and the locker on the landing, knock on the nailed cupboard, open the cistern, pull the fire hose lever twice. Press Tab: "Memories: 5 / 5".
+3. **Ending 1.** Start with B. In the lift open the report: 03:40, 3 people, last Mr. Carp, cable checked: **No**, sign, submit.
+4. **Ending 2.** Start with B. The same, but **Yes**. The cabin says it is not the truth. Submit again without changing anything.
+5. **Part 5.** Start with C. Click the doormat at the front door of flat 37, then the gate. Walk up and down, also with Shift and along the walls. Click the bricks three times without looking away. Hold the left button on the receiver for 8 seconds; try once to let go early.
+6. **Ending 3.** Go on from 5 and send the report with **No**.
+7. **The stolen key.** Start with A, take key 38, make three mistakes at the mailboxes and let him catch you. If he took the key, it is in the birdcage in the living room.
+
+**Automatic tests:** `tests/run.sh` (needs Node.js and Playwright, takes about 15 minutes), or one group: `tests/run.sh stairs`. The groups are `texts`, `playthrough`, `save`, `story`, `endings`, `stairs`.
+
+## Not sure
+- **How it feels.** The tests use real keys and a real mouse, but no person has played this version. Please walk the stairs yourself and see if the camera is pleasant.
+- **Sound.** I cannot hear. The ringing in flat 38 is made from a short recording that is already in the game, played fast. Check that it sounds like a telephone and is not too loud.
+- **Speed.** The test machine has no graphics card, so I cannot say how many frames per second you will get. Two small rooms were added; they are not drawn when you cannot see them.
+- **Browsers.** Only Chromium was tested tonight, not Firefox or Edge.
+- **One long game.** The tests play the game in parts that continue from a save. Nobody has played it from the first ride to an ending in one go.
+- **Test times.** The test machine is slow. A few times tonight a test failed only because of time. Those were corrected in the test, not in the game. If one fails for you, run it again alone first.
+- **Ending 2 by accident.** "Yes" is chosen when the form opens. A player who submits twice without reading gets ending 2. I left it so, because that is what the character did in 1987.
