@@ -330,10 +330,10 @@ function openReport() {
     if (mine.lines.length) return;
     g.font = '15px "PT Mono", monospace'; g.fillStyle = 'rgba(40,20,10,.62)'; g.textAlign = 'center'; g.fillText(t('signHere'), 180, 56);
   }; draw();
-  time.addEventListener('input', () => { const d = time.value.replace(/\D/g, '').slice(0, 4); mine.time = time.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; });
+  time.addEventListener('input', () => { const d = time.value.replace(/\D/g, '').slice(0, 4); mine.lied = false; mine.time = time.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; });
   for (const el of [time, $('repCount'), $('repLast')]) el.addEventListener('keydown', e => { if (e.code === 'Escape') closeOverlay(); e.stopPropagation(); });
   form.addEventListener('change', e => {
-    mine.count = $('repCount').value; mine.last = $('repLast').value; mine.checked = form.checked.value; save();
+    mine.lied = false; mine.count = $('repCount').value; mine.last = $('repLast').value; mine.checked = form.checked.value; save();
     if (e.target.name === 'checked') { honest() ? Sound.tone(220, 1.5, { type: 'triangle' }) : Sound.bad(); }
   });
   const at = e => { const r = sign.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 360 / r.width), Math.round((e.clientY - r.top) * 100 / r.height)]; };
@@ -345,12 +345,14 @@ function openReport() {
     e.preventDefault(); const { h, m } = CONFIG.fallTime, [hh, mm] = time.value.split(':').map(Number);
     if (ink() < 80) { Sound.bad(); $('repMsg').innerHTML = t('s_noSign'); return; }
     Sound.play('stamp', { vol: 0.8 });
-    const right = honest() && hh % 12 === h % 12 && mm === m && Number($('repCount').value) === Object.keys(CONFIG.tenants).length && $('repLast').value === ANSWERS.lastIn;
-    if (!right && Number($('repCount').value) === CONFIG.decoys.count) { Sound.voice(); $('repMsg').innerHTML = t('s_decoyCount'); return; }   // believed the newspaper
-    if (!right) {                                                    // never says WHICH answer is wrong
+    const facts = hh % 12 === h % 12 && mm === m && Number($('repCount').value) === Object.keys(CONFIG.tenants).length && $('repLast').value === ANSWERS.lastIn;
+    if (!facts && Number($('repCount').value) === CONFIG.decoys.count) { Sound.voice(); $('repMsg').innerHTML = t('s_decoyCount'); return; }   // believed the newspaper
+    if (!facts || (!honest() && !mine.lied)) {                       // never says WHICH answer is wrong
       game.quake = 0.5; if (!honest()) game.blackout = 0.6; $('repMsg').innerHTML = t('s_lie');
-      panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake'); wrong('report', 's_lie'); return;
+      panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
+      if (!facts) wrong('report', 's_lie'); else { mine.lied = true; Sound.voice(); save(); }                          // the lie itself is a choice, not a mistake: no strike
+      return;
     }
-    closeOverlay(); solve('report');
+    game.ending = honest() ? 1 : 2; closeOverlay(); solve('report');                                                   // the same lie a second time is accepted
   });
 }

@@ -199,8 +199,10 @@ const TEXT = {
   s_three: ['Трима са. А аз стоя пред тях, с клетката на главата си.', 'There are three of them. And I am standing in front, with the cage on my own head.'],
 
   // --- the endings
-  endT: ['Излязохте', 'You got out'],
-  endB: ['Приземен етаж. Сутрин е. Зад вас асансьорът е просто асансьор, а клетката е празна. Казахте го на глас.', 'Ground floor. It is morning. Behind you the lift is only a lift, and the cage is empty. You finally said it.'],
+  end1T: ['Излязохте', 'You got out'],
+  end1B: ['Приземен етаж. Сутрин е. Зад вас асансьорът е просто асансьор, а клетката е празна. Казахте го на глас.', 'Ground floor. It is morning. Behind you the lift is only a lift, and the cage is empty. You finally said it.'],
+  end2T: ['Подписано', 'Signed'],
+  end2B: ['Асансьорът е проверен и изправен. Подпис: техник Ковачев. Добре дошли в апартамент 37.', 'The lift has been inspected and is safe. Signed: technician Kovachev. Welcome to flat 37.'],
   /* ################### end of the story ################### */
 
   // panels
@@ -218,6 +220,7 @@ const TEXT = {
   signHere: ['задръжте и се подпишете', 'hold and sign'],
 
 
+  endingN: ['Финал', 'Ending'], of: ['от', 'of'],
   endTime: ['Време', 'Time'], endEvents: ['Обработени събития', 'Events handled'], endHints: ['Подсказки', 'Hints used'], again: ['Изиграй отново', 'Play again'],
 
   // puzzle names (journal) and hints

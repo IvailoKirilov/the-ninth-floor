@@ -25,7 +25,7 @@ async function start(max = 280) {
     await js(s => { game.started = false; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); }, save); await reload();
   };
   /* What the player does: reload the page, press Continue. */
-  const reload = async (mouse = true) => { await p.reload(); await ready(); await p.click('[data-do=continue]'); await wait(400); if (mouse) await p.mouse.move(...MID); };
+  const reload = async (mouse = true) => { await p.reload(); await ready(); await p.click('[data-do=continue]'); await wait(900); if (mouse) await p.mouse.move(...MID); };
   /* Stand at x, z and look at an object. */
   const aim = async (id, x, z) => {
     await js(([id, x, z]) => {
@@ -36,7 +36,7 @@ async function start(max = 280) {
     const got = await p.waitForFunction(i => focusEl?.dataset.id === i, id, { timeout: 3000 }).then(() => id, () => js(() => focusEl?.dataset.id));
     if (got !== id) ok(false, `aim at ${id}, but got ${got}`);
   };
-  const click = async options => { await p.mouse.click(...MID, options); await wait(250); };
+  const click = async options => { await p.waitForFunction(() => game.mode !== 'play' || hasMouse(), null, { timeout: 3000 }).catch(() => {}); await p.mouse.click(...MID, options); await wait(250); };
   const close = async () => { await p.keyboard.press('KeyE'); await wait(250); };
   const said = () => p.textContent('#say');
   /* Fill in the final report and sign it. */

@@ -24,12 +24,14 @@ function buildRide() {
   prism(h, [[0.085, 0.09], [0.118, 0.095], [0.09, 0.15]], 0.026, MAT.skin); for (const s of [-1, 1]) { box(h, 0.028, 0.01, 0.006, MAT.black, s * 0.036, 0.142, 0.089); box(h, 0.04, 0.007, 0.006, MAT.dark, s * 0.036, 0.163, 0.09); } box(h, 0.045, 0.006, 0.006, MAT.dark, 0, 0.06, 0.09);
 }
 
+/* Everything on the landing except the doors of the lift */
+const landingParts = () => W.landing.children.filter(o => o.visible && !o.getObjectById(W.liftL.id));
 function startRide() {
   game.mode = 'ride'; game.ride = { step: 'climb', time: 0, floor: RIDE.from, seen: 0, looked: 0, guests: false, open: 0, hum: 0 };
   game.cabinOn = true; player.flashOn = false; player.keys.clear(); player.vx = player.vz = 0;
   [player.x, player.z, player.yaw, player.pitch] = [RIDE.x, RIDE.z, Math.PI, 0.1];
   // Outside the cabin there is nothing: only the doors stay
-  W.living.visible = false; game.ride.hidden = W.landing.children.filter(o => o.visible && !o.getObjectById(W.liftL.id)); for (const o of game.ride.hidden) o.visible = false;
+  W.living.visible = false; game.ride.hidden = landingParts(); for (const o of game.ride.hidden) o.visible = false;
   W.selfParts.head.visible = false; W.faceHead.visible = true; for (const p of W.passing) p.visible = true;
   drawFloor(RIDE.from); $('ridekeys').hidden = false; updateHud(); setTimeout(() => game.ride && say('r_home'), 900);
 }

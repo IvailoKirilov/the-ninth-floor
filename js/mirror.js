@@ -38,9 +38,9 @@ function reflect(parent, w, h, overlay, x, y, z, veil = 1) {
 }
 const MV = { at: new THREE.Vector3(), out: new THREE.Vector3(), q: new THREE.Quaternion(), eye: new THREE.Vector3(), dir: new THREE.Vector3(), local: new THREE.Vector3() };
 function updateReflections(dt) {
-  if (!['play', 'inspect', 'ride'].includes(game.mode) || game.hidden) return;
+  if (!['play', 'inspect', 'ride', 'ending'].includes(game.mode) || game.hidden) return;
   for (const r of reflections) {
-    if (r !== glass.view) { const u = r.mat.uniforms.veil, close = game.mode === 'inspect' && game.look.id === 'mirror'; u.value += ((close ? 0.93 : 0.55) - u.value) * Math.min(1, dt * 2.5); if (game.ride) u.value = 0; }   // lean in, and you fade while the others stay
+    if (r !== glass.view) { const u = r.mat.uniforms.veil, close = game.mode === 'inspect' && game.look.id === 'mirror'; u.value += ((close ? 0.93 : 0.55) - u.value) * Math.min(1, dt * 2.5); if (game.ride || game.mode === 'ending') u.value = 0; }   // lean in, and you fade while the others stay
     if ((r.time += dt) < 0.045) continue; r.time = 0;
     const { at, out, q, eye, dir, local } = MV; r.mesh.getWorldPosition(at); r.mesh.getWorldQuaternion(q); out.set(0, 0, 1).applyQuaternion(q); eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(dir);
     let up = r.mesh, shown = true; while (up) { shown &&= up.visible; up = up.parent; }
@@ -60,11 +60,12 @@ function updateReflections(dt) {
     W.self.visible = W.riders.visible = false; r.mesh.visible = true; renderer.shadowMap.autoUpdate = true; if (lend) { lamp.position.copy(was[0]); lamp.intensity = was[1]; lamp.updateMatrixWorld(); }
   }
 }
+const CAGE_OPEN = -2.1;                                             // the little door of the cage: his is shut, yours is open... for now
 /* Your own body. It exists only in mirrors, and it moves with you: you turn, nod, walk, reach out. */
 function createSelf() {
   const copy = new Map(), me = W.self = W.neighbour.clone(), a = [], b = []; W.neighbour.traverse(o => a.push(o)); me.traverse(o => b.push(o)); a.forEach((o, i) => copy.set(o, b[i]));
-  W.selfParts = { head: copy.get(W.cageHead), legs: W.limbs.legs.map(o => copy.get(o)), knees: W.limbs.knees.map(o => copy.get(o)), arms: W.limbs.arms.map(o => copy.get(o)) };
-  me.scale.setScalar(0.92); me.visible = false; scene.add(me);
+  W.selfParts = { head: copy.get(W.cageHead), leaf: copy.get(W.cageLeaf), legs: W.limbs.legs.map(o => copy.get(o)), knees: W.limbs.knees.map(o => copy.get(o)), arms: W.limbs.arms.map(o => copy.get(o)) };
+  W.selfParts.leaf.rotation.y = CAGE_OPEN; me.scale.setScalar(0.92); me.visible = false; scene.add(me);
 }
 function poseSelf(eye, dir, canReach) {
   const me = W.self, { head, legs, knees, arms } = W.selfParts, swing = Math.sin(player.bob) * 0.45 * Math.min(1, Math.hypot(player.vx, player.vz)), nod = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1));

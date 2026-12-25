@@ -8,7 +8,7 @@ const freshGame = () => ({
   knobs: { bird: 0, fish: 0, deer: 0 }, knobTime: 0, arrows: [], light: false,
   charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
   strikes: {}, hunt: null, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [],
-  rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [] }, knockTime: 0, jarTime: 3,
+  rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [], lied: false }, ending: 1, flat37: false, knockTime: 0, jarTime: 3,
   ghost: null, ghostSpot: 0, ghostTime: 0, ghostSeen: 0, blackout: 0, quake: 0,
 });
 const game = freshGame();
@@ -106,6 +106,9 @@ function showWork() {
 }
 function showEnd() {
   game.mode = 'end'; updateHud(); const s = Math.round(state.seconds);
+  const n = game.ending, seen = seenEndings(); $('end').dataset.ending = n;
+  $('endT').textContent = t(`end${n}T`); $('endB').textContent = t(`end${n}B`); $('endN').textContent = `${t('endingN')} ${n} ${t('of')} ${ENDINGS.length}`;
+  $('endings').innerHTML = ENDINGS.map(i => `<li class="${i === n ? 'now' : ''}">${seen.includes(i) ? t(`end${i}T`) : '???'}</li>`).join('');
   $('stats').innerHTML = [[t('endTime'), `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [t('endEvents'), state.events], [t('endHints'), state.hints]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   $('end').hidden = false; $('again').focus();
 }
@@ -167,7 +170,7 @@ function drawScene() {
   // Behind an open window the room is almost black: every third picture is enough there.
   if ((game.mode === 'overlay' || game.mode === 'pause') && ++rest % 3) return;
   W.flash.shadow.autoUpdate = W.flash.intensity > 0.02;                 // a torch that is off needs no shadows
-  cullRooms(game.mode === 'menu' ? 'living' : currentRoom());
+  if (!game.flat37) cullRooms(game.mode === 'menu' ? 'living' : currentRoom());
   renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam);
   uncull(); culled = [];
 }
@@ -178,6 +181,7 @@ function updateWorld(dt, time) {
   // A room is drawn as long as an open door leads to it, so nothing pops in or out.
   const r = game.mode === 'menu' ? 'living' : currentRoom();
   W.kitchen.visible = isSolved('phone'); W.bath.visible = game.bathOpen; W.landing.visible = W.lift.visible = isSolved('frontdoor') || !!game.ride;
+  if (game.flat37) W.kitchen.visible = W.bath.visible = false;
 
   game.blackout = Math.max(0, game.blackout - dt); const cut = game.blackout > 0 && Math.sin(time * 70) > -0.6 ? 0.06 : game.hunt ? 0.42 + 0.12 * Math.sin(time * 5) : 1;   // lights sink while he is here
   const wave = 0.92 + Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.03, dip = Math.sin(time * 0.7) > 0.985 ? 0.35 : 1, near = (o, x, speed = 8) => { o.intensity += (x - o.intensity) * Math.min(1, dt * speed); };

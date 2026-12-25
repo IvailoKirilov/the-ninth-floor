@@ -30,3 +30,13 @@ Decisions:
 - Every memory is a normal note, so the final list of notes also offers it beside a puzzle.
 - The journal shows the count at the top. The request mentions floors 3, 5 and 6, which also helps with the smudged floor (3) in the lift log.
 - All notes, memories and endings are in one marked block of `js/text.js` ("THE STORY").
+
+## Part 6: endings 1 and 2
+Done.
+
+Decisions:
+- "The same lie": nothing in the form was changed between the two submits. If the player changes anything, the cabin says "THIS IS NOT THE TRUTH" once more. Reason: "Yes" is already chosen when the form opens, so a player who only corrects another field must not get ending 2 by accident.
+- Wrong hour, count or passenger are mistakes as before, also together with the lie. Only the lie itself gives no strike.
+- Ending 2: the real living room is turned and placed in front of the lift, so nothing had to be modelled twice.
+- In mirrors the little door of the cage on your head now stands open. In ending 2 it shuts.
+- Found endings are stored under `ninth-floor-endings`. "Play again" and "Start over" do not delete them.

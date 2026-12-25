@@ -18,7 +18,7 @@ require('./lib').start().then(async ({ p, ok, js, wait, load, reload, aim, click
 
   await aim('cupboard', 4.6, -1.4); await click(); ok(await count() === 1, 'first knock: nothing'); await click(); await wait(1500); await shot('p4_card'); await p.waitForSelector('.note.fishcard'); ok(await count() === 2, 'second knock: a card'); await close();
   await aim('cistern', 5.6, 3.8); await click(); await wait(500); await js(() => { player.pitch -= 0.1; }); await shot('p4_pills'); await p.waitForSelector('.note.pills'); ok(await count() === 3, 'pill bottle in the cistern'); await close();
-  await aim('cistern', 5.6, 3.8); await click(); ok(/Rust|Ръжда/.test(await said()), 'after that the cistern is only a cistern');
+  await click(); ok(/Rust|Ръжда/.test(await said()), 'after that the cistern is only a cistern');
 
   await load('rings', { notes: ['letter', 'coat', 'fishcard', 'pills'] });
   await aim('firebox', 9.88, 1.3); await click(); ok(await count() === 3, 'the alarm comes first'); await wait(3000); await shot('p4_request'); await aim('firebox', 9.88, 1.3); await click(); ok(await count() === 4, 'then the request'); await close();

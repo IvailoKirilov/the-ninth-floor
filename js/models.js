@@ -54,6 +54,7 @@ function createNeighbour() {
   cyl(g, 0.055, 0.06, 0.06, MAT.skin, 0, 1.5, 0, 7);
   const cage = W.cageHead = birdcage(g, 0, 1.56, 0);
   mesh(cage, new THREE.TorusGeometry(0.035, 0.007, 4, 9), MAT.brass, 0, 0.45, 0); border(cage, 0.1, 0.14, 0.01, MAT.brass, 0, 0.03, 0.158, 0.01); box(cage, 0.02, 0.02, 0.02, MAT.black, 0.055, 0.09, 0.165); rod(cage, 0.006, MAT.brass, [-0.14, 0.045, 0], [0.14, 0.045, 0], 4);
+  const leaf = W.cageLeaf = group(cage, -0.048, 0.035, 0.166); border(leaf, 0.094, 0.13, 0.008, MAT.brass, 0.047, 0, 0, 0.008); for (const x of [0.03, 0.062]) rod(leaf, 0.004, MAT.brass, [x, 0, 0], [x, 0.13, 0], 4);       // its little door
   W.cageBird = boneFigure(cage, 'bird', 0, 0.02, 0, 0.17); glowFigure(W.cageBird);
   createSelf();                                                         // mirror.js
 }

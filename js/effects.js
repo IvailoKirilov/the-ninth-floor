@@ -88,21 +88,44 @@ const EFFECTS = {
   report(now) { if (!now) startEnding(); },
 };
 
-/* ---------- the ride down ---------- */
-function startEnding() {
-  game.mode = 'ending'; document.exitPointerLock?.(); updateHud(); clearSave(); player.flashOn = false;
-  const yaw0 = Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw)), yaw1 = yaw0 < 0 ? -Math.PI : Math.PI, p0 = player.pitch, x0 = player.x, z0 = player.z;
-  showNeighbour(10, -1.35, 10, -4); W.cageBird.visible = false;                         // the cage is empty now
-  tween(2.4, k => { const e = ease(k); player.yaw = yaw0 + (yaw1 - yaw0) * e; player.pitch = p0 * (1 - e); player.x = x0 + (10 - x0) * e; player.z = z0 + (-3.75 - z0) * e; }, () => {
-    tween(1.2, () => {}, () => {
-      Sound.play('liftClose', { vol: 0.8 }); move(W.liftL.position, 'x', -0.25, 2); move(W.liftR.position, 'x', 0.25, 2);
-      tween(2.6, () => {}, () => {
-        W.neighbour.visible = false; $('counter').hidden = false; Sound.liftMove(9); let last = 10;
-        tween(9, k => { game.quake = 0.25; const n = Math.max(0, 9 - Math.floor(k * 10)); if (n !== last) { last = n; $('counter').textContent = n; Sound.ratchet(); if (n % 3 === 0) game.blackout = 0.15; } }, () => {
-          $('counter').hidden = true; game.quake = 0; Sound.good(); Sound.play('liftOpen', { vol: 0.7 }); $('white').classList.add('on');
-          move(W.liftL.position, 'x', -0.7, 2.5); move(W.liftR.position, 'x', 0.7, 2.5); setTimeout(showEnd, 3200);
-        });
-      });
-    });
-  });
+/* ---------- the endings ----------
+   The report (overlays.js) chooses one: 1 = the truth, 2 = the lie, signed twice.
+   await film(3) means: wait 3 seconds. The second argument is a step like in tween(). */
+const film = (seconds, step = () => {}) => new Promise(done => tween(seconds, step, done));
+/* The camera is led to x, z and turns to yaw, the shorter way round. */
+function lead(x, z, yaw, seconds) {
+  const from = { ...player }, turn = Math.atan2(Math.sin(yaw - from.yaw), Math.cos(yaw - from.yaw));
+  return film(seconds, k => { const e = ease(k); player.x = from.x + (x - from.x) * e; player.z = from.z + (z - from.z) * e; player.yaw = from.yaw + turn * e; player.pitch = from.pitch * (1 - e); });
+}
+/* open = 0.7 or 0.25: how far from the middle each door stands */
+function moveDoors(to, seconds) { Sound.play(to > 0.5 ? 'liftOpen' : 'liftClose', { vol: 0.8 }); move(W.liftL.position, 'x', -to, seconds); move(W.liftR.position, 'x', to, seconds); }
+async function countFloors(floors) {
+  $('counter').hidden = false;
+  for (const n of floors) { $('counter').textContent = n; drawFloor(n); Sound.ratchet(); if (n % 3 === 0) game.blackout = 0.15; await film(0.9, () => { game.quake = 0.25; }); }
+  $('counter').hidden = true; game.quake = 0;
+}
+async function startEnding() {
+  game.mode = 'ending'; document.exitPointerLock?.(); updateHud(); clearSave(); addEnding(game.ending); player.flashOn = false;
+  if (game.ending === 1) { showNeighbour(10, -1.35, 10, -4); W.cageBird.visible = false; }                        // he stands outside, and the cage is empty now
+  await lead(10, -3.75, Math.PI, 2.4); await film(1.2);
+  moveDoors(0.25, 2); await film(2.6);
+  W.neighbour.visible = false; Sound.liftMove(9);
+  if (game.ending === 2) await endInFlat37(); else await endInTheMorning();
+  showEnd();
+}
+/* Ending 1: the ground floor, daylight. */
+async function endInTheMorning() {
+  await countFloors([9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+  Sound.good(); $('white').classList.add('on'); moveDoors(0.7, 2.5); await film(3.2);
+}
+/* Ending 2: the lift does not stop at 0. The doors open on the living room where the game began. */
+async function endInFlat37() {
+  await countFloors([9, 8, 7, 6, 5, 4, 3, 2, 1, 0, '−1', '−2', '−3']);
+  Sound.thud(); game.flat37 = true; for (const o of landingParts()) o.visible = false;
+  // The whole room is turned and put in front of the lift, with its two lamps
+  W.living.position.set(8.6, 0, 0.62); W.living.rotation.y = Math.PI / 2; W.lampLight.position.set(6.5, 1.55, 3.22); W.tvLight.position.set(7.6, 0.95, -1.48); refreshShadows();
+  await film(0.8); moveDoors(0.7, 2.5); await film(4);
+  await lead(9.98, -3.55, Math.PI / 2, 2);                                      // the mirror: the cage is on your head...
+  await film(1); Sound.metal(); await film(0.5, k => { W.selfParts.leaf.rotation.y = CAGE_OPEN * (1 - ease(k)); }); await film(2.4);      // ...and its door shuts
+  $('dark').classList.add('on'); await film(1);
 }

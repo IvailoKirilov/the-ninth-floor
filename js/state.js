@@ -109,4 +109,8 @@ function loadSave() {
     return { ...freshState(), ...data, solved: ok };        // an old save has no wip and no at: they stay null
   } catch { return null; }
 }
+/* The endings you have seen. They have their own key, so clearSave() does not delete them. */
+const ENDINGS = [1, 2], ENDINGS_KEY = 'ninth-floor-endings';
+function seenEndings() { try { return JSON.parse(localStorage.getItem(ENDINGS_KEY)) || []; } catch { return []; } }
+function addEnding(n) { try { localStorage.setItem(ENDINGS_KEY, JSON.stringify([...new Set([...seenEndings(), n])])); } catch { /* ignore */ } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } }
