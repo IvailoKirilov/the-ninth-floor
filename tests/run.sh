@@ -7,6 +7,7 @@ list() {
   for lang in en-US bg-BG; do
     for part in 1 k b 2 3 4; do echo playthrough $lang $part; done
     for part in 1 2 3 4; do echo save $lang $part; done
+    echo story $lang -
   done
 }
 one() { timeout 300 node "$1.js" "$2" "$3" > "$OUT/$1_$2_$3.txt" 2>&1; echo "$1 $2 $3: $(tail -1 "$OUT/$1_$2_$3.txt")"; grep -E "FAIL|CRASH|ERR|TIMEOUT" "$OUT/$1_$2_$3.txt"; }

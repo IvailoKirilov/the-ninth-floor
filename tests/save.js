@@ -25,7 +25,7 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
   await p.locator('#tuner [name=hold]').evaluate(i => { i.value = 55; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
   await close(); await aim('tv', 1.5, -1); await click(); ok(await p.inputValue('#tuner [name=hold]') === '55', 'TV knobs kept on leave'); await close();
   await same('tape and TV knobs', () => [game.tapeIn, game.tvKnobs, W.tvKnobs.map(k => +k.rotation.z.toFixed(2))]);
-  await aim('phone', -1.9, 1.5); await click(); await p.keyboard.press('KeyE'); await click(); ok((await p.textContent('#dialled')) === '– – – –', 'phone starts empty'); await close();
+  await aim('phone', -1.9, 1.5); await click(); await close(); await aim('phone', -1.9, 1.5); await click(); ok((await p.textContent('#dialled')) === '– – – –', 'phone starts empty'); await close();
 
   }
   if (PART === '2') {
@@ -44,7 +44,7 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
   }
   if (PART === '3') {
   // ---- landing: mail, resonator
-  await load('pipes'); await aim('mail', 11.3, -0.6); await click(); await p.dragAndDrop('.env[data-to=bird]', '.mbox[data-floor="2"]'); await p.dragAndDrop('.env[data-to=fox]', '.mbox[data-floor="6"]'); await close(); await click();
+  await load('pipes'); await aim('mail', 11.3, -0.6); await click(); await p.dragAndDrop('.env[data-to=bird]', '.mbox[data-floor="2"]'); await p.dragAndDrop('.env[data-to=fox]', '.mbox[data-floor="6"]'); await close(); await aim('mail', 11.3, -0.6); await click();
   ok(await p.locator('.mbox .env').count() === 2, 'letters kept on leave'); await close(); await same('letters', () => game.mail);
   await load('crank'); await aim('rings', 11.3, -1.5); await click(); await wait(200);
   const touch = async (n, dir, felt) => { await p.check(`[name=dir][value=${dir}]`); await p.check(`[name=felt][value="${felt}"]`); const b = await p.locator(`.ring[data-ring="${n}"]`).boundingBox(); await p.mouse.click(b.x + b.width / 2, n === 4 ? b.y + b.height / 2 : b.y + b.height * 0.06); };

@@ -49,8 +49,8 @@ const ACTIONS = {
     rings: () => (isSolved('crank') ? openRings() : (Sound.thud(), say('s_ringsOff'))),
     liftdoor: () => { if (!isSolved('rings')) { Sound.metal(); say('s_liftShut'); } },
     gate: speak('s_gate', () => Sound.play('gate', { vol: 0.35 })),
-    mirror: () => { inspect('mirror', 'b_cabin'); addNote('cabin'); },
-    // Hiding places
+    mirror: () => { inspect('mirror'); if (!once('s_three')) say('b_cabin'); addNote('cabin'); },
+    // Hiding places. In two of them there is a memory (hunt.js).
     wardrobe: () => enterHiding('wardrobe'), undertable: () => enterHiding('undertable'), curtain: () => enterHiding('curtain'), locker: () => enterHiding('locker'),
     // Hot water: switch outside -> boiler -> red tap -> steam
     bswitch: toggleBoiler, boiler: () => say(game.heat >= 1 ? 's_boilerHot' : game.boiler ? 's_boilerWarm' : 's_boilerOff'), taphot: openHotTap, tapcold: () => { Sound.play('squeak', { vol: 0.4 }); Sound.play('drip', { delay: 0.4 }); say('s_cold'); },
@@ -341,14 +341,28 @@ function liftPlank() {
   // Lifted at one end, turned, and put down on the floor beside the hole
   const p = W.plank.position, q = W.plank.rotation; tween(1.3, k => { const up = Math.sin(Math.min(1, k * 1.05) * Math.PI), e = ease(k); p.y = 0.008 + up * 0.16; q.z = up * 0.35; p.z = -0.24 * e; p.x = 0.05 * e; q.y = 0.28 * e; refreshShadows(); }, () => { p.y = 0.008; q.z = 0; Sound.play('thud', { vol: 0.35, rate: 1.5 }); });
 }
-function knockCupboard() { Sound.play('knock', { vol: 0.5 }); game.knocks = (game.knocks || 0) + 1; if (game.knocks % 2) return say('s_cupboard'); setTimeout(() => { Sound.play('knock', { vol: 0.9, rate: 0.7, at: new THREE.Vector3(4.55, 1.8, -2.4) }); say('s_cupboardBack'); }, 900); }
-function openCistern() { if (!game.cistern) { game.cistern = true; Sound.metal(); move(W.cisternLid.position, 'x', 0.16, 0.6); move(W.cisternLid.rotation, 'y', 0.35, 0.6); } say('s_cistern'); }
+/* A memory opens once, on a calm visit. After that it is in the journal. False = already read, or he is coming. */
+function remember(id) { if (remembers(id) || game.hunt) return false; openNote(id); return true; }
+function knockCupboard() {
+  if (game.card && remember('fishcard')) return;
+  Sound.play('knock', { vol: 0.5 }); game.knocks = (game.knocks || 0) + 1; if (game.knocks % 2) return say('s_cupboard');
+  setTimeout(() => {
+    Sound.play('knock', { vol: 0.9, rate: 0.7, at: new THREE.Vector3(4.55, 1.8, -2.4) }); say('s_cupboardBack'); if (remembers('fishcard') || game.card) return;
+    game.card = true; W.fishCard.visible = true; Sound.paper(); tween(0.9, k => { W.fishCard.position.y = 1.5 - 0.57 * k * k; W.fishCard.rotation.z = Math.sin(k * 9) * 0.3 * (1 - k); W.fishCard.rotation.x = -k * 1.5; });     // a card slides out under the door
+    setTimeout(() => remember('fishcard'), 1700);
+  }, 900);
+}
+function openCistern() {
+  if (!game.cistern) { game.cistern = true; W.pills.visible = true; Sound.metal(); move(W.cisternLid.position, 'x', 0.16, 0.6); move(W.cisternLid.rotation, 'y', 0.35, 0.6); }
+  if (remembers('pills') || game.hunt) return say('s_cistern'); setTimeout(() => remember('pills'), 800);
+}
 function liftMat() {
   if (game.mat) return say('s_doormat'); game.mat = true; Sound.paper(); W.wrongKey.visible = true; say('s_doormat');
   tween(1, k => { W.doormat.rotation.z = Math.sin(Math.min(1, k) * Math.PI) * 0.35; W.doormat.position.x = 7.63 - 0.2 * ease(k); refreshShadows(); }, () => { W.doormat.rotation.z = 0; });
 }
 function pullLever() {
-  if (game.lever) return say('s_firebox2'); game.lever = true; Sound.metal(); move(W.fireLever.rotation, 'x', 0.9, 0.3); [0, 0.35, 0.7, 1.05].forEach(d => Sound.play('buzz', { vol: 0.3, delay: d })); say('s_firebox');
+  if (game.lever || remembers('request')) { if (!remember('request')) say('s_firebox2'); return; }
+  game.lever = true; W.request.visible = true; move(W.request.position, 'y', -0.13, 0.7); Sound.metal(); move(W.fireLever.rotation, 'x', 0.9, 0.3); [0, 0.35, 0.7, 1.05].forEach(d => Sound.play('buzz', { vol: 0.3, delay: d })); say('s_firebox');
   if (!game.hunt) { game.blackout = 0.7; game.ghost = 'strike'; showNeighbour(11.7, 2.1, player.x, player.z); }
 }
 

@@ -41,6 +41,11 @@ let state = freshState();
    Not here, so they reset: the number on the phone, the code of the safe, the arrows of the fridge. */
 const WIP = ['minutes', 'tapeIn', 'tvKnobs', 'fuseIn', 'breakers', 'knobs', 'boiler', 'heat', 'hot', 'steam', 'bathOpen', 'turned', 'mail', 'rings', 'slots', 'report'];
 
+/* Five optional memories. They are ordinary notes; the journal counts them apart (0 / 5). */
+const MEMORIES = ['coat', 'fishcard', 'pills', 'request', 'jacket'];
+const remembers = id => state.notes.includes(id);
+const allMemories = () => MEMORIES.every(remembers);
+
 const isSolved = id => state.solved.includes(id);
 const canSolve = id => !isSolved(id) && PUZZLES[id].requires.every(isSolved) && (PUZZLES[id].uses || []).every(has);
 

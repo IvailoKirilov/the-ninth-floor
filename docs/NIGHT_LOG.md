@@ -18,3 +18,15 @@ Decisions:
 - Closing the resonator right after the third wave: the three waves are checked when it is opened again.
 - "Continue" is now shown as soon as there is any save, also with nothing solved.
 - "Start over" used to bring the old save back while the page was reloading. Fixed.
+
+## Part 4: the story
+Done.
+
+Decisions:
+- A memory opens once, by itself. After that the object behaves as before and the memory is read from the journal. If he is coming (hunt), nothing opens: the wardrobe and the locker only hide you.
+- So the first calm click on the wardrobe or the locker shows the memory, the second one hides you.
+- The false key of rust in the cistern is still there, on the second click.
+- The fire hose: the first click is the alarm (as before) and a sheet of paper slides out; the second click reads it. The line after the alarm says so.
+- Every memory is a normal note, so the final list of notes also offers it beside a puzzle.
+- The journal shows the count at the top. The request mentions floors 3, 5 and 6, which also helps with the smudged floor (3) in the lift log.
+- All notes, memories and endings are in one marked block of `js/text.js` ("THE STORY").

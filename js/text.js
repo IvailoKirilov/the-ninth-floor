@@ -16,6 +16,7 @@ const TEXT = {
 
   // journal
   journal: ['Дневник', 'Journal'], solvedN: ['Разгадано', 'Solved'], itemsT: ['Предмети', 'Items'], cluesT: ['Бележки', 'Notes'],
+  memT: ['Спомени', 'Memories'],
   noItems: ['Джобовете ви са празни.', 'Your pockets are empty.'], noClues: ['Още нищо не сте прочели.', 'You have not read anything yet.'],
   leftT: ['До изхода остават', 'Left until the exit'], unknown: ['Неразгадано', 'Unsolved'],
   hintT: ['Подсказка', 'Hint'], logT: ['DOM събития', 'DOM events'],
@@ -57,7 +58,7 @@ const TEXT = {
   s_intro: ['Главата ми… Това не е моят апартамент. Но табелката на вратата е с моето име.', 'My head… This is not my flat. But the nameplate on the door is mine.'],
   s_paintMove: ['Помръднах. Той също.', 'I moved. So did he.'],
   // the notebook introduces itself
-  s_myBook: ['Тетрадката ми. Поне тя е тук. (N)', 'My notebook. At least that is here. (N)'], bookFirst: ['Записвай всичко. Този път.', 'Write everything down. This time.'],
+  s_myBook: ['Тетрадката ми. Поне тя е тук. (N)', 'My notebook. At least that is here. (N)'],
   s_writeIt: ['Да си го запиша. (N)', 'I should write that down. (N)'],
   s_pinTip: ['„Дръж пред очите“ оставя този лист в ъгъла на екрана.', '“Keep in sight” leaves this page in the corner of the screen.'],
   s_paint: ['Стрелките в клетката се появиха. Кога съм виждал този час?', 'Hands appeared inside the cage. Where have I seen that hour?'],
@@ -129,6 +130,13 @@ const TEXT = {
   s_noHint: ['Всичко е готово. Просто слезте.', 'Everything is done. Just go down.'],
 
   // notes
+
+  b_safe: ['Отварям се само когато мисля, че вкъщи няма никой.', 'I only open when I think nobody is home.'],
+
+  /* ############################################################
+     THE STORY. Notes, memories and endings, all in one place.
+     ############################################################ */
+  // --- notes: t_ = title, b_ = text
   t_letter: ['Бележка на масата', 'Note on the table'],
   b_letter: [
     'Добре дошли в апартамент 37.<br><br>Човекът на портрета знае кога се случи. Но не обича нервни хора.<br><br><em>Погледнете го в клетката и не мърдайте.</em> Нито милиметър. Той брои до четири.<br><br>Когато знаете часа, кажете го на часовника.<br><br>– Домоуправителят',
@@ -137,18 +145,63 @@ const TEXT = {
   b_photo: [
     'Гълъбова ми подари една от своите червени книги. Слага <em>своя знак</em> на всичко, което е нейно.<br><br>„<em>Някои неща се отварят чак когато ги докоснеш два пъти, бързо</em>“, каза тя.<br><br>Така и не я върнах.',
     'Mrs. Dove gave me one of her red books. She puts <em>her sign</em> on everything that is hers.<br><br>“<em>Some things only open when you touch them twice, quickly</em>,” she said.<br><br>I never gave it back.'],
+  t_torn: ['Скъсана бележка', 'Torn note'],
+  b_torn: ['Ако им звъниш, звъни по етажи.<br><br><em>Най-тежкият първи. Онзи с крилата последен.</em><br><br>Накрая набери и себе си. Ти живееш там, където няма етаж.', 'If you call them, dial their floors.<br><br><em>The heaviest one first. The one with wings last.</em><br><br>Then dial yourself. You live where there is no floor.'],
+  t_news: ["Вестник от 1987", "Newspaper from 1987"],
+  b_news: ["<b>АСАНСЬОР ПАДНА В ЖИЛИЩЕН БЛОК</b><br><br>„Видях как се качиха <em>четирима</em>“, твърди съседка от партера, която по това време е била на пазар.<br><br>Техникът отказа коментар.<br><br><small>МАЛКИ ОБЯВИ: Ремонт на асансьори, бързо и евтино. Тел. 2479.</small>", "<b>LIFT FALLS IN APARTMENT BLOCK</b><br><br>“I saw <em>four</em> people get in,” says a neighbour from the ground floor, who was out shopping at the time.<br><br>The technician refused to comment.<br><br><small>SMALL ADS: Lift repairs, fast and cheap. Tel. 2479.</small>"],
   t_recipe: ['Вечеря за трима', 'Dinner for three'],
   b_recipe: [`За тези, които не се прибраха.<br><br>Всеки има свой котлон. Гълъбът е оставил кости: колкото са, толкова силен е огънят му.<br><br><em>Шаранът яде наполовина на гълъба.<br>Еленът яде с ${CONFIG.stagExtra} повече от шарана.</em><br><br>Накрая отворете фурната с две бързи дръпвания.`, `For those who did not come home.<br><br>Each has their own burner. The dove left bones: as many as there are, that is how high its fire burns.<br><br><em>The carp eats half of what the dove eats.<br>The stag eats ${CONFIG.stagExtra} more than the carp.</em><br><br>Then open the oven with two quick pulls.`],
   t_ridelog: ['Последно пътуване', 'The last ride'],
   b_ridelog: ['Мина през всеки етаж от 1 до 7 точно по веднъж. Хладилникът помни само посоките: нагоре или надолу.', 'It passed every floor from 1 to 7 exactly once. The fridge only remembers the directions: up or down.'],
-  ride9: ['няма такъв етаж', 'no such floor'], ride0: ['в 1987 никой не слезе', 'in 1987, nobody got out'], rideStart: ['кабината тръгва празна', 'the cabin starts empty'], rideIn: ['някой се качва', 'someone gets in'],
-  b_safe: ['Отварям се само когато мисля, че вкъщи няма никой.', 'I only open when I think nobody is home.'],
   t_notice: ['До живущите', 'To the residents'],
   b_notice: [
     'Уведомяваме Ви, че в блока <em>НЯМА</em> девети етаж.<br><br>Ако се намирате на него:<br>1. Захранете динамото.<br>2. Повикайте асансьора. Той не разбира от бутони, само от вълни.<br>3. Раздайте старата поща.<br>4. Не лъжете кабината.<br><br>Асансьорът е проверен и изправен.<br>Подпис: <em>техник Ковачев</em>',
     'Please note that this building has <em>NO</em> ninth floor.<br><br>If you find yourself on it:<br>1. Power the generator.<br>2. Call the lift. It does not understand buttons, only waves.<br>3. Deliver the old mail.<br>4. Do not lie to the cabin.<br><br>The lift has been inspected and is safe.<br>Signed: <em>technician Kovachev</em>'],
+  t_calendar: ['Календар', 'Calendar'],
+  b_calendar: ['Някой е подредил дните по гости.', 'Someone has ordered the days by visitor.'],
   t_chalk: ['Три вълни', 'Three waves'],
   b_chalk: ['Буквите са имената на пръстените. Числата в кръгче показват кой звучи първи, втори, трети… Прекъснатата линия с × мълчи.', 'The letters are the names of the rings. The circled numbers show which one sounds first, second, third… A dashed ring with an × stays silent.'],
+  t_tapebox: ['Кутия от касетата', 'Tape box'],
+  b_tapebox: ['Три копчета, три червени знака.', 'Three knobs, three red marks.'],
+  t_screen: ['От касетата', 'From the tape'],
+  b_screen: ['Етажите им. Преписах ги от екрана.', 'Their floors. I copied them from the screen.'],
+  t_loadcard: ["Картон на електротехника", "The electrician's card"],
+  b_loadcard: ["Не слагай жици вместо вложка!<br><br>Таблото е капризно. Държи само ако товарът е <em>точно колкото пише на вложката</em>. Ампер повече: искри. Ампер по-малко: лостът пада.<br><br>Вдигай <em>три</em> прекъсвача, никога два. После големия лост.<br><br>Резервният бушон е там, където никой не бърка с ръка. Извинявай за миризмата.", "No wires instead of a fuse!<br><br>This box is moody. It only holds when the load is <em>exactly what is written on the fuse</em>. One ampere more: sparks. One less: the lever drops.<br><br>Switch on <em>three</em>, never two. Then the big lever.<br><br>The spare fuse is where nobody would put a hand. Sorry about the smell."],
+  t_mirrored: ['Надпис в парата', 'Writing in the steam'],
+  b_mirrored: ["„ОБРАТНО“<br><br>Водата си спомня всичко отзад напред. Дори как чукат тръбите.", "“BACKWARDS”<br><br>The water remembers everything from the end to the start. Even how the pipes knock."],
+  t_cabin: ['Огледалото в кабината', 'The cabin mirror'],
+  b_cabin: ['Пет места, трима души. Стоят в реда, в който са се качили, от I нататък. Но огледалото разменя ляво и дясно.', 'Five places, three people. They stand in the order they got in, starting from I. But a mirror swaps left and right.'],
+  // the lift log, floor by floor
+  rideStart: ['кабината тръгва празна', 'the cabin starts empty'],
+  rideIn: ['някой се качва', 'someone gets in'],
+  ride_deer: ['качва се някой тежък. Кабината потъва.', 'someone heavy gets in. The cabin sinks.'],
+  ride_bird: ['качва се някоя лека. Остава перо.', 'someone light gets in. A feather stays behind.'],
+  ride_fish: ['качва се някой мокър. Подът е във вода.', 'someone wet gets in. The floor is under water.'],
+  rideNone: ['спира. Няма никой.', 'stops. Nobody there.'],
+  rideSmudge: ['петно от мастило. Етажът не се чете.', 'ink stain. The floor cannot be read.'],
+  ride9: ['няма такъв етаж', 'no such floor'],
+  ride0: ['в 1987 никой не слезе', 'in 1987, nobody got out'],
+  // the first line in your notebook
+  bookFirst: ['Записвай всичко. Този път.', 'Write everything down. This time.'],
+
+  // --- the five memories (MEMORIES in state.js)
+  t_coat: ['Бяла престилка', 'A white coat'],
+  b_coat: ['Бяла престилка с табелка „сестра Гълъбова“.<br><br>В джоба: „<em>Ако на някого му прилошее, чукайте. По всяко време.</em>“', 'A white coat with a badge, “Nurse Dove”.<br><br>In the pocket: “<em>If anyone feels ill, knock. At any hour.</em>”'],
+  t_fishcard: ['Картичка за Никулден', 'A card for Nikulden'],
+  b_fishcard: ['„Никулден е! Шаранът е от мен, масата е ваша. <em>Кола имам, гости ще докарам.</em>“<br><br>– Шаранов, ет. 7', '“It is Nikulden! I bring the carp, you bring the table. <em>I have a car, I can fetch the guests.</em>”<br><br>– Carp, floor 7'],
+  t_pills: ['Шишенце с хапчета', 'A pill bottle'],
+  b_pills: ['На етикета: „Еленков. По едно при болка в сърцето. <em>Да не остава сам.</em>“', 'On the label: “Stag. One for chest pain. <em>He should not be left alone.</em>”'],
+  t_request: ['Молба до техника', 'A request to the technician'],
+  b_request: ['До техник Ковачев:<br><br>Асансьорът пак спира сам на 3, 5 и 6. Молим, погледнете въжето.<br><br><em>Трета молба.</em>', 'To technician Kovachev:<br><br>The lift keeps stopping by itself on 3, 5 and 6. Please look at the cable.<br><br><em>Third request.</em>'],
+  t_jacket: ['Работно яке', 'A work jacket'],
+  b_jacket: ['Моето работно яке. На ръкава съм писал:<br><br><em>„3:38. Телефонът звъня. Не станах.“</em>', 'My work jacket. On the sleeve, in my writing:<br><br><em>“3:38. The phone rang. I did not get up.”</em>'],
+  // the first time you lean in to the mirror in the lift
+  s_three: ['Трима са. А аз стоя пред тях, с клетката на главата си.', 'There are three of them. And I am standing in front, with the cage on my own head.'],
+
+  // --- the endings
+  endT: ['Излязохте', 'You got out'],
+  endB: ['Приземен етаж. Сутрин е. Зад вас асансьорът е просто асансьор, а клетката е празна. Казахте го на глас.', 'Ground floor. It is morning. Behind you the lift is only a lift, and the cage is empty. You finally said it.'],
+  /* ################### end of the story ################### */
 
   // panels
   tvT: ['Телевизор „София“', 'Television “Sofia”'], tracking: ['Следа', 'Tracking'], hold: ['Кадър', 'Hold'], contrast: ['Контраст', 'Contrast'],
@@ -164,9 +217,7 @@ const TEXT = {
   yes: ['Да', 'Yes'], no: ['Не', 'No'], repSign: ['Подпис', 'Signature'], clearSign: ['Изчисти', 'Clear'], submit: ['Предай', 'Submit'],
   signHere: ['задръжте и се подпишете', 'hold and sign'],
 
-  // ending
-  endT: ['Излязохте', 'You got out'],
-  endB: ['Приземен етаж. Сутрин е. Зад вас асансьорът е просто асансьор, а клетката е празна. Казахте го на глас.', 'Ground floor. It is morning. Behind you the lift is only a lift, and the cage is empty. You finally said it.'],
+
   endTime: ['Време', 'Time'], endEvents: ['Обработени събития', 'Events handled'], endHints: ['Подсказки', 'Hints used'], again: ['Изиграй отново', 'Play again'],
 
   // puzzle names (journal) and hints
@@ -224,18 +275,7 @@ const TEXT = {
   s_bmirror: ['„ОБРАТНО“. А под думата е нарисуван кран.', '“BACKWARDS”. And under the word, somebody drew a valve.'],
   s_pipes: ['Водата изтече. На дъното лежи печат.', 'The water is gone. A stamp lies at the bottom.'],
   s_needStamp: ['Протоколът иска печат. Не съм го взел още.', 'The report needs a stamp. I have not found it yet.'],
-  t_torn: ['Скъсана бележка', 'Torn note'],
-  b_torn: ['Ако им звъниш, звъни по етажи.<br><br><em>Най-тежкият първи. Онзи с крилата последен.</em><br><br>Накрая набери и себе си. Ти живееш там, където няма етаж.', 'If you call them, dial their floors.<br><br><em>The heaviest one first. The one with wings last.</em><br><br>Then dial yourself. You live where there is no floor.'],
-  t_tapebox: ['Кутия от касетата', 'Tape box'],
-  b_tapebox: ['Три копчета, три червени знака.', 'Three knobs, three red marks.'],
-  t_screen: ['От касетата', 'From the tape'],
-  b_screen: ['Етажите им. Преписах ги от екрана.', 'Their floors. I copied them from the screen.'],
-  t_calendar: ['Календар', 'Calendar'],
-  b_calendar: ['Някой е подредил дните по гости.', 'Someone has ordered the days by visitor.'],
-  t_cabin: ['Огледалото в кабината', 'The cabin mirror'],
-  b_cabin: ['Пет места, трима души. Стоят в реда, в който са се качили, от I нататък. Но огледалото разменя ляво и дясно.', 'Five places, three people. They stand in the order they got in, starting from I. But a mirror swaps left and right.'],
-  t_mirrored: ['Надпис в парата', 'Writing in the steam'],
-  b_mirrored: ["„ОБРАТНО“<br><br>Водата си спомня всичко отзад напред. Дори как чукат тръбите.", "“BACKWARDS”<br><br>The water remembers everything from the end to the start. Even how the pipes knock."],
+
   backwards: ['ОБРАТНО', 'BACKWARDS'],
   fogHelp: ['Стъклото е запотено. Дръж бутона и бърши с ръка.', 'The glass has steamed up. Hold the button and wipe it with your hand.'],
   deliver: ['Раздай пощата', 'Deliver the mail'],
@@ -310,11 +350,7 @@ const TEXT = {
   n1_rings: ['Някой е рисувал с тебешир точно срещу асансьора.', 'Somebody drew with chalk right across from the lift.'],
   n1_offerings: ['Огледалото в кабината помни къде са стояли.', 'The mirror in the cabin remembers where they stood.'],
   n1_report: ["Часът, хората, кой беше последен и въжето. Този път честно.", "The hour, the people, who came last and the cable. Honestly, this time."],
-  rideNone: ['спира. Няма никой.', 'stops. Nobody there.'],
-  rideSmudge: ['петно от мастило. Етажът не се чете.', 'ink stain. The floor cannot be read.'],
-  ride_deer: ['качва се някой тежък. Кабината потъва.', 'someone heavy gets in. The cabin sinks.'],
-  ride_bird: ['качва се някоя лека. Остава перо.', 'someone light gets in. A feather stays behind.'],
-  ride_fish: ['качва се някой мокър. Подът е във вода.', 'someone wet gets in. The floor is under water.'],
+
   s_plates: ['Три чинии. Само гълъбът е оставил нещо.', 'Three plates. Only the dove left something.'],
   s_hunt: ['ИДВА. Трябва да се скрия.', 'HE IS COMING. I have to hide.'],
   s_hidden: ['Не мърдай. Когато спре пред теб, задръж <kbd>Интервал</kbd> и не дишай.', 'Stay still. When he stops in front of you, hold <kbd>Space</kbd> and do not breathe.'],
@@ -334,7 +370,7 @@ const TEXT = {
   s_cupboard: ['Заковано. Почуках.', 'Nailed shut. I knocked.'],
   s_cupboardBack: ['Отвътре също почукаха.', 'Something knocked back.'],
   s_cistern: ['Ключ! Не. Ръжда във форма на ключ. Разпадна се.', 'A key! No. Rust in the shape of a key. It fell apart.'],
-  s_firebox: ['Алармата звъни. Никой не слиза. Почти никой.', 'The alarm rings. Nobody comes down. Almost nobody.'],
+  s_firebox: ['Алармата звъни. Никой не слиза. Почти никой. Отдолу на кутията се подаде лист.', 'The alarm rings. Nobody comes down. Almost nobody. A sheet of paper slid out under the box.'],
   s_firebox2: ['Маркучът е сух от 1987.', 'The hose has been dry since 1987.'],
   s_boilerOn: ['Ключът за бойлера. Нещо в банята забръмча.', 'The boiler switch. Something started humming in the bathroom.'],
   s_boilerCut: ['Изключих бойлера.', 'I switched the boiler off.'],
@@ -373,13 +409,11 @@ const TEXT = {
   s_fuseHigh: ["Искри. Товарът е твърде голям.", "Sparks. The load is too high."],
   s_fuseLow: ["Лостът падна обратно. Товарът е твърде малък.", "The lever drops back. The load is too low."],
   s_decoyFuse: ["Сборът е верен, но лостът пак падна. На картона пишеше и друго.", "The sum is right, but the lever fell again. The card said something else too."],
-  t_loadcard: ["Картон на електротехника", "The electrician's card"],
-  b_loadcard: ["Не слагай жици вместо вложка!<br><br>Таблото е капризно. Държи само ако товарът е <em>точно колкото пише на вложката</em>. Ампер повече: искри. Ампер по-малко: лостът пада.<br><br>Вдигай <em>три</em> прекъсвача, никога два. После големия лост.<br><br>Резервният бушон е там, където никой не бърка с ръка. Извинявай за миризмата.", "No wires instead of a fuse!<br><br>This box is moody. It only holds when the load is <em>exactly what is written on the fuse</em>. One ampere more: sparks. One less: the lever drops.<br><br>Switch on <em>three</em>, never two. Then the big lever.<br><br>The spare fuse is where nobody would put a hand. Sorry about the smell."],
+
   o_loadcard: ["Картон до таблото", "Card by the fuse box"],
   o_mainlever: ["Главен лост", "Main lever"],
   o_news: ["Вестник", "Newspaper"],
-  t_news: ["Вестник от 1987", "Newspaper from 1987"],
-  b_news: ["<b>АСАНСЬОР ПАДНА В ЖИЛИЩЕН БЛОК</b><br><br>„Видях как се качиха <em>четирима</em>“, твърди съседка от партера, която по това време е била на пазар.<br><br>Техникът отказа коментар.<br><br><small>МАЛКИ ОБЯВИ: Ремонт на асансьори, бързо и евтино. Тел. 2479.</small>", "<b>LIFT FALLS IN APARTMENT BLOCK</b><br><br>“I saw <em>four</em> people get in,” says a neighbour from the ground floor, who was out shopping at the time.<br><br>The technician refused to comment.<br><br><small>SMALL ADS: Lift repairs, fast and cheap. Tel. 2479.</small>"],
+
   s_decoyAdvert: ["2479. „Ремонт на асансьори, Ковачев слуша.“ Това е моят глас.", "2479. “Lift repairs, Kovachev speaking.” That is my voice."],
   s_decoyCount: ["Четирима, както пише във вестника. Но масата е сложена за трима. Четвъртият трябваше да съм аз.", "Four, as the newspaper says. But the table is set for three. The fourth should have been me."],
   o_doormat: ["Изтривалка", "Doormat"],

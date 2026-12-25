@@ -60,7 +60,9 @@ function fillNote(where, key) {
 }
 function openNote(key) {
   if (!openOverlay('note ' + key, '')) return;
-  fillNote(panel, key); panel.insertAdjacentHTML('beforeend', `<button class="close">${t('close')}</button>`); addNote(key);
+  fillNote(panel, key); panel.insertAdjacentHTML('beforeend', `<button class="close">${t('close')}</button>`);
+  if (MEMORIES.includes(key) && !remembers(key)) say(`${t('memT')}: ${MEMORIES.filter(remembers).length + 1} / ${MEMORIES.length}`, true);
+  addNote(key);
 }
 
 /* ---------- controls (key K, menu, journal) ---------- */
@@ -72,11 +74,12 @@ function openControls() { openOverlay('sheet', `<h2>${t('controlsTitle')}</h2>${
 
 /* ---------- journal (Tab) ---------- */
 function openJournal() {
+  const buttons = list => list.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('');
   const rooms = ['living', 'kitchen', 'bath', 'landing', 'lift'], ids = Object.keys(PUZZLES), left = ids.length - state.solved.length;
-  openOverlay('journal', `<h2>${t('journal')}</h2><p class="left">${t('solvedN')}: <b>${state.solved.length} / ${ids.length}</b>. ${t('leftT')}: <b>${left}</b></p>
+  openOverlay('journal', `<h2>${t('journal')}</h2><p class="left">${t('solvedN')}: <b>${state.solved.length} / ${ids.length}</b>. ${t('leftT')}: <b>${left}</b>. ${t('memT')}: <b>${MEMORIES.filter(remembers).length} / ${MEMORIES.length}</b></p>
     <div class="cols"><div>${rooms.map(r => `<h3>${t(r)}</h3><ul>${ids.filter(i => PUZZLES[i].room === r).map(i => `<li class="${isSolved(i) ? 'done' : ''}">${isSolved(i) || canSolve(i) ? t('p_' + i) : '…'}</li>`).join('')}</ul>`).join('')}</div>
     <div><h3>${t('itemsT')}</h3>${inventory().length ? `<ul class="items">${inventory().map(i => `<li>${itemIcon(i)}<span>${t('i_' + i)}<small>${t('d_' + i)}</small></span></li>`).join('')}</ul>` : `<p>${t('noItems')}</p>`}
-    <h3>${t('cluesT')}</h3><div id="noteList">${state.notes.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('') || `<p>${t('noClues')}</p>`}</div></div></div><button class="ghost" id="toBook">${t('bookT')}</button><button class="ghost" id="toKeys">${t('controlsTitle')}</button><button class="close">${t('close')}</button>`);
+    <div id="noteList"><h3>${t('cluesT')}</h3>${buttons(state.notes.filter(n => !MEMORIES.includes(n))) || `<p>${t('noClues')}</p>`}${MEMORIES.some(remembers) ? `<h3>${t('memT')}</h3>` : ''}${buttons(MEMORIES.filter(remembers))}</div></div></div><button class="ghost" id="toBook">${t('bookT')}</button><button class="ghost" id="toKeys">${t('controlsTitle')}</button><button class="close">${t('close')}</button>`);
   $('toBook').addEventListener('click', openBook); $('toKeys').addEventListener('click', openControls);
   // Delegation: one listener for all note buttons, however many there are.
   $('noteList')?.addEventListener('click', e => { const b = e.target.closest('[data-note]'); if (b) openNote(b.dataset.note); });

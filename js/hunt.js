@@ -21,8 +21,10 @@ function startHunt() {
 
 /* A short blink while you climb in or out. */
 function blink() { $('dark').classList.add('on'); setTimeout(() => { if (!game.busy) $('dark').classList.remove('on'); }, 170); }
+const MEMORY_IN = { wardrobe: 'coat', locker: 'jacket' };
 function enterHiding(id) {
   if (game.hidden) return;
+  if (MEMORY_IN[id] && remember(MEMORY_IN[id])) return Sound.creak();       // first calm visit: you find something. Next time you can hide.
   game.hidden = HIDING[id]; game.breath = false; player.yaw = game.hidden.yaw; player.pitch = 0; player.keys.clear(); player.vx = player.vz = 0;
   player.flashWas = player.flashOn; player.flashOn = false; blink(); Sound.creak(); updateHud();
   say(game.hunt ? 's_hidden' : 's_hidePractice');
