@@ -24,14 +24,16 @@ function drawMarks(g) {
    A mirror shows what an eye BEHIND the glass would see through it, as if it were a window.
    So we put a second camera at the mirrored position of the eye, let it look straight out
    through the frame, and draw the room again into a small picture (reflection -> target). */
-const reflections = [];
+const reflections = [], LEAN_DOWN = 0.33;                            // metres: how much lower you are in the lift mirror while leaning in
 function reflect(parent, w, h, overlay, x, y, z, veil = 1) {
   const pic = new THREE.WebGLRenderTarget(Math.round(w * TINY), Math.round(h * TINY), { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const mat = new THREE.ShaderMaterial({
-    uniforms: { pic: { value: pic.texture }, over: { value: overlay }, glow: { value: 0.3 }, veil: { value: veil } },
+    uniforms: { pic: { value: pic.texture }, over: { value: overlay }, glow: { value: 0.3 }, veil: { value: veil }, lean: { value: 0 } },
     vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 v; uniform sampler2D pic, over; uniform float glow, veil;
-      void main(){ vec3 room = texture2D(pic, vec2(1. - v.x, v.y)).rgb * vec3(.78, .84, .78) + .0015; vec4 on = texture2D(over, v); gl_FragColor = vec4(mix(room, on.rgb * glow, on.a * veil), 1.); }`,
+    fragmentShader: `varying vec2 v; uniform sampler2D pic, over; uniform float glow, veil, lean;
+      void main(){ vec3 room = texture2D(pic, vec2(1. - v.x, v.y)).rgb * vec3(.78, .84, .78) + .0015; vec4 on = texture2D(over, v);
+        float me = lean * (1. - smoothstep(.34, .41, v.y));                // lean in: below the plates the paint is thin, there you see yourself
+        gl_FragColor = vec4(mix(room, on.rgb * glow, on.a * veil * (1. - me)), 1.); }`,
   });
   const glassMesh = mesh(parent, new THREE.PlaneGeometry(w, h), mat, x, y, z); glassMesh.castShadow = glassMesh.receiveShadow = false;
   const r = { pic, mat, mesh: glassMesh, w, h, cam: new THREE.PerspectiveCamera(), time: 0 }; reflections.push(r); return r;
@@ -40,7 +42,8 @@ const MV = { at: new THREE.Vector3(), out: new THREE.Vector3(), q: new THREE.Qua
 function updateReflections(dt) {
   if (!['play', 'inspect', 'ride', 'ending'].includes(game.mode) || game.hidden) return;
   for (const r of reflections) {
-    if (r !== glass.view) { const u = r.mat.uniforms.veil, close = game.mode === 'inspect' && game.look.id === 'mirror'; u.value += ((close ? 0.93 : 0.55) - u.value) * Math.min(1, dt * 2.5); if (game.ride || game.mode === 'ending') u.value = 0; }   // lean in, and you fade while the others stay
+    if (r !== glass.view) { const u = r.mat.uniforms.veil, close = game.mode === 'inspect' && game.look.id === 'mirror'; u.value += ((close ? 0.98 : 0.55) - u.value) * Math.min(1, dt * 2.5); if (game.ride || game.mode === 'ending') u.value = 0;       // lean in, and the three behind you become clear...
+      const l = r.mat.uniforms.lean; l.value += ((close ? 1 : 0) - l.value) * Math.min(1, dt * 2.5); }                                   // ...and you stand lower, in front of them
     if ((r.time += dt) < 0.045) continue; r.time = 0;
     const { at, out, q, eye, dir, local } = MV; r.mesh.getWorldPosition(at); r.mesh.getWorldQuaternion(q); out.set(0, 0, 1).applyQuaternion(q); eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(dir);
     let up = r.mesh, shown = true; while (up) { shown &&= up.visible; up = up.parent; }
@@ -51,9 +54,10 @@ function updateReflections(dt) {
     cam.position.copy(eye).addScaledVector(out, -2 * away); cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)); cam.updateMatrixWorld();
     cam.projectionMatrix.makePerspective((-r.w / 2 - sx) * k, (r.w / 2 - sx) * k, (r.h / 2 - sy) * k, (-r.h / 2 - sy) * k, away * k, 14); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     poseSelf(eye, dir, r === glass.view);
+    W.self.position.y -= r.mat.uniforms.lean.value * LEAN_DOWN;
     // The light of your torch that comes back from the glass onto you: the lift lamp is lent for a moment
     const lamp = W.cabinLight, was = [lamp.position.clone(), lamp.intensity], lend = r === glass.view; if (lend) { lamp.position.copy(at).addScaledVector(out, 0.3); lamp.position.y += 0.35; lamp.intensity = player.flashOn ? 1.5 : game.light ? 0.5 : 0; lamp.updateMatrixWorld(); }
-    W.self.visible = r === glass.view || r.mat.uniforms.veil.value < 0.75;          // leaning in: you fade, only they are left
+    W.self.visible = true;
     const real = W.riders.visible; W.riders.visible = !!game.ride?.guests;       // in the first ride they exist only here, in ending 3 only outside the mirror
     r.mesh.visible = false; renderer.shadowMap.autoUpdate = false;
     renderer.setRenderTarget(r.pic); renderer.render(scene, cam); renderer.setRenderTarget(null);

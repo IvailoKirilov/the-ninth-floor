@@ -26,5 +26,6 @@ require('./lib').start().then(async ({ p, ok, js, wait, load, reload, aim, click
   await p.keyboard.press('Tab'); await shot('p4_journal'); await p.click('#noteList [data-note=jacket]'); ok(/3:38/.test(await p.textContent('#panel')), 'a memory can be read again from the journal'); await close();
   await reload(); ok(await js(() => allMemories()), 'all five after reload');
   await aim('mirror', 10, -3.2); await click(); ok(/three of them|Трима са/.test(await said()), 'lift mirror, first time: ' + await said()); await click(); await wait(200); await aim('mirror', 10, -3.2); await click(); ok(/Five places|Пет места/.test(await said()), 'lift mirror, second time: the clue');
+  await wait(2500); ok(await js(() => reflections.some(r => r !== glass.view && r.mat.uniforms.lean.value > 0.9 && r.mat.uniforms.veil.value > 0.9)), 'leaning in: the three are clear, and you stand in front of them'); await shot('p4_mirror');
   await finish();
 }).catch(e => { console.log('CRASH', e.stack.slice(0, 600)); process.exit(1); });
