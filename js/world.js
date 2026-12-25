@@ -467,8 +467,7 @@ function buildLanding() {
   // Drawings and notice on the south wall
   const ch = group(g, 8.75, 1.05, 2.497, FACE.north); interactive('chalk', R, ch); W.chalkTexture = makeTexture(900, 476, drawWallChalk, 1.7 * TINY, 0.9 * TINY); W.look.chalk = picture(ch, 1.7, 0.9, W.chalkTexture, 0, 0.335, 0.002, { transparent: true, emissive: 0x6a6656, emissiveMap: W.chalkTexture });
   const no = group(g, 10.4, 1.25, 2.485, FACE.north); interactive('notice', R, no); picture(no, 0.4, 0.54, noteTexture(), 0, 0.27, 0.005, { emissive: 0x1c180f }); box(no, 0.5, 0.64, 0.01, MAT.wood, 0, -0.05, -0.005);
-  // Stairs behind bars (models.js)
-  const gt = group(g, 11.7, 0, 2.55, FACE.north); interactive('gate', R, gt); box(gt, 1.02, 0.09, 0.05, MAT.black, 0, 2.12, 0); for (let i = 0; i < 8; i++) cyl(gt, 0.013, 0.013, 2.2, MAT.black, -0.46 + i * 0.131, 0, 0, 5); for (const y of [0.1, 1.05, 2.1]) box(gt, 1, 0.03, 0.03, MAT.black, 0, y, 0); box(gt, 1, 2.2, 0.03, MAT.hidden, 0, 0, 0); block(11.2, 2.5, 12.2, 2.6);
+  // Stairs behind a gate, and flat 38 (models.js)
   buildStairs(g);
   cyl(g, 0.01, 0.01, 0.3, MAT.black, 10, 2.3, 0.3, 4); W.bulb = material({ color: 0x665533, emissive: 0xffd9a0, emissiveIntensity: 1.2 }); ball(g, 0.05, W.bulb, 10, 2.27, 0.3, 7).castShadow = false;
   // Pram and bucket – somebody used to live here

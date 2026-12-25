@@ -86,6 +86,22 @@ const EFFECTS = {
     if (!now) { game.quake = 1; success('s_slots', () => Sound.liftMove(2)); }
   },
   report(now) { if (!now) startEnding(); },
+  // ----- optional: the way to flat 38 -----
+  mat38(now) {
+    take(W.wrongKey, now); W.doormat.position.x = 7.43; if (now) return; W.doormat.position.x = 7.63;
+    say('s_doormat'); Sound.paper(); tween(1, k => { W.doormat.rotation.z = Math.sin(k * Math.PI) * 0.35; W.doormat.position.x = 7.63 - 0.2 * ease(k); refreshShadows(); }, () => { W.doormat.rotation.z = 0; });
+  },
+  stairs(now) {
+    W.padlock.visible = false; W.gateBlock.on = false; W.gateOpen.on = true; move(W.gate.rotation, 'y', GATE_OPEN, 1.6, now);
+    if (!now) success('s_gateOpen', () => { Sound.metal(); Sound.play('gate', { vol: 0.6 }); });
+  },
+  wall38(now) {
+    const gone = () => { W.bricks.visible = false; W.wallBlock.on = false; refreshShadows(); };
+    if (now) return gone();
+    game.busy = true; for (const d of [1, 1.6, 2.2]) Sound.play('knock', { vol: 0.9, rate: 0.7, delay: d, at: W.bricks.getWorldPosition(new THREE.Vector3()) });       // three knocks answer
+    tween(3.1, () => {}, () => { game.blackout = 0.7; gone(); game.busy = false; Sound.scare(); say('s_wallOpen'); });
+  },
+  call38(now) { if (!now) { Sound.good(); setTimeout(() => say('s_called'), 2500); } },
 };
 
 /* ---------- the endings ----------

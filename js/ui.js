@@ -64,6 +64,7 @@ const ITEM_MODELS = {
   fuse: g => { cyl(g, 0.2, 0.2, 0.55, MAT.white, 0, -0.28, 0, 7); for (const y of [-0.46, 0.27]) cyl(g, 0.23, 0.23, 0.18, MAT.brass, 0, y, 0, 7); },
   crank: g => { box(g, 0.95, 0.14, 0.14, MAT.chrome, 0, -0.07, 0); cyl(g, 0.07, 0.07, 0.36, MAT.chrome, -0.42, -0.4, 0, 6); cyl(g, 0.11, 0.11, 0.46, MAT.wood, 0.42, 0, 0, 6); },
   flatKey: g => { mesh(g, new THREE.TorusGeometry(0.2, 0.075, 5, 8), MAT.brass, 0, 0.32, 0); box(g, 0.12, 0.72, 0.09, MAT.brass, 0, -0.6, 0); box(g, 0.24, 0.1, 0.08, MAT.brass, 0.14, -0.58, 0); box(g, 0.18, 0.1, 0.08, MAT.brass, 0.12, -0.38, 0); },
+  key38: g => { cyl(g, 0.22, 0.22, 0.09, MAT.brass, 0, 0.28, 0, 10).rotation.x = Math.PI / 2; box(g, 0.1, 0.78, 0.08, MAT.brass, 0, -0.6, 0.04); for (const y of [-0.58, -0.4, -0.22]) box(g, 0.15, 0.08, 0.07, MAT.brass, 0.1, y, 0.04); box(g, 0.3, 0.17, 0.02, MAT.paper, 0, 0.2, 0.1); },
   bird: animal('bird'), fish: animal('fish'), deer: animal('deer'),
   report: g => { box(g, 0.75, 1, 0.04, MAT.wood, 0, -0.5, -0.03); box(g, 0.64, 0.86, 0.03, MAT.paper, 0, -0.46, 0.01); box(g, 0.3, 0.1, 0.08, MAT.chrome, 0, 0.4, 0.02); for (let i = 0; i < 4; i++) box(g, 0.44 - i % 2 * 0.12, 0.04, 0.01, MAT.dark, -0.04 + i % 2 * -0.06, 0.2 - i * 0.15, 0.03); },
   stamp: g => { box(g, 0.75, 0.2, 0.5, MAT.red, 0, -0.5, 0); cyl(g, 0.11, 0.19, 0.42, MAT.wood, 0, -0.3, 0, 7); ball(g, 0.22, MAT.wood, 0, 0.26, 0, 7); },

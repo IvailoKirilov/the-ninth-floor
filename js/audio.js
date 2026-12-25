@@ -56,7 +56,7 @@ const Sound = {
     o.connect(g).connect(this.master); o.start(t0); o.stop(t0 + dur + 0.05);
   },
 
-  step() { const r = currentRoom(); this.play(r === 'living' ? 'stepWood' : r === 'landing' || r === 'lift' ? 'stepConcrete' : 'stepTile', { vol: 0.11, vary: 0.14, at: null }); },
+  step() { const r = currentRoom(); this.play(r === 'living' ? 'stepWood' : ['landing', 'lift', 'stairs', 'flat38'].includes(r) ? 'stepConcrete' : 'stepTile', { vol: 0.11, vary: 0.14, at: null }); },
   click() { this.play('key', { vol: 0.35 }); },
   switch() { this.play('lightswitch', { vol: 0.7 }); },
   thud() { this.play('thud', { vol: 0.4 }); },

@@ -22,7 +22,7 @@ let focusEl = null;                                   // DOM twin of the object 
 const ray = new THREE.Raycaster(), CENTRE = new THREE.Vector2(0, 0);
 function findFocus() {
   ray.setFromCamera(CENTRE, camera); ray.far = 4;
-  const rooms = ['living', 'kitchen', 'bath', 'landing', 'lift'].map(r => W[r]).filter(r => r.visible);
+  const rooms = ROOMS.map(r => W[r]).filter(r => r.visible);
   focusDistance = 4;
   for (const hit of ray.intersectObjects(rooms, true)) {
     let el = null, shown = true;
@@ -60,7 +60,7 @@ const WORLD_EVENTS = ['click', 'dblclick', 'contextmenu', 'mousedown', 'mouseup'
    Two reasons to stop it here, so it never arrives:
    1. the object needs electricity and there is none;
    2. the neighbour is coming (hunt.js): now you hide, not solve puzzles. */
-const PUZZLE_OF = { clock: 'clock', phone: 'phone', oven: 'stove', 'knob-bird': 'stove', 'knob-fish': 'stove', 'knob-deer': 'stove', fridge: 'fridge', safe: 'safe', mail: 'mail', rings: 'rings', vcr: 'tv', tv: 'tv', bmirror: 'bmirror', valve1: 'pipes', valve2: 'pipes', valve3: 'pipes', valve4: 'pipes', slot0: 'offerings', slot1: 'offerings', slot2: 'offerings', slot3: 'offerings', slot4: 'offerings', board: 'report' };
+const PUZZLE_OF = { clock: 'clock', phone: 'phone', oven: 'stove', 'knob-bird': 'stove', 'knob-fish': 'stove', 'knob-deer': 'stove', fridge: 'fridge', safe: 'safe', mail: 'mail', rings: 'rings', vcr: 'tv', tv: 'tv', bmirror: 'bmirror', valve1: 'pipes', valve2: 'pipes', valve3: 'pipes', valve4: 'pipes', slot0: 'offerings', slot1: 'offerings', slot2: 'offerings', slot3: 'offerings', slot4: 'offerings', board: 'report', bricks: 'wall38', receiver: 'call38' };
 const USING = ['click', 'dblclick', 'contextmenu', 'mousedown', 'wheel', 'keydown'];
 function powerGuard(e) {
   logEvent(e, 'capture');
@@ -154,7 +154,7 @@ function setupInputEvents() {
     if (game.mode !== 'play') return;
     lookWithMouse(e); gazeMoved(e); shakeJar(e);
   });
-  window.addEventListener('mouseup', () => { releaseJar(); releaseValve(); });
+  window.addEventListener('mouseup', () => { releaseJar(); releaseValve(); hangUp(); });
   // Bathroom mirror: hold the button and move your hand over the glass (mirror.js)
   canvas.addEventListener('pointerdown', e => { if (e.button === 0) pressGlass(true); });
   document.addEventListener('pointermove', moveHand);
@@ -168,7 +168,7 @@ function setupInputEvents() {
     updateHud();
   });
   document.addEventListener('pointerlockerror', () => { game.lockFails++; updateHud(); });
-  window.addEventListener('blur', () => { player.keys.clear(); holdClock(false); game.breath = false; releaseJar(); releaseValve(); });
+  window.addEventListener('blur', () => { player.keys.clear(); holdClock(false); game.breath = false; releaseJar(); releaseValve(); hangUp(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) return; autosave(); if (['play', 'inspect'].includes(game.mode)) pauseGame(); });
   window.addEventListener('beforeunload', autosave);
   window.addEventListener('resize', resize);

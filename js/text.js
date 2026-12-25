@@ -22,12 +22,12 @@ const TEXT = {
   hintT: ['Подсказка', 'Hint'], logT: ['DOM събития', 'DOM events'],
 
   // rooms
-  living: ['Хол', 'Living room'], kitchen: ['Кухня', 'Kitchen'], landing: ['Площадка', 'Landing'], lift: ['Асансьор', 'Lift'],
+  living: ['Хол', 'Living room'], kitchen: ['Кухня', 'Kitchen'], landing: ['Площадка', 'Landing'], lift: ['Асансьор', 'Lift'], stairs: ['Стълбище', 'Stairs'], flat38: ['Апартамент 38', 'Flat 38'],
 
   // items
   i_clockKey: ['Ключ за навиване', 'Winding key'], i_tape: ['Касета „Оглед 1987“', 'Tape “Inspection 1987”'],
   i_fuse: ['Бушон', 'Fuse'], i_crank: ['Ледена манивела', 'Frozen crank'], i_flatKey: ['Ключ от апартамента', 'Flat key'],
-  i_bird: ['Костен гълъб', 'Bone dove'], i_fish: ['Костен шаран', 'Bone carp'], i_deer: ['Костен елен', 'Bone stag'],
+  i_key38: ['Ключ 38', 'Key 38'], i_bird: ['Костен гълъб', 'Bone dove'], i_fish: ['Костен шаран', 'Bone carp'], i_deer: ['Костен елен', 'Bone stag'],
   i_report: ['Протокол от огледа', 'Inspection report'], got: ['Взехте', 'Taken'],
 
   // tenants
@@ -117,7 +117,8 @@ const TEXT = {
   s_ringsOff: ['Мъртъв е. Трябва му ток.', 'Dead. It needs power.'],
   s_rings: ['Асансьорът ме чу.', 'The lift heard me.'], s_ringsBad: ['Трите вълни се сблъскаха. Нещо не беше наред.', 'The three waves collided. Something was wrong.'],
   s_liftShut: ['Вратите са студени. Няма бутон. Само онзи уред отдясно.', 'The doors are cold. No button. Only that device on the right.'],
-  s_gate: ['Стълбите нагоре свършват в зазидана врата. Надолу няма стълби.', 'The stairs up end at a door somebody has bricked up. There are none going down.'],
+  s_gate: ['Решетка с катинар. Стълбите зад нея свършват в зазидана врата. Надолу няма стълби.', 'A gate with a padlock. The stairs behind it end at a door somebody has bricked up. There are none going down.'],
+  s_gateOpen: ['Ключът пасна. На катинара също пише 38.', 'The key fits. The padlock also says 38.'], s_matEmpty: ['Само прах с форма на ключ.', 'Only dust in the shape of a key.'],
   s_slotNone: ['Пет гнезда. Искат нещо от кост.', 'Five hollows. They want something made of bone.'],
   s_slotPick: ["Вземете фигурка с нейната цифра, после кликнете.", "Pick up a figure with its number key, then click."],
   s_slotBad: ['Асансьорът ги изплю. Не стояха така.', 'The lift spat them out. They did not stand like this.'],
@@ -198,6 +199,14 @@ const TEXT = {
   // the first time you lean in to the mirror in the lift
   s_three: ['Трима са. А аз стоя пред тях, с клетката на главата си.', 'There are three of them. And I am standing in front, with the cage on my own head.'],
 
+  // --- the way to flat 38
+  s_wall: ['Зад тухлите звъни телефон. Още не си спомням всичко.', 'A phone is ringing behind the bricks. I do not remember everything yet.'],
+  s_wallLater: ['Зад тухлите звъни телефон. Вече помня. Но първо тримата трябва да са в асансьора.', 'A phone is ringing behind the bricks. I remember now. But first the three have to be in the lift.'],
+  s_wallOpen: ['Тухлите ги няма. Телефонът звъни.', 'The bricks are gone. The phone is ringing.'],
+  call1: ['„Ковачев? Безопасен ли е асансьорът?“', '“Kovachev? Is the lift safe?”'],
+  call2: ['„Не. Не се качвайте.“', '“No. Do not get in.”'],
+  s_called: ['Вдигнах. Този път вдигнах.', 'I picked up. This time I picked up.'],
+
   // --- the endings
   end1T: ['Излязохте', 'You got out'],
   end1B: ['Приземен етаж. Сутрин е. Зад вас асансьорът е просто асансьор, а клетката е празна. Казахте го на глас.', 'Ground floor. It is morning. Behind you the lift is only a lift, and the cage is empty. You finally said it.'],
@@ -263,6 +272,7 @@ const TEXT = {
   d_fuse: ["16 A. Мирише на саламура, но е здрав.", "16 A. Smells of brine, but it works."],
   d_crank: ['Толкова студена, че лепне за пръстите.', 'So cold it sticks to my fingers.'],
   d_flatKey: ['От входната врата на апартамент 37.', 'For the front door of flat 37.'],
+  d_key38: ['Мъничък и плосък, като за катинар. На етикета пише 38.', 'Small and flat, as for a padlock. The label says 38.'],
   d_bird: ['Лека. Отвътре е куха.', 'Light. Hollow inside.'],
   d_fish: ['Мокра е, колкото и да я бърша.', 'Wet, however much I wipe it.'],
   d_deer: ['Най-тежката от трите.', 'The heaviest of the three.'],
@@ -419,6 +429,13 @@ const TEXT = {
 
   s_decoyAdvert: ["2479. „Ремонт на асансьори, Ковачев слуша.“ Това е моят глас.", "2479. “Lift repairs, Kovachev speaking.” That is my voice."],
   s_decoyCount: ["Четирима, както пише във вестника. Но масата е сложена за трима. Четвъртият трябваше да съм аз.", "Four, as the newspaper says. But the table is set for three. The fourth should have been me."],
+  o_bricks: ['Зазидана врата', 'Bricked-up door'], o_receiver: ['Червен телефон', 'Red telephone'], u_listen: ['слушай, не пускай', 'listen, do not let go'], u_knock: ['почукай', 'knock'],
+  p_mat38: ['Ключ за никъде', 'A key to nowhere'], p_stairs: ['Стълбите нагоре', 'The stairs up'], p_wall38: ['Зазиданата врата', 'The bricked-up door'], p_call38: ['Апартамент 38', 'Flat 38'],
+  n1_mat38: ['Кой оставя изтривалка пред врата, която никой не ползва?', 'Who leaves a doormat at a door that nobody uses?'], h_mat38: ['Кликнете изтривалката до входната врата.', 'Click the doormat by the front door.'],
+  n1_stairs: ['Имам ключ, а решетката има катинар.', 'I have a key, and the gate has a padlock.'], h_stairs: ['Кликнете решетката с ключ 38.', 'Click the gate while you carry key 38.'],
+  n1_wall38: ['Гълъбова пишеше: „чукайте“. Трима бяха.', 'Mrs. Dove wrote: “knock”. There were three of them.'], h_wall38: ['Кликнете тухлите три пъти, по веднъж за всеки съсед. Не отмествайте поглед.', 'Click the bricks three times, once for every neighbour. Do not look away.'],
+  n1_call38: ['Този път ще вдигна.', 'This time I will pick up.'], h_call38: ['Задръжте левия бутон върху слушалката 8 секунди.', 'Hold the left button on the receiver for 8 seconds.'],
+  s_cut: ['Прекъсна. Пак звъни.', 'Cut off. It is ringing again.'],
   o_doormat: ["Изтривалка", "Doormat"],
   s_doormat: ["Ключ под изтривалката! На него пише 38. На този етаж няма апартамент 38.", "A key under the doormat! It says 38. There is no flat 38 on this floor."],
   repLast: ["Кой се качи последен?", "Who got in last?"],

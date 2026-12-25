@@ -9,6 +9,7 @@ list() {
     for part in 1 2 3 4; do echo save $lang $part; done
     echo story $lang -
     for part in 0 1 2; do echo endings $lang $part; done
+    for part in 1 2 3; do echo stairs $lang $part; done
   done
 }
 one() { timeout 300 node "$1.js" "$2" "$3" > "$OUT/$1_$2_$3.txt" 2>&1; echo "$1 $2 $3: $(tail -1 "$OUT/$1_$2_$3.txt")"; grep -E "FAIL|CRASH|ERR|TIMEOUT" "$OUT/$1_$2_$3.txt"; }

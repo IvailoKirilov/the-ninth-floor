@@ -2,11 +2,19 @@
    PLAYER – first-person movement, camera, collisions.
    ============================================================ */
 const player = {
-  x: 1.2, z: -0.7, yaw: 2.6, pitch: -0.12, vx: 0, vz: 0,
+  x: 1.2, y: 0, z: -0.7, yaw: 2.6, pitch: -0.12, vx: 0, vz: 0,
   keys: new Set(),        // physical keys that are down right now
   flashOn: true, lookLocked: false, bob: 0, sens: 1,
 };
 const EYE = 1.62, RADIUS = 0.23;
+/* The floor is at height 0 everywhere, except on the stairs and in flat 38 above them.
+   Which step is under the feet? Every step is `run` deep and `rise` high. */
+const STAIRS = { x: 10.5, z: 2.72, steps: 9, rise: 0.17, run: 0.28 };
+STAIRS.top = STAIRS.steps * STAIRS.rise; STAIRS.end = STAIRS.z + STAIRS.steps * STAIRS.run + 0.95;             // height of the last step; where the bricks are
+function floorAt(x, z) {
+  if (x < STAIRS.x || z < STAIRS.z) return 0;
+  return Math.min(STAIRS.steps, Math.floor((z - STAIRS.z) / STAIRS.run) + 1) * STAIRS.rise;
+}
 
 /* mousemove -> camera. movementX/Y = how far the mouse moved since the last event. */
 function lookWithMouse(e) {
@@ -53,11 +61,13 @@ function updatePlayer(dt) {
   const v = Math.hypot(player.vx, player.vz), before = Math.floor(player.bob / Math.PI);
   player.bob += v * dt * 4.2;
   if (v > 0.6 && Math.floor(player.bob / Math.PI) !== before) Sound.step();
-  camera.position.set(player.x, EYE + Math.sin(player.bob * 2) * 0.012 * Math.min(v, 2), player.z);
+  player.y += (floorAt(player.x, player.z) - player.y) * (1 - Math.exp(-dt * 14));              // the body follows the step softly, not with a jump
+  camera.position.set(player.x, player.y + EYE + Math.sin(player.bob * 2) * 0.012 * Math.min(v, 2), player.z);
   camera.rotation.set(player.pitch, player.yaw, Math.sin(player.bob) * 0.003 * v);
 }
 
 function currentRoom() {
+  if (player.x > STAIRS.x && player.z > 2.6) return player.z > STAIRS.end ? 'flat38' : 'stairs';                 // before the bathroom: that is any other z > 2.6
   if (player.z < -2.6) return 'lift';
   if (player.z > 2.6) return 'bath';
   return player.x < 3.1 ? 'living' : player.x < 7.3 ? 'kitchen' : 'landing';

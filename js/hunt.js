@@ -15,6 +15,7 @@ const HIDING = {
 };
 
 function startHunt() {
+  if (currentRoom() === 'flat38') return;                                 // he does not come here
   hideNeighbour(); game.hunt = { phase: 'coming', left: CONFIG.hideSeconds, step: 0, stand: 0 };
   game.blackout = 1; Sound.scare(); Sound.voice(); say('s_hunt');
 }
@@ -93,13 +94,13 @@ function caught() {
   if (game.hidden) leaveHiding();
   game.hunt = null; game.busy = true; game.ghost = 'caught'; player.keys.clear();
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw); player.pitch = 0.02;
-  showNeighbour(player.x + fx * 0.85, player.z + fz * 0.85, player.x, player.z); W.neighbour.position.y = 0; Sound.scare(); player.lookLocked = true;
+  showNeighbour(player.x + fx * 0.85, player.z + fz * 0.85, player.x, player.z); W.neighbour.position.y = player.y; Sound.scare(); player.lookLocked = true;
   setTimeout(() => { $('dark').classList.add('on'); }, 300);   // one look, then black
   setTimeout(() => {
     const mine = inventory().filter(i => !game.slots.includes(i) && !(i === 'tape' && game.tapeIn));
     if (!state.stolen && mine.length) state.stolen = mine.at(-1); if (state.stolen === 'fuse') game.fuseIn = false;
     game.held = null; showStolen(); hideNeighbour();
-    [player.x, player.z, player.yaw, player.pitch] = [-1.3, 1.2, 0.95, -0.15]; player.lookLocked = false; game.busy = false; updateHud(); save();
+    [player.x, player.y, player.z, player.yaw, player.pitch] = [-1.3, 0, 1.2, 0.95, -0.15]; player.lookLocked = false; game.busy = false; updateHud(); save();
     $('dark').classList.remove('on'); say(state.stolen ? 's_caught' : 's_caughtNone');
   }, 1300);
 }

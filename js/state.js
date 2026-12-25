@@ -30,7 +30,13 @@ const PUZZLES = {
   // Lift = finale: needs something from every room
   offerings: { room: 'lift',    requires: ['rings', 'book', 'stove', 'mail'], uses: ['bird', 'fish', 'deer'] },
   report:    { room: 'lift',    requires: ['offerings', 'clock', 'pipes'], uses: ['report', 'stamp'] },
+  // The way to flat 38. Optional: the game can be finished without it, so it is not counted in "x / 19".
+  mat38:     { room: 'landing', optional: true, requires: ['frontdoor'],          gives: ['key38'] },
+  stairs:    { room: 'landing', optional: true, requires: ['frontdoor'],          uses: ['key38'] },
+  wall38:    { room: 'stairs',  optional: true, requires: ['stairs', 'offerings'], memories: true },      // and all five memories
+  call38:    { room: 'flat38',  optional: true, requires: ['wall38'] },
 };
+const MAIN = Object.keys(PUZZLES).filter(id => !PUZZLES[id].optional);
 
 const SAVE_KEY = 'ninth-floor-save-2';
 const freshState = () => ({ solved: [], notes: [], seen: [], stolen: null, seconds: 0, hints: 0, events: 0, book: [], pin: null, told: [], wip: null, at: null });
@@ -47,7 +53,7 @@ const remembers = id => state.notes.includes(id);
 const allMemories = () => MEMORIES.every(remembers);
 
 const isSolved = id => state.solved.includes(id);
-const canSolve = id => !isSolved(id) && PUZZLES[id].requires.every(isSolved) && (PUZZLES[id].uses || []).every(has);
+const canSolve = id => !isSolved(id) && PUZZLES[id].requires.every(isSolved) && (PUZZLES[id].uses || []).every(has) && (!PUZZLES[id].memories || allMemories());
 
 /* The inventory is CALCULATED from the solved puzzles, so it can never be out of sync. */
 function inventory() {

@@ -196,17 +196,41 @@ function updateShaft(time) {
 }
 
 /* ---------- STAIRS that climb to a doorway somebody has walled up ---------- */
-function buildStairs(g) {
+const GATE_OPEN = Math.PI / 2 + 0.06;
+function buildStairs(landing) {
+  // The gate turns around its right side, so its group stands at the hinge.
+  const gt = W.gate = group(landing, 12.21, 0, 2.55, FACE.north); interactive('gate', 'room-landing', gt); const bars = group(gt, 0.51, 0, 0);
+  box(bars, 1.02, 0.09, 0.05, MAT.black, 0, 2.12, 0); for (let i = 0; i < 8; i++) cyl(bars, 0.013, 0.013, 2.2, MAT.black, -0.46 + i * 0.131, 0, 0, 5); for (const y of [0.1, 1.05, 2.1]) box(bars, 1, 0.03, 0.03, MAT.black, 0, y, 0); box(bars, 1, 2.2, 0.03, MAT.hidden, 0, 0, 0);
+  const lock = W.padlock = group(bars, 0.4, 0.93, 0.045); loft(lock, [[0.075, 0.03, 0, 0.012], [0.085, 0.036, 0.012, 0.014], [0.085, 0.036, 0.06, 0.014], [0.07, 0.03, 0.072, 0.012]], MAT.brass, 0, 0, 0); tube(lock, 0.007, MAT.chrome, [[-0.024, 0.065, 0], [-0.024, 0.11, 0], [0, 0.13, 0], [0.024, 0.11, 0], [0.024, 0.065, 0]], 5, 2); box(lock, 0.01, 0.022, 0.003, MAT.black, 0, 0.024, 0.018);
+  W.gateBlock = block(11.2, 2.5, 12.2, 2.6); W.gateOpen = block(12.14, 1.5, 12.4, 2.5); W.gateOpen.on = false;
+  const g = W.stairs = new THREE.Group(); scene.add(g);
   const brick = material({ map: TX.brick, emissive: 0x6a4a38, emissiveMap: TX.brick }), n = 9, rise = 0.17, run = 0.28, z0 = 2.72, top = n * rise, zt = z0 + n * run, end = zt + 0.95;
   box(g, 1.3, 0.1, 0.3, MAT.terrazzo, 11.7, -0.1, 2.72);
   for (let i = 0; i < n; i++) { box(g, 1.2, (i + 1) * rise, run, MAT.terrazzo, 11.7, 0, z0 + (i + 0.5) * run); box(g, 1.2, 0.025, 0.03, MAT.lightwood, 11.7, (i + 1) * rise - 0.02, z0 + i * run - 0.008); }
   box(g, 1.2, top, 0.95, MAT.terrazzo, 11.7, 0, zt + 0.475);
   for (const x of [11.05, 12.35]) box(g, 0.1, 4.2, end - 2.6, MAT.landing, x, 0, (end + 2.6) / 2, true);
-  box(g, 1.4, 4.2, 0.1, MAT.landing, 11.7, 0, end + 0.05, true); box(g, 1.4, 1.65, 0.1, MAT.concrete, 11.7, 2.55, 2.65); box(g, 1.4, 0.1, end - 2.6, MAT.concrete, 11.7, 4.2, (end + 2.6) / 2);
+  block(10.9, 2.6, 11.2, end + 0.1); block(12.19, 2.6, 12.5, end + 0.1);                              // side walls (and the handrail)
+  // End wall with a doorway in the middle; W.wallBlock = the bricks in it
+  for (const [x, w, y, h] of [[11.125, 0.25, 0, 4.2], [12.275, 0.25, 0, 4.2], [11.7, 0.9, 0, top], [11.7, 0.9, top + 2.06, 4.2 - top - 2.06]]) box(g, w, h, 0.1, MAT.landing, x, y, end + 0.05, true);
+  block(10.9, end, 11.25, end + 0.1); block(12.15, end, 12.5, end + 0.1); W.wallBlock = block(11.25, end - 0.03, 12.15, end + 0.1);
+  box(g, 1.4, 1.65, 0.1, MAT.concrete, 11.7, 2.55, 2.65); box(g, 1.4, 0.1, end - 2.6, MAT.concrete, 11.7, 4.2, (end + 2.6) / 2);
   // The doorway: frame, bricks, mortar pressed out between them, a bag of cement left behind
-  const d = group(g, 11.7, top, end, FACE.north); for (const s of [-1, 1]) box(d, 0.09, 2.06, 0.1, MAT.dark, s * 0.49, 0, 0.03); box(d, 1.07, 0.09, 0.1, MAT.dark, 0, 2.06, 0.03); box(d, 0.9, 2.06, 0.05, brick, 0, 0, 0.02); for (let i = 0; i < 9; i++) box(d, 0.05 + rnd() * 0.1, 0.02 + rnd() * 0.04, 0.03, MAT.concrete, -0.36 + rnd() * 0.72, 0.1 + rnd() * 1.8, 0.05);
+  const f = group(g, 11.7, top, end, FACE.north), d = W.bricks = group(g, 11.7, top, end, FACE.north); interactive('bricks', 'room-stairs', d); for (const s of [-1, 1]) box(f, 0.09, 2.06, 0.1, MAT.dark, s * 0.49, 0, 0.03); box(f, 1.07, 0.09, 0.1, MAT.dark, 0, 2.06, 0.03); box(d, 0.9, 2.06, 0.05, brick, 0, 0, 0.02); for (let i = 0; i < 9; i++) box(d, 0.05 + rnd() * 0.1, 0.02 + rnd() * 0.04, 0.03, MAT.concrete, -0.36 + rnd() * 0.72, 0.1 + rnd() * 1.8, 0.05);
   box(d, 0.34, 0.14, 0.24, MAT.paper, 0.3, 0, 0.32).rotation.y = 0.3; for (const [x, y] of [[-0.25, 0], [-0.18, 0.075]]) box(d, 0.22, 0.07, 0.11, brick, x, y, 0.3).rotation.y = x;
   rod(g, 0.022, MAT.wood, [12.22, 0.95, z0], [12.22, 0.95 + top, zt], 6); rod(g, 0.022, MAT.wood, [12.22, 0.95 + top, zt], [12.22, 0.95 + top, end], 6); for (let i = 1; i < n; i += 2) rod(g, 0.01, MAT.black, [12.22, (i + 1) * rise, z0 + (i + 0.5) * run], [12.22, 0.95 + (i + 0.5) * rise, z0 + (i + 0.5) * run], 4);
+  buildFlat38(top, end + 0.1);
+}
+/* Flat 38: a room of 2 x 2 metres, a chair and a telephone. y = height of its floor, z = where it begins. */
+function buildFlat38(y, z) {
+  const g = W.flat38 = new THREE.Group(); scene.add(g); g.position.set(11.7, y, z); const R = 'room-flat38';
+  box(g, 2.2, 0.1, 2.2, MAT.parquet, 0, -0.1, 1, true); box(g, 2.2, 0.1, 2.2, MAT.ceiling, 0, 2.4, 1, true);
+  for (const s of [-1, 1]) { box(g, 0.1, 2.4, 2.1, MAT.wallpaper, s * 1.05, 0, 1.05, true); box(g, 0.6, 2.4, 0.04, MAT.wallpaper, s * 0.75, 0, 0.02, true); box(g, 0.02, 0.09, 2, MAT.wood, s * 0.99, 0, 1.02); }
+  box(g, 0.9, 0.34, 0.04, MAT.wallpaper, 0, 2.06, 0.02, true); box(g, 2.2, 2.4, 0.1, MAT.wallpaper, 0, 0, 2.05, true); box(g, 2, 0.09, 0.02, MAT.wood, 0, 0, 1.99);
+  block(10.5, z - 0.1, 10.7, z + 2.2); block(12.7, z - 0.1, 12.9, z + 2.2); block(10.5, z + 2, 12.9, z + 2.2); block(10.7, z - 0.1, 11.25, z + 0.04); block(12.15, z - 0.1, 12.7, z + 0.04);
+  buildChair(group(g, -0.5, 0, 1.45, 2.5)); block(10.98, z + 1.22, 11.42, z + 1.68);
+  const table = group(g, 0.32, 0, 1.55); buildPhoneTable(table); block(11.8, z + 1.33, 12.24, z + 1.8);
+  const p = W.phone38 = group(table, 0, 0.65, 0, FACE.north), home = W.handset; interactive('receiver', R, p); buildPhone(p); W.receiver = W.handset; W.handset = home; box(p, 0.34, 0.3, 0.3, MAT.hidden, 0, 0, 0);
+  W.redLamp = material({ color: 0x661a10, emissive: 0xff5a2a, emissiveIntensity: 1 }); cyl(g, 0.006, 0.006, 0.3, MAT.black, 0.2, 2.1, 0.95, 4); ball(g, 0.05, W.redLamp, 0.2, 2.06, 0.95, 7).castShadow = false;
 }
 
 /* ---------- SPEED: join everything that never moves ----------

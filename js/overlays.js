@@ -75,8 +75,9 @@ function openControls() { openOverlay('sheet', `<h2>${t('controlsTitle')}</h2>${
 /* ---------- journal (Tab) ---------- */
 function openJournal() {
   const buttons = list => list.map(n => `<button data-note="${n}">${t('t_' + n)}</button>`).join('');
-  const rooms = ['living', 'kitchen', 'bath', 'landing', 'lift'], ids = Object.keys(PUZZLES), left = ids.length - state.solved.length;
-  openOverlay('journal', `<h2>${t('journal')}</h2><p class="left">${t('solvedN')}: <b>${state.solved.length} / ${ids.length}</b>. ${t('leftT')}: <b>${left}</b>. ${t('memT')}: <b>${MEMORIES.filter(remembers).length} / ${MEMORIES.length}</b></p>
+  const ids = Object.keys(PUZZLES).filter(id => !PUZZLES[id].optional || isSolved(id)), done = MAIN.filter(isSolved).length, left = MAIN.length - done;       // optional ones appear only once found
+  const rooms = ROOMS.filter(r => ids.some(id => PUZZLES[id].room === r));
+  openOverlay('journal', `<h2>${t('journal')}</h2><p class="left">${t('solvedN')}: <b>${done} / ${MAIN.length}</b>. ${t('leftT')}: <b>${left}</b>. ${t('memT')}: <b>${MEMORIES.filter(remembers).length} / ${MEMORIES.length}</b></p>
     <div class="cols"><div>${rooms.map(r => `<h3>${t(r)}</h3><ul>${ids.filter(i => PUZZLES[i].room === r).map(i => `<li class="${isSolved(i) ? 'done' : ''}">${isSolved(i) || canSolve(i) ? t('p_' + i) : '…'}</li>`).join('')}</ul>`).join('')}</div>
     <div><h3>${t('itemsT')}</h3>${inventory().length ? `<ul class="items">${inventory().map(i => `<li>${itemIcon(i)}<span>${t('i_' + i)}<small>${t('d_' + i)}</small></span></li>`).join('')}</ul>` : `<p>${t('noItems')}</p>`}
     <div id="noteList"><h3>${t('cluesT')}</h3>${buttons(state.notes.filter(n => !MEMORIES.includes(n))) || `<p>${t('noClues')}</p>`}${MEMORIES.some(remembers) ? `<h3>${t('memT')}</h3>` : ''}${buttons(MEMORIES.filter(remembers))}</div></div></div><button class="ghost" id="toBook">${t('bookT')}</button><button class="ghost" id="toKeys">${t('controlsTitle')}</button><button class="close">${t('close')}</button>`);

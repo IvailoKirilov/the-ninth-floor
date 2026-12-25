@@ -40,3 +40,16 @@ Decisions:
 - Ending 2: the real living room is turned and placed in front of the lift, so nothing had to be modelled twice.
 - In mirrors the little door of the cage on your head now stands open. In ending 2 it shuts.
 - Found endings are stored under `ninth-floor-endings`. "Play again" and "Start over" do not delete them.
+
+## Part 5: the stairs and flat 38
+Done in full (not the smaller version).
+
+Decisions:
+- The key under the doormat is its own small optional puzzle (`mat38`). That way it is saved, stolen and taken back exactly like every other item, without extra code.
+- Height: `floorAt(x, z)` says how high the floor is. It is 0 everywhere except on the stairs and in flat 38. `player.y` follows it softly.
+- The bricks need all five memories AND the three figures in the lift. If only the figures are missing, there is an extra sentence that says so.
+- Looking away from the bricks starts the three knocks again. Each knock says the name of a neighbour.
+- Letting go of the receiver too early says "Cut off. It is ringing again." No strike.
+- The H hint talks about the optional path only on the stairs and in flat 38, so nobody is sent there by accident.
+- He never comes to flat 38. A hunt that starts on the stairs leaves enough time to run to the locker (tested with real keys).
+- Flat 38 uses the bathroom's lamp, moved. The two rooms can never be seen together, and one lamp less is faster.

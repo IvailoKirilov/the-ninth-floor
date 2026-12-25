@@ -8,7 +8,8 @@ const freshGame = () => ({
   knobs: { bird: 0, fish: 0, deer: 0 }, knobTime: 0, arrows: [], light: false,
   charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
   strikes: {}, hunt: null, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [],
-  rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [], lied: false }, ending: 1, flat37: false, knockTime: 0, jarTime: 3,
+  rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [], lied: false }, ending: 1, flat37: false,
+  wallKnocks: 0, call: null, ringTime: 0, knockTime: 0, jarTime: 3,
   ghost: null, ghostSpot: 0, ghostTime: 0, ghostSeen: 0, blackout: 0, quake: 0,
 });
 const game = freshGame();
@@ -92,10 +93,10 @@ function startGame(saved) {
   const spawn = isSolved('frontdoor') ? [8.3, 1.4, -1.7] : isSolved('phone') ? [4.1, 1.4, -1.6] : [1.2, -0.7, 2.6];
   [player.x, player.z, player.yaw, player.pitch] = at || [...spawn, -0.12];
   if (at && !isOpen(currentRoom())) [player.x, player.z] = spawn;                                         // only an edited save can stand behind a locked door
-  showPin(); showStolen(); showMenu(false); grabMouse(); updateHud(); refreshShadows();
+  player.y = floorAt(player.x, player.z); showPin(); showStolen(); showMenu(false); grabMouse(); updateHud(); refreshShadows();
   if (saved) setTimeout(() => say('s_saved'), 700); else startRide();                       // a new game begins in the lift (intro.js)
 }
-const isOpen = room => ({ kitchen: isSolved('phone'), bath: game.bathOpen, landing: isSolved('frontdoor'), lift: isSolved('rings') })[room] ?? true;
+const isOpen = room => ({ kitchen: isSolved('phone'), bath: game.bathOpen, landing: isSolved('frontdoor'), lift: isSolved('rings'), stairs: isSolved('stairs'), flat38: isSolved('wall38') })[room] ?? true;
 /* Draw everything that is half done: hands, knobs, switches, water, door, valves, figures. */
 function showWork() {
   setHands(game.minutes); showTVKnobs(); showValves(true); drawSlots();
@@ -148,9 +149,9 @@ function resize() {
 /* ---------- draw only what can be seen ---------- */
 /* Rooms are connected by doorways. A room is drawn only when every doorway on the way to it is in the
    picture. The boxes also hold the open door leaves, because they reach into the next room. */
-const PORTALS = { 'living kitchen': [2.95, 0.8, 4.15, 2], 'kitchen bath': [5.8, 2.45, 7, 3.65], 'kitchen landing': [7.15, 0.8, 8.35, 2], 'landing lift': [9.1, -2.8, 10.9, -2.4] };
-for (const k in PORTALS) { const [x0, z0, x1, z1] = PORTALS[k]; PORTALS[k] = new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 2.35, z1)); }
-const sight = new THREE.Frustum(), sightMatrix = new THREE.Matrix4(), ROOMS = ['living', 'kitchen', 'bath', 'landing', 'lift'];
+const PORTALS = { 'living kitchen': [2.95, 0.8, 4.15, 2], 'kitchen bath': [5.8, 2.45, 7, 3.65], 'kitchen landing': [7.15, 0.8, 8.35, 2], 'landing lift': [9.1, -2.8, 10.9, -2.4], 'landing stairs': [11.1, 1.5, 12.4, 2.8], 'stairs flat38': [11.1, 6, 12.4, 6.4] };
+for (const k in PORTALS) { const [x0, z0, x1, z1] = PORTALS[k]; PORTALS[k] = new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, k.includes('flat38') ? 3.8 : 2.35, z1)); }
+const sight = new THREE.Frustum(), sightMatrix = new THREE.Matrix4(), ROOMS = ['living', 'kitchen', 'bath', 'landing', 'lift', 'stairs', 'flat38'];
 let culled = [];
 function cullRooms(from) {
   sight.setFromProjectionMatrix(sightMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -181,6 +182,7 @@ function updateWorld(dt, time) {
   // A room is drawn as long as an open door leads to it, so nothing pops in or out.
   const r = game.mode === 'menu' ? 'living' : currentRoom();
   W.kitchen.visible = isSolved('phone'); W.bath.visible = game.bathOpen; W.landing.visible = W.lift.visible = isSolved('frontdoor') || !!game.ride;
+  W.stairs.visible = isSolved('frontdoor') && !game.ride && !game.flat37; W.flat38.visible = isSolved('wall38') && W.stairs.visible;
   if (game.flat37) W.kitchen.visible = W.bath.visible = false;
 
   game.blackout = Math.max(0, game.blackout - dt); const cut = game.blackout > 0 && Math.sin(time * 70) > -0.6 ? 0.06 : game.hunt ? 0.42 + 0.12 * Math.sin(time * 5) : 1;   // lights sink while he is here
@@ -188,7 +190,9 @@ function updateWorld(dt, time) {
   near(W.lampLight, 9 * wave * cut, 20); W.shade.emissiveIntensity = 0.75 * wave * cut;
   near(W.tvLight, (game.tapeIn ? 2.6 : 1.3) * (0.7 + Math.random() * 0.5) * cut, 14);
   near(W.kitchenLight, game.light ? 8.5 * (Math.sin(time * 1.3) > 0.97 ? 0.5 : 1) * cut : 0, 16); W.tube.emissiveIntensity = game.light ? 1.6 * cut : 0;
-  near(W.bathLight, game.light && game.bathOpen ? 4.5 * (Math.sin(time * 1.9) > 0.93 ? 0.3 : 1) * cut : 0, 16); W.bathBulb.emissiveIntensity = game.light ? 1.3 * cut : 0;
+  const up = r === 'stairs' || r === 'flat38';                                       // flat 38 borrows the lamp of the bathroom: nobody can see both
+  W.bathLight.position.set(...(up ? [11.9, 3.55, 7.2] : [6, 2.3, 4])); W.redLamp.emissiveIntensity = isSolved('call38') ? 0.7 : 1.1 + 0.5 * Math.sin(time * 4);
+  near(W.bathLight, up ? (isSolved('wall38') ? 3 * cut : 0) : game.light && game.bathOpen ? 4.5 * (Math.sin(time * 1.9) > 0.93 ? 0.3 : 1) * cut : 0, 16); W.bathBulb.emissiveIntensity = game.light ? 1.3 * cut : 0;
   near(W.landingLight, game.ride ? 0 : (isSolved('crank') ? 9 : 5) * wave * dip * cut, 16); W.bulb.emissiveIntensity = 1.3 * wave * dip * cut;
   near(W.cabinLight, game.cabinOn ? 4.2 * wave * cut : 0, 10); W.cabinLamp.emissiveIntensity = game.cabinOn ? 1.2 * cut : 0;
   near(W.flash, player.flashOn && game.mode !== 'menu' ? 13 * (game.hunt ? 0.8 : cut) * THREE.MathUtils.clamp((focusDistance / 2.6) ** 1.6, 0.1, 1) : 0, 14)   // dimmer up close, like an eye adapting;
@@ -205,7 +209,7 @@ function updateWorld(dt, time) {
   // The neighbour disappears when you come too close
   if (game.ghost === 'door' && Math.hypot(player.x - 6.3, player.z - 1.45) < 3) hideNeighbour(true);
   updateGhost(dt); updateShaft(time);
-  updateJar(dt); updatePipes(dt); updateWater(dt, time); updateHunt(dt); updateSounds(dt, time, r);
+  updateJar(dt); updatePipes(dt); updateWater(dt, time); updateHunt(dt); updateCall(dt); updateSounds(dt, time, r);
   if (W.neighbour.visible) { W.cageHead.rotation.z = Math.sin(Math.floor(time * HIS_FPS) / HIS_FPS * 1.7) * 0.06; }
 
   if ((tvTime += dt) > 0.09 && W.living.visible) {
@@ -225,6 +229,7 @@ function updateSounds(dt, time, r) {
   // The building breathes: both low loops swell and fade, at different speeds, down to silence.
   Sound.fade('room', 0.2 * Math.max(0, Math.sin(time * 0.11)) ** 2); Sound.fade('drone', game.hunt ? 0.3 : 0.03 + 0.09 * Math.max(0, Math.sin(time * 0.067 + 1)));
   if (game.hot && Math.random() < 0.12) Sound.play('drain', { vol: 0.2, rate: 1.3, at: new THREE.Vector3(6.25, 1, 5) });
+    if ((r === 'stairs' || r === 'flat38') && !isSolved('call38') && !game.call && (game.ringTime -= 0.3) < 0) { game.ringTime = 3; ringPhone(isSolved('wall38') ? 0.5 : 0.18); }
   Sound.fade('hum', game.light ? (r === 'kitchen' ? 0.04 : r === 'bath' ? 0.02 : 0) : 0);
 }
 

@@ -48,7 +48,8 @@ const ACTIONS = {
     crankbox: () => { if (!isSolved('crank')) say(canSolve('crank') ? 's_crankHow' : 's_crankNone'); },
     rings: () => (isSolved('crank') ? openRings() : (Sound.thud(), say('s_ringsOff'))),
     liftdoor: () => { if (!isSolved('rings')) { Sound.metal(); say('s_liftShut'); } },
-    gate: speak('s_gate', () => Sound.play('gate', { vol: 0.35 })),
+    gate: () => { if (isSolved('stairs') || solve('stairs')) return; Sound.play('gate', { vol: 0.35 }); say('s_gate'); },
+    bricks: knockBricks, receiver: () => { if (isSolved('call38')) say('s_called'); },
     mirror: () => { inspect('mirror'); if (!once('s_three')) say('b_cabin'); addNote('cabin'); },
     // Hiding places. In two of them there is a memory (hunt.js).
     wardrobe: () => enterHiding('wardrobe'), undertable: () => enterHiding('undertable'), curtain: () => enterHiding('curtain'), locker: () => enterHiding('locker'),
@@ -85,6 +86,7 @@ const ACTIONS = {
   /* ---------------- hold the mouse button on the jar... ---------------- */
   mousedown: {
     jar: e => { if (e.button === 0 && canSolve('jar')) { game.shake = { count: 0, dir: 0, path: 0 }; player.lookLocked = true; Sound.play('jar', { vol: 0.6 }); } },
+    receiver: e => { if (e.button === 0) pickUp(); },
     valve1: () => holdValve(1), valve2: () => holdValve(2), valve3: () => holdValve(3), valve4: () => holdValve(4),
   },
 
@@ -127,7 +129,7 @@ const ACTIONS = {
   mouseout: {
     fridge: () => { if (game.arrows.length) { game.arrows = []; say('s_fridgeForgot'); } },              // nothing on the door shows the arrows, so they reset
     valve1: () => releaseValve(), valve2: () => releaseValve(), valve3: () => releaseValve(), valve4: () => releaseValve(),
-    painting: () => { game.gaze = 0; }, clock: () => holdClock(false) },          // looking away is not an answer, the hands just stay
+    painting: () => { game.gaze = 0; }, bricks: () => { game.wallKnocks = 0; }, receiver: () => hangUp(), clock: () => holdClock(false) },          // looking away is not an answer, the hands just stay
 };
 
 /* ---------- PUZZLE: portrait (time + no mousemove) ---------- */
@@ -303,7 +305,8 @@ function globalKey(e) {
   }
 }
 function showHint() {
-  const open = Object.keys(PUZZLES).filter(canSolve), id = open.find(p => PUZZLES[p].room === currentRoom()) || open[0];
+  // Optional puzzles give a hint only on the stairs and in flat 38, where there is nothing else to do.
+  const here = currentRoom(), open = Object.keys(PUZZLES).filter(id => canSolve(id) && (!PUZZLES[id].optional || PUZZLES[id].room === here && here !== 'landing')), id = open.find(p => PUZZLES[p].room === here) || open[0];
   if (state.stolen) return say('h_stolen');
   if (!id) return say('s_noHint');
   // First press: a nudge. Second press for the same puzzle: the method.
@@ -357,13 +360,36 @@ function openCistern() {
   if (remembers('pills') || game.hunt) return say('s_cistern'); setTimeout(() => remember('pills'), 800);
 }
 function liftMat() {
-  if (game.mat) return say('s_doormat'); game.mat = true; Sound.paper(); W.wrongKey.visible = true; say('s_doormat');
-  tween(1, k => { W.doormat.rotation.z = Math.sin(Math.min(1, k) * Math.PI) * 0.35; W.doormat.position.x = 7.63 - 0.2 * ease(k); refreshShadows(); }, () => { W.doormat.rotation.z = 0; });
+  if (!solve('mat38')) return say('s_matEmpty');
 }
 function pullLever() {
   if (game.lever || remembers('request')) { if (!remember('request')) say('s_firebox2'); return; }
   game.lever = true; W.request.visible = true; move(W.request.position, 'y', -0.13, 0.7); Sound.metal(); move(W.fireLever.rotation, 'x', 0.9, 0.3); [0, 0.35, 0.7, 1.05].forEach(d => Sound.play('buzz', { vol: 0.3, delay: d })); say('s_firebox');
   if (!game.hunt) { game.blackout = 0.7; game.ghost = 'strike'; showNeighbour(11.7, 2.1, player.x, player.z); }
+}
+
+/* ---------- OPTIONAL: the bricks in front of flat 38 (three knocks, one for every neighbour) ---------- */
+function knockBricks() {
+  if (!allMemories()) { Sound.thud(); return say('s_wall'); }
+  if (!canSolve('wall38')) { Sound.thud(); return say('s_wallLater'); }
+  Sound.play('knock', { vol: 0.8 }); say(t('n_' + ANSWERS.boarding[game.wallKnocks]) + '…', true);                  // looking away starts the count again (mouseout)
+  if (++game.wallKnocks === ANSWERS.boarding.length) solve('wall38');
+}
+/* ---------- OPTIONAL: the call (mousedown on the receiver, hold it, mouseup too early cuts the line) ---------- */
+const CALL = { seconds: 8, lines: [[0.6, 'call1'], [4.6, 'call2']] };
+function ringPhone(vol) { const at = W.phone38.getWorldPosition(new THREE.Vector3()); for (let i = 0; i < 12; i++) Sound.play('pop', { vol: vol * (i % 2 ? 0.7 : 1), rate: i % 2 ? 2.6 : 3.1, delay: i * 0.07 + (i > 5 ? 0.35 : 0), vary: 0, at }); tween(1.1, k => { if (!game.call) W.receiver.rotation.z = Math.sin(k * 60) * 0.05 * (1 - k); }); }
+function pickUp() {
+  if (!canSolve('call38')) return;
+  game.call = { time: 0, line: 0 }; player.lookLocked = true; player.keys.clear(); Sound.click(); W.receiver.position.y = 0.3; W.receiver.rotation.z = 0.5;
+}
+function hangUp() {
+  if (!game.call) return; game.call = null; player.lookLocked = false; W.receiver.position.y = 0.122; W.receiver.rotation.z = 0; Sound.place();
+  if (!isSolved('call38')) { game.ringTime = 1; say('s_cut'); }                                        // no punishment: it just rings again
+}
+function updateCall(dt) {
+  const c = game.call; if (!c) return; if (game.mode !== 'play') return hangUp(); c.time += dt;
+  const next = CALL.lines[c.line]; if (next && c.time > next[0]) { c.line++; Sound.voice(); say(next[1]); }
+  if (c.time > CALL.seconds) { solve('call38'); hangUp(); }
 }
 
 /* ---------- PUZZLE: pipes (press and HOLD a valve; order matters) ---------- */
@@ -431,7 +457,7 @@ function knock(n) {
 
 /* ---------- punishment for guessing ---------- */
 function punish() {
-  const spots = { living: [[2.3, 0.2], [-2.2, -0.6], [1.7, -1.6]], kitchen: [[6.6, 0.8], [3.9, 1.9], [6.6, -1.4]], bath: [[6.4, 3.1], [5.7, 4.6]], landing: [[8, 1.4], [11.6, 1.6], [9.5, -1.6]], lift: [[10, -1.2]] }[currentRoom()];
+  const spots = { living: [[2.3, 0.2], [-2.2, -0.6], [1.7, -1.6]], kitchen: [[6.6, 0.8], [3.9, 1.9], [6.6, -1.4]], bath: [[6.4, 3.1], [5.7, 4.6]], landing: [[8, 1.4], [11.6, 1.6], [9.5, -1.6]], lift: [[10, -1.2]] }[currentRoom()] || [[11.6, 1.6]];
   const far = s => Math.hypot(s[0] - player.x, s[1] - player.z), spot = spots.filter(s => far(s) > 1).sort((a, b) => far(a) - far(b))[0] || spots[0];
   game.blackout = 0.9; game.ghost = 'strike'; showNeighbour(spot[0], spot[1], player.x, player.z); Sound.scare();
 }
@@ -439,7 +465,7 @@ function punish() {
 /* ---------- control prompts: [key, text] for objects that need more than a click ---------- */
 const PROMPTS = {
   wardrobe: [['k_lmb', 'u_hide']], undertable: [['k_lmb', 'u_hide']], curtain: [['k_lmb', 'u_hide']], locker: [['k_lmb', 'u_hide']],
-  jar: [['k_lmbHold', 'u_shake']], clock: [['R', 'u_hold'], ['k_wheel', 'u_hands'], ['R', 'u_release']],
+  jar: [['k_lmbHold', 'u_shake']], receiver: [['k_lmbHold', 'u_listen']], bricks: [['k_lmb', 'u_knock']], clock: [['R', 'u_hold'], ['k_wheel', 'u_hands'], ['R', 'u_release']],
   drawer2: [['k_lmb', 'u_pull'], ['k_rmb', 'u_pullOther']], redbook: [['k_lmb', 'u_read'], ['k_dbl', 'u_tug']],
   oven: [['k_dbl', 'u_openHard']], 'knob-bird': [['k_wheel', 'u_turn']], 'knob-fish': [['k_wheel', 'u_turn']], 'knob-deer': [['k_wheel', 'u_turn']],
   fridge: [['↑ ↓', 'u_direction']], crankbox: [['Q', 'u_left'], ['E', 'u_right']], painting: [['k_mouse', 'u_still']],
@@ -448,10 +474,10 @@ const PROMPTS = {
 for (const i of [1, 2, 3, 4]) PROMPTS['slot' + i] = PROMPTS.slot0;
 for (const i of [2, 3, 4]) PROMPTS['valve' + i] = PROMPTS.valve1;
 CONFIG.books.forEach((_, i) => { PROMPTS['book' + i] = PROMPTS.redbook; });
-const DONE_WHEN = { jar: 'jar', clock: 'clock', drawer2: 'drawer', redbook: 'book', oven: 'stove', 'knob-bird': 'stove', 'knob-fish': 'stove', 'knob-deer': 'stove', fridge: 'fridge', crankbox: 'crank', painting: 'painting', valve1: 'pipes', valve2: 'pipes', valve3: 'pipes', valve4: 'pipes', slot0: 'offerings', slot1: 'offerings', slot2: 'offerings', slot3: 'offerings', slot4: 'offerings' };
+const DONE_WHEN = { receiver: 'call38', gate: 'stairs', jar: 'jar', clock: 'clock', drawer2: 'drawer', redbook: 'book', oven: 'stove', 'knob-bird': 'stove', 'knob-fish': 'stove', 'knob-deer': 'stove', fridge: 'fridge', crankbox: 'crank', painting: 'painting', valve1: 'pipes', valve2: 'pipes', valve3: 'pipes', valve4: 'pipes', slot0: 'offerings', slot1: 'offerings', slot2: 'offerings', slot3: 'offerings', slot4: 'offerings' };
 function promptFor(id) {
   if (isSolved(DONE_WHEN[id])) return '';
   if (id.startsWith('valve') && isTurned(Number(id.slice(5)))) return `<span><kbd>${t('k_rmb')}</kbd>${t('u_undo')}</span>`;
-  const list = PROMPTS[id] && (state.seen.includes(id) || HIDING[id] || id === 'jar' || id.startsWith('knob-')) ? PROMPTS[id] : [['k_lmb', 'u_use']];
+  const list = PROMPTS[id] && (state.seen.includes(id) || HIDING[id] || ['jar', 'receiver', 'bricks'].includes(id) || id.startsWith('knob-')) ? PROMPTS[id] : [['k_lmb', 'u_use']];
   return list.map(([k, u]) => `<span><kbd>${t(k)}</kbd>${t(u)}</span>`).join('');
 }
