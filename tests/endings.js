@@ -42,7 +42,7 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, aim, click
     await report('no'); ok(await solved('report') && await js(() => game.ending) === 3, 'the truth after the call');
     await p.waitForFunction(() => W.riders.visible, null, { timeout: 40000 }); await wait(1500); await shot('end3_ride'); const stops = [];
     for (const [who, floor] of [['fish', 7], ['deer', 4], ['bird', 2]]) {
-      await p.waitForFunction(w => Math.cos(W.rider[w].rotation.y) > 0.9 && W.rider[w].position.z > -2.2, who, { timeout: 60000, polling: 50 }); await shot('end3_' + who); ok(await js(() => Number(document.getElementById('counter').textContent)) === floor, `${who} gets out on ${floor}`);
+      await p.waitForFunction(w => Math.cos(W.rider[w].rotation.y) > 0.9 && W.rider[w].position.z > -2.2, who, { timeout: 60000, polling: 50 }); await shot('end3_' + who); ok(await js(() => Number(W.floorTexture.userData.text)) === floor, `${who} gets out on ${floor}`);
       await p.waitForFunction(w => !W.rider[w].visible, who, { timeout: 30000 });
     }
     ok(await js(() => Object.values(W.rider).every(r => !r.visible)), 'nobody is left in the lift'); await atTheEnd(/You picked up|Вдигнахте/, 3);

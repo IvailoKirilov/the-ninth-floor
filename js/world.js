@@ -501,6 +501,7 @@ function cabinTrim(c, z0, z1) {
   picture(c, 0.32, 0.16, W.floorTexture, 10, 2.115, z1 - 0.037, { color: 0, emissive: 0xffffff, emissiveMap: W.floorTexture, emissiveIntensity: 1.5 }).rotation.y = Math.PI;
 }
 function drawFloor(text) {
+  W.floorTexture.userData.text = String(text);                         // for the tests
   const g = W.floorTexture.image.getContext('2d'); fill(g, 64, 32, '#0c0402'); g.fillStyle = '#ff4a1c'; g.font = 'bold 28px "PT Mono", monospace'; g.textAlign = 'center'; g.fillText(text, 32, 26); W.floorTexture.needsUpdate = true;
 }
 

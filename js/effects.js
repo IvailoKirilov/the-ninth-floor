@@ -116,9 +116,9 @@ function lead(x, z, yaw, seconds) {
 /* open = 0.7 or 0.25: how far from the middle each door stands */
 function moveDoors(to, seconds) { Sound.play(to > 0.5 ? 'liftOpen' : 'liftClose', { vol: 0.8 }); move(W.liftL.position, 'x', -to, seconds); move(W.liftR.position, 'x', to, seconds); }
 async function countFloors(floors) {
-  $('counter').hidden = false;
-  for (const n of floors) { $('counter').textContent = n; drawFloor(n); Sound.ratchet(); if (n % 3 === 0) game.blackout = 0.15; await film(0.9, () => { game.quake = 0.25; }); }
-  $('counter').hidden = true; game.quake = 0;
+  game.falling = true;                                              // light slides past the windows in the doors (updateRide)
+  for (const n of floors) { drawFloor(n); Sound.ratchet(); if (n % 3 === 0) game.blackout = 0.15; await film(0.9, () => { game.quake = 0.25; }); }
+  game.falling = false; game.quake = 0;
 }
 async function startEnding() {
   game.mode = 'ending'; document.exitPointerLock?.(); updateHud(); clearSave(); addEnding(game.ending); player.flashOn = false;

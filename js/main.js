@@ -8,7 +8,7 @@ const freshGame = () => ({
   knobs: { bird: 0, fish: 0, deer: 0 }, knobTime: 0, arrows: [], light: false,
   charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
   strikes: {}, hunt: null, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [],
-  rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [], lied: false }, ending: 1, flat37: false,
+  rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [], lied: false }, ending: 1, falling: false, flat37: false,
   wallKnocks: 0, call: null, ringTime: 0, knockTime: 0, jarTime: 3,
   ghost: null, ghostSpot: 0, ghostTime: 0, ghostSeen: 0, blackout: 0, quake: 0,
 });

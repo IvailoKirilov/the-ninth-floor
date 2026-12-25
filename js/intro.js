@@ -41,7 +41,7 @@ const doorsAt = k => { W.liftL.position.x = -0.25 - 0.45 * k; W.liftR.position.x
 function passLight(dt, speed) { for (const p of W.passing) { let y = p.position.y - dt * speed; if (y < -0.98) y += 1.6; if (y > 0.62) y -= 1.6; p.position.y = y; p.visible = y > -0.36 && y < 0.24; } }
 
 function updateRide(dt) {
-  if (game.mode === 'ending') return $('counter').hidden || passLight(dt, -1.1);      // and the same light on the way down
+  if (game.mode === 'ending') return game.falling && passLight(dt, -1.1);      // and the same light on the way down
   const r = game.ride; if (!r || !hasMouse()) return;                 // mouse not caught yet: the ride waits
   r.time += dt; const next = step => { r.step = step; r.time = 0; }, moving = r.step !== 'stop' && r.step !== 'open';
   if (moving) { game.quake = 0.05; passLight(dt, 1.1); if ((r.hum -= dt) < 0) { r.hum = 3.8; Sound.play('liftMove', { vol: 0.32, rate: 0.9, at: null }); } }
