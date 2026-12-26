@@ -174,7 +174,7 @@ function detailLanding() {
 }
 function buildDetails() {
   const tint = (n, color, extra) => { MAT[n] = material({ color, ...extra }); };
-  tint('rust', 0x4a2412); MAT.board = material({ map: TX.board });
+  tint('rust', 0x4a2412); tint('canvas', 0xa08c68); MAT.safe = material({ map: TX.safe, shiny: 0.3 }); MAT.woodUp = material({ map: TX.woodUp, shiny: 0.14 }); MAT.locker = material({ map: TX.metal, color: 0x9db4b8, shiny: 0.25 }); MAT.board = material({ map: TX.board });
   tint('plaster', 0x8d8468); tint('cloth2', 0xb5ab94, { map: TX.gingham, side: THREE.DoubleSide }); tint('blue', 0x2b4a72, { shiny: 0.3 }); tint('web', 0x9a9a90, { transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
   detailLiving(); detailKitchen(); detailBath(); detailLanding();
   featuresLiving(); featuresKitchen(); featuresBath(); featuresLanding();

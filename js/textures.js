@@ -165,16 +165,31 @@ function createTextures() {
     stains(g, w, h, 10, '14,10,5', 0.34); grain(g, w, h, 20);
   });
   // Landing: green oil paint below, dirty whitewash above. One tile = the whole wall height.
-  TX.landing = surface(2.6, 256, 256, (g, w, h) => {
-    fill(g, w, h, '#8b8a78'); g.fillStyle = '#3f5a48'; g.fillRect(0, h * 0.46, w, h * 0.54); g.fillStyle = '#27382d'; g.fillRect(0, h * 0.455, w, 4);
-    stains(g, w, h, 10, '24,22,12', 0.3); drips(g, w, h, 16, '40,28,12');
-    const r = carve(g, 0.014, '#c8c8c8'); stains(r, w, h, 14, '0,0,0', 0.16, 0.08); r.fillStyle = '#fff'; r.fillRect(0, h * 0.455, w, 5);   // thick paint, bumpy plaster
-    // Paint worn off: crumbly patches low on the wall and along the painted edge, with a dark rim on top
-    for (let i = 0; i < 8; i++) {
-      const x = rnd() * w, y = i < 6 ? h * (0.86 + rnd() * 0.12) : h * 0.475, big = i < 6 ? 9 : 6, bits = Array.from({ length: 16 }, () => { const k = rnd() * rnd(); return [x + (rnd() - 0.5) * big * 3 * (0.4 + k), y + (rnd() - 0.5) * big * (0.5 + k), 2 + rnd() * 4, 1 + rnd() * 3]; });
-      for (const [color, up] of [['#1d2a22', 1.5], ['#6a685a', 0]]) { g.fillStyle = color; for (const [a, b, p, q] of bits) for (const ox of [-w, 0, w]) { g.fillRect(a + ox, b - up, p, q); if (!up) { r.fillStyle = '#141414'; r.fillRect(a + ox, b, p + 1, q + 1); } } }
-    }
-    grain(g, w, h, 20);
+  // Staircase of a panel block: whitewash above, thick green oil paint below, cracks, and paint that came off in flakes
+  TX.landing = surface(2.6, 512, 512, (g, w, h) => {
+    const edge = Math.round(h * 0.46), dirt = (y0, y1, c, a) => { const f = g.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, `rgba(${c},0)`); f.addColorStop(1, `rgba(${c},${a})`); g.fillStyle = f; g.fillRect(0, Math.min(y0, y1), w, Math.abs(y1 - y0)); };
+    fill(g, w, h, '#a19c84'); g.fillStyle = '#40604c'; g.fillRect(0, edge, w, h - edge);
+    // the brush: short strokes in all directions above, long vertical ones below
+    for (let i = 0; i < 420; i++) { const x = rnd() * w, y = rnd() * edge, q = rnd() * 3.1, l = 14 + rnd() * 34; g.strokeStyle = `rgba(${rnd() > 0.5 ? '190,184,160' : '118,110,88'},${0.1 + rnd() * 0.14})`; g.lineWidth = 3 + rnd() * 5; for (const o of [-w, 0, w]) { g.beginPath(); g.moveTo(x + o, y); g.lineTo(x + o + Math.cos(q) * l, Math.min(edge - 4, y + Math.sin(q) * l)); g.stroke(); } }
+    for (let i = 0; i < 230; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '92,128,100' : '26,44,34'},${0.08 + rnd() * 0.16})`; g.fillRect(rnd() * w, edge + rnd() * (h - edge) * 0.8, 3 + rnd() * 4, 40 + rnd() * 160); }
+    dirt(edge * 0.5, 0, '40,34,22', 0.4); dirt(h * 0.76, h, '14,16,12', 0.6);                      // soot under the ceiling, dirt from shoes near the floor
+    const r = carve(g, 0.014, '#b8b8b8'); r.fillStyle = '#d8d8d8'; r.fillRect(0, edge, w, h - edge); r.fillStyle = '#fff'; r.fillRect(0, edge - 4, w, 12);
+    for (let i = 0; i < 160; i++) { r.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.16)'; r.fillRect(rnd() * w, rnd() * edge, 6 + rnd() * 18, 4 + rnd() * 10); }
+    g.fillStyle = '#22352a'; g.fillRect(0, edge - 4, w, 5); g.fillStyle = '#6d8a72'; g.fillRect(0, edge + 1, w, 4); g.fillStyle = '#2b4435'; g.fillRect(0, edge + 5, w, 3);      // painted edge: dark line, light on its rim
+    // Flakes: a ragged hole through the paint. Light rim on the lower side, shadow on the upper side, old plaster inside
+    const flake = (x, y, size, wide, inside) => {
+      const n = 11, pts = Array.from({ length: n }, (_, k) => { const q = k / n * 6.283, z = size * (0.55 + rnd() * 0.6); return [Math.cos(q) * z * wide, Math.sin(q) * z]; });
+      for (const o of [-w, 0, w]) { const path = (c, dx, dy, k = 1) => { c.beginPath(); pts.forEach(([p, q], i) => c[i ? 'lineTo' : 'moveTo'](x + o + p * k + dx, y + q * k + dy)); c.closePath(); c.fill(); };
+        g.fillStyle = '#c9c3a6'; path(g, 1, 3.5); g.fillStyle = '#18201a'; path(g, 0, -2); g.fillStyle = inside; path(g, 0, 1.5, 0.94); r.fillStyle = '#303030'; path(r, 0, 0); }
+    };
+    for (const [x, y, z, k] of [[60, 0.9, 17, 1.5], [96, 0.95, 11, 1.7], [205, 0.8, 9, 1.2], [330, 0.93, 21, 1.6], [372, 0.88, 9, 1], [455, 0.97, 13, 2]]) flake(x, h * y, z, k, '#7f7864');
+    for (const [x, z] of [[130, 9], [152, 6], [402, 11]]) flake(x, edge + 9, z, 1.8, '#8d8670'); flake(262, edge * 0.34, 15, 1.4, '#6e675a'); flake(286, edge * 0.44, 7, 1, '#6e675a');
+    // Cracks: they start at a corner of something and split on the way
+    const crack = (x, y, dir, n) => { for (let i = 0; i < n; i++) { const X = x + Math.cos(dir) * 13, Y = y + Math.sin(dir) * 13; for (const o of [-w, 0, w]) { for (const [ctx, c, d, l] of [[g, 'rgba(214,206,178,.5)', 2.5, 2], [g, '#231e16', 0, 3], [r, '#202020', 0, 4]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(x + o + d, y + d); ctx.lineTo(X + o + d, Y + d); ctx.stroke(); } } if (i === Math.floor(n / 2) && n > 5) crack(X, Y, dir + 0.9, Math.floor(n / 2)); x = X; y = Y; dir += (rnd() - 0.5) * 0.9; } };
+    crack(262, edge * 0.42, 1.2, 9); crack(30, 14, 0.8, 8); crack(440, 60, 2.2, 5); crack(330, h * 0.9, -1.9, 7);
+    for (const [x, y, l, k] of [[70, 0, 150, 5], [82, 0, 90, 3], [398, 0, 190, 6], [205, edge + 8, 120, 4]]) { const f = g.createLinearGradient(0, y, 0, y + l); f.addColorStop(0, 'rgba(52,38,18,.55)'); f.addColorStop(1, 'rgba(52,38,18,0)'); g.fillStyle = f; g.fillRect(x, y, k, l); }      // water ran down here
+    for (let i = 0; i < 16; i++) { g.strokeStyle = `rgba(18,22,18,${0.3 + rnd() * 0.3})`; g.lineWidth = 2 + rnd() * 2; const x = rnd() * w, y = h * (0.62 + rnd() * 0.3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 14 + rnd() * 34, y + rnd() * 14 - 7); g.stroke(); }      // scratches from furniture
+    grain(g, w, h, 16);
   });
   TX.brick = surface(1, 256, 256, (g, w, h) => {
     fill(g, w, h, '#6b665a'); const r = carve(g, 0.03, '#000000'); stains(r, w, h, 8, '90,90,90', 0.5, 0.1);
@@ -182,7 +197,26 @@ function createTextures() {
     stains(g, w, h, 8, '20,14,8', 0.35); grain(g, w, h, 26);
   });
   TX.terrazzo = surface(1.5, 128, 128, (g, w, h) => { fill(g, w, h, '#57534b'); for (let i = 0; i < 420; i++) { g.fillStyle = ['#7c776a', '#38352f', '#8d8371', '#4a3a30'][i % 4]; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); } carve(g, 0.005); stains(g, w, h, 5, '15,12,8', 0.35); });
-  TX.metal = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#68706c'); stains(g, w, h, 7, '90,46,18', 0.36, 0.16); carve(g, 0.004); drips(g, w, h, 8, '92,44,14'); grain(g, w, h, 20); });
+  // Painted steel: scratches, and rust that eats in from small points instead of round stains
+  const steel = (g, w, h, paint, light, spots) => {
+    fill(g, w, h, paint); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? light : '10,14,14'},${0.05 + rnd() * 0.1})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 12 + rnd() * 60); }
+    const r = carve(g, 0.005, '#d0d0d0');
+    for (let i = 0; i < spots; i++) {
+      const x = rnd() * w, y = rnd() * h, size = 4 + rnd() * 12, wrap = (c, X, Y, p, q) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) c.fillRect(Math.round(X + ox), Math.round(Y + oy), p, q); };
+      for (let k = 0; k < 60; k++) { const q = rnd() * 6.283, far = Math.pow(rnd(), 1.6) * size, X = x + Math.cos(q) * far * 1.3, Y = y + Math.sin(q) * far; g.fillStyle = far < size * 0.3 ? '#2f1a10' : far < size * 0.65 ? '#5d3118' : 'rgba(112,66,34,.75)'; wrap(g, X, Y, 2 + rnd() * 2, 2 + rnd() * 2); if (far < size * 0.65) { r.fillStyle = '#5a5a5a'; wrap(r, X, Y, 3, 3); } }
+      if (size > 8) for (let k = 0; k < 3; k++) { g.fillStyle = `rgba(86,46,20,${0.2 + rnd() * 0.25})`; wrap(g, x + (rnd() - 0.5) * size, y, 1 + rnd() * 2, 10 + rnd() * 26); }
+    }
+    for (let i = 0; i < 9; i++) { g.strokeStyle = `rgba(${light},.4)`; g.lineWidth = 1; const x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd() * 26 - 6, y + rnd() * 16 - 8); g.stroke(); }
+    grain(g, w, h, 14);
+  };
+  TX.metal = surface(1, 128, 128, (g, w, h) => steel(g, w, h, '#69726e', '170,180,172', 7));
+  TX.safe = surface(1, 128, 128, (g, w, h) => { steel(g, w, h, '#33443f', '128,150,138', 4); for (let i = 0; i < 260; i++) { g.fillStyle = rnd() > 0.5 ? 'rgba(130,152,140,.13)' : 'rgba(0,0,0,.16)'; g.fillRect(rnd() * w, rnd() * h, 2, 2); } });      // hammered paint
+  // The same wood as TX.wood, but the grain runs up: for doors and posts
+  TX.woodUp = surface(1, 128, 128, (g, w, h) => {
+    fill(g, w, h, '#5e3519'); for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(${rnd() > 0.45 ? '26,10,2' : '150,92,48'},${0.12 + rnd() * 0.24})`; g.lineWidth = 1 + rnd() * 2; const x = rnd() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rnd() * 10 - 5, 40, x + rnd() * 10 - 5, 88, x, h); g.stroke(); }
+    for (let i = 0; i < 3; i++) { const x = rnd() * w, y = rnd() * h; for (const [k, col] of [[9, 'rgba(26,10,2,.35)'], [5.5, 'rgba(150,92,48,.4)'], [3, '#2a1206']]) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, k * 0.55, k, 0, 0, 7); g.fill(); } }
+    carve(g, 0.004); grain(g, w, h, 14);
+  });
   TX.enamel = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#b4ad95'); stains(g, w, h, 5, '110,70,24', 0.25, 0.18); drips(g, w, h, 9, '100,60,22'); grain(g, w, h, 12); });
   TX.fabric = surface(0.5, 64, 64, (g, w, h) => { fill(g, w, h, '#5f3327'); for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) if ((x + y) % 8) { g.fillStyle = 'rgba(22,9,6,.4)'; g.fillRect(x, y, 3, 3); } carve(g, 0.008); stains(g, w, h, 4, '15,6,3', 0.35); grain(g, w, h, 20); });
   TX.curtain = surface(0.75, 64, 64, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 0.55 + Math.sin(x / 64 * Math.PI * 8) * 0.35; g.fillStyle = `rgb(${120 * v},${104 * v},${70 * v})`; g.fillRect(x, 0, 1, h); } grain(g, w, h, 18); });
