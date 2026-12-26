@@ -311,10 +311,10 @@ function buildLiving() {
   rod(win, 0.012, MAT.brass, [-0.95, 1.36, 0.12], [0.95, 1.36, 0.12], 7);
   for (const s of [-1, 1]) {
     lathe(win, [[0.034, 0], [0.034, 0.008], [0.02, 0.014], [0.009, 0.018], [0.009, 0.13]], MAT.brass, s * 0.91, 1.336, -0.02, 8, { lie: true }); tube(win, 0.007, MAT.brass, [[s * 0.91, 1.345, 0.09], [s * 0.91, 1.335, 0.12], [s * 0.91, 1.352, 0.138]], 5, 2); lathe(win, [[0.012, 0], [0.026, 0.02], [0.02, 0.042], [0.006, 0.056]], MAT.brass, s * 0.95, 1.36, 0.12, 8).rotation.z = -s * Math.PI / 2;
-    // Nobody has washed them for years. One is still tied, with a torn hem; the other lost its cord and three rings.
+    // Below the window both hang beside the ledge, which ends at x = 0.48. Nobody has washed them for years. One is still tied, with a torn hem; the other lost its cord and three rings.
     const rag = i => (Math.sin(i * 91.7 + s * 5) * 437.5 % 1 + 1) % 1 * 0.055;
     if (s < 0) drape(win, [[-0.4, -0.87, -0.5, 0.06], [-0.36, -0.87, -0.5, 0.06], [0, -0.865, -0.56, 0.045], [0.22, -0.86, -0.655, 0.03], [0.3, -0.86, -0.69, 0.025], [0.38, -0.86, -0.655, 0.03], [0.6, -0.865, -0.55, 0.045], [1, -0.87, -0.45, 0.05], [1.3, -0.875, -0.42, 0.05], [1.33, -0.875, -0.42, 0.04]], 7, MAT.rag, 0, 0, 0.09, (k, row) => (row === 0 ? -rag(k) + (Math.abs(k - 0.72) < 0.08 ? 0.16 : 0) : row === 1 && Math.abs(k - 0.72) < 0.08 ? 0.14 : 0));
-    else drape(win, [[-0.43, 0.4, 0.88, 0.065], [-0.38, 0.4, 0.88, 0.065], [0, 0.375, 0.87, 0.055], [0.5, 0.36, 0.865, 0.06], [1, 0.38, 0.87, 0.05], [1.3, 0.42, 0.875, 0.05], [1.33, 0.42, 0.875, 0.04]], 7, MAT.rag, 0, 0, 0.09, (k, row) => (row === 0 ? -rag(k) : row > 3 ? -Math.max(0, 0.36 - k) * [0.25, 0.5, 0.52][row - 4] : 0));
+    else drape(win, [[-0.36, 0.52, 0.89, 0.065], [-0.32, 0.52, 0.89, 0.065], [0, 0.515, 0.88, 0.055], [0.12, 0.5, 0.875, 0.055], [1, 0.41, 0.87, 0.05], [1.3, 0.42, 0.875, 0.05], [1.33, 0.42, 0.875, 0.04]], 7, MAT.rag, 0, 0, 0.09, (k, row) => (row === 0 ? -rag(k) : row > 3 ? -Math.max(0, 0.36 - k) * [0.25, 0.5, 0.52][row - 4] : 0));
     if (s < 0) { loft(win, [[0.185, 0.05, 0, OVAL], [0.195, 0.056, 0.015, OVAL], [0.185, 0.05, 0.03, OVAL]], MAT.gilt, s * 0.775, 0.285, 0.1); tube(win, 0.006, MAT.gilt, [[s * 0.865, 0.3, 0.09], [s * 0.9, 0.31, 0.03], [s * 0.905, 0.32, -0.015]], 5, 2); } else tube(win, 0.006, MAT.gilt, [[0.92, 0.33, -0.01], [0.925, 0.3, 0.012], [0.92, 0.12, 0.008], [0.93, 0.02, 0.012]], 5, 2);
     for (let i = 0; i < 7; i++) mesh(win, new THREE.TorusGeometry(0.02, 0.0035, 4, 8), MAT.brass, s * (0.45 + i * 0.066), 1.35, 0.12).rotation.y = Math.PI / 2;
   }
@@ -392,17 +392,18 @@ function buildKitchen() {
   // South wall: switch, safe, lift log, jars
   const sw = W.switch = group(g, 3.55, 1.15, 2.49, FACE.north); interactive('switch', R, sw); box(sw, 0.1, 0.1, 0.02, MAT.white, 0, 0, 0); W.switchKey = box(sw, 0.04, 0.05, 0.02, MAT.bone, 0, 0.025, 0.012); box(sw, 0.2, 0.2, 0.05, MAT.hidden, 0, -0.05, 0);
   // Safe: a steel box with a thick flange, set into the wall. On the door: keypad, spoked wheel, label.
+  // The safe is built from plain boxes: body, frame, two hinges, a thick door, nine keys, a wheel with three spokes
   const safe = group(g, 4.5, 1.05, 2.42, FACE.north); interactive('safe', R, safe); box(safe, 0.5, 0.5, 0.02, MAT.black, 0, 0, -0.07); for (const s of [-1, 1]) { box(safe, 0.03, 0.5, 0.17, MAT.safe, s * 0.253, 0, 0.005); box(safe, 0.53, 0.03, 0.17, MAT.safe, 0, s > 0 ? 0.492 : -0.022, 0.005); }
-  for (const s of [-1, 1]) { chunk(safe, 0.055, 0.6, 0.05, MAT.safe, s * 0.272, -0.052, 0.1, 0.01); chunk(safe, 0.49, 0.053, 0.048, MAT.safe, 0, s > 0 ? 0.495 : -0.051, 0.1, 0.01); }
-  for (const y of [0.05, 0.36]) { cyl(safe, 0.02, 0.02, 0.09, MAT.chrome, -0.262, y, 0.135, 6); cyl(safe, 0.013, 0.013, 0.11, MAT.black, -0.262, y - 0.01, 0.135, 5); }
-  W.safeDoor = group(safe, -0.24, 0, 0.11); chunk(W.safeDoor, 0.478, 0.48, 0.05, MAT.safe, 0.241, 0.005, 0, 0.014); loft(group(W.safeDoor, 0.241, 0.245, 0.024), [[0.42, 0.42, 0, 0.02], [0.4, 0.4, 0.01, 0.02]], MAT.safe, 0, 0, 0, { round: 2, lie: true });      // a raised panel with sloping edges
-  chunk(W.safeDoor, 0.17, 0.18, 0.014, MAT.black, 0.155, 0.145, 0.038, 0.005); for (let i = 0; i < 9; i++) box(W.safeDoor, 0.041, 0.041, 0.016, MAT.bone, 0.105 + (i % 3) * 0.05, 0.1635 + Math.floor(i / 3) * 0.05, 0.048);
+  for (const s of [-1, 1]) { box(safe, 0.055, 0.6, 0.05, MAT.safe, s * 0.272, -0.052, 0.1); box(safe, 0.49, 0.053, 0.048, MAT.safe, 0, s > 0 ? 0.495 : -0.051, 0.1); }
+  for (const y of [0.05, 0.36]) box(safe, 0.034, 0.09, 0.034, MAT.chrome, -0.262, y, 0.135);
+  W.safeDoor = group(safe, -0.24, 0, 0.11); box(W.safeDoor, 0.478, 0.48, 0.05, MAT.safe, 0.241, 0.005, 0); box(W.safeDoor, 0.42, 0.42, 0.01, MAT.safe, 0.241, 0.035, 0.029);
+  box(W.safeDoor, 0.17, 0.18, 0.014, MAT.black, 0.155, 0.145, 0.038); for (let i = 0; i < 9; i++) box(W.safeDoor, 0.041, 0.041, 0.016, MAT.bone, 0.105 + (i % 3) * 0.05, 0.1635 + Math.floor(i / 3) * 0.05, 0.048);
   picture(W.safeDoor, 0.15, 0.15, makeTexture(150, 150, c => { c.font = 'bold 30px "PT Mono", monospace'; c.fillStyle = '#1b1210'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 0; i < 9; i++) c.fillText(i + 1, 25 + (i % 3) * 50, 26 + Math.floor(i / 3) * 50); }, 0.15 * TINY, 0.15 * TINY), 0.155, 0.234, 0.0568, { transparent: true });
-  const wheelAt = group(W.safeDoor, 0.355, 0.235, 0.034); lathe(wheelAt, [[0.05, 0], [0.05, 0.008], [0.026, 0.016], [0.022, 0.05], [0.014, 0.056]], MAT.chrome, 0, 0, 0, 8, { lie: true }); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, x = Math.cos(a), y = Math.sin(a); rod(wheelAt, 0.0075, MAT.chrome, [x * 0.015, y * 0.015, 0.042], [x * 0.072, y * 0.072, 0.05], 5); ball(wheelAt, 0.015, MAT.black, x * 0.078, y * 0.078, 0.051, 5); }
+  const wheelAt = group(W.safeDoor, 0.355, 0.235, 0.034); lathe(wheelAt, [[0.05, 0], [0.05, 0.012], [0.022, 0.012], [0.02, 0.052]], MAT.chrome, 0, 0, 0, 6, { lie: true }); for (let i = 0; i < 3; i++) { const arm = group(wheelAt, 0, 0, 0.045); arm.rotation.z = i * 2.094 + 0.5; box(arm, 0.075, 0.015, 0.013, MAT.chrome, 0.038, -0.0075, 0); box(arm, 0.024, 0.024, 0.024, MAT.black, 0.078, -0.012, 0); }
   hangPaper(W.safeDoor, 0.17, 0.075, drawSticker, 0.241, 0.354, 0.0356, { curl: 0 });
   W.keyMesh = group(safe, 0, 0.022, 0.09); W.keyMesh.rotation.x = -Math.PI / 2; W.keyMesh.scale.setScalar(0.75); box(W.keyMesh, 0.02, 0.14, 0.01, MAT.brass, 0, 0, 0); cyl(W.keyMesh, 0.035, 0.035, 0.01, MAT.brass, 0, 0.14, 0, 8).rotation.x = Math.PI / 2;
   const log = group(g, 5.35, 1.2, 2.485, FACE.north); interactive('ridelog', R, log); hangPaper(log, 0.34, 0.48, drawNote('ridelog'), 0, 0, 0.005); bulldogClip(log, 0.13, 0, 0.462, 0.0);
-  const sh = group(g, 3.34, 1.12, 0.27, FACE.east); interactive('jars', R, sh); block(3.15, -0.26, 3.42, 0.8); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0, 0); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0.42, 0); for (const s of [-1, 1]) box(sh, 0.03, 0.75, 0.24, MAT.wood, s * 0.52, 0, 0);
+  const sh = group(g, 3.34, 1.12, -0.12, FACE.east); interactive('jars', R, sh); block(3.15, -0.65, 3.42, 0.41); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0, 0); box(sh, 1.05, 0.03, 0.26, MAT.wood, 0, 0.42, 0); for (const s of [-1, 1]) box(sh, 0.03, 0.75, 0.24, MAT.wood, s * 0.52, 0, 0);
   const jar = (p, x, y, mat) => { const j = group(p, x, y, 0); return [j, buildJar(j, mat)]; };
   for (let i = 0; i < 6; i++) if (i !== 3) jar(sh, -0.42 + i * 0.165, 0.03, i % 2 ? MAT.red : MAT.green); for (let i = 0; i < 4; i++) jar(sh, -0.38 + i * 0.24, 0.45, i % 2 ? MAT.green : MAT.lightwood);
   const [j, lid] = jar(sh, -0.42 + 3 * 0.165, 0.03, MAT.brine); W.jar = j; W.jarLid = lid; interactive('jar', 'o-jars', j); W.fuseMesh = cyl(j, 0.018, 0.018, 0.07, material({ color: 0xd8a040, emissive: 0xffb040, emissiveIntensity: 0.35, shiny: 0.8 }), 0.004, 0.03, 0.008, 6); W.fuseMesh.rotation.z = 0.7;
@@ -414,10 +415,9 @@ function buildKitchen() {
   // Fuse box on the east wall, beside the digits that shine in the dark
   const fb = group(g, 7.18, 1.25, -0.05, FACE.west); interactive('fusebox', R, fb); chunk(fb, 0.54, 0.64, 0.08, MAT.metal, 0, 0, 0, 0.012); box(fb, 0.46, 0.56, 0.02, MAT.black, 0, 0.04, 0.035); border(fb, 0.48, 0.58, 0.016, MAT.metal, 0, 0.03, 0.05, 0.022);
   for (const y of [0.12, 0.5]) { cyl(fb, 0.011, 0.011, 0.06, MAT.chrome, 0.272, y - 0.03, 0.044, 6); chunk(fb, 0.03, 0.05, 0.008, MAT.metal, 0.255, y - 0.025, 0.043, 0.002); }      // hinges of a door that somebody took off
-  // Three porcelain fuses in brass sockets, wires to the switches, a copper rail under them
+  // Three porcelain fuses in brass sockets, wires to the switches
   for (let i = 0; i < 3; i++) { const x = -0.1 + i * 0.1; lathe(fb, [[0.042, 0], [0.042, 0.01], [0.034, 0.016], [0.026, 0.016], [0.024, 0.004]], MAT.brass, x, 0.525, 0.044, 10, { lie: true }); const c = lathe(fb, [[0.026, 0], [0.034, 0.012], [0.036, 0.026], [0.03, 0.032], [0.027, 0.046], [0.016, 0.05]], MAT.white, x, 0.525, 0.05, 10, { lie: true }); if (i === 1) { c.visible = false; W.fuseSlot = c; }
     for (const s of [-1, 1]) tube(fb, 0.0045, [MAT.red, MAT.ink, MAT.canvas][i], [[x + s * 0.02, 0.492, 0.05], [x + s * 0.03, 0.465, 0.06], [-0.148 + i * 0.148 + s * 0.037, 0.45, 0.058], [-0.148 + i * 0.148 + s * 0.037, 0.42, 0.05]], 4, 2); }
-  box(fb, 0.43, 0.012, 0.008, MAT.brass, 0, 0.196, 0.047); for (let i = 0; i < 6; i++) knobAt(fb, 0.006, 0.004, MAT.chrome, -0.185 + i * 0.074, 0.202, 0.052, 6);
   W.fuseLed = lathe(fb, [[0.016, 0], [0.016, 0.01], [0.008, 0.018]], material({ color: 0x220000, emissive: 0xff2010, emissiveIntensity: 2 }), 0.19, 0.525, 0.046, 8, { lie: true });
   // Six switches with their amperes, the big lever below them, and the electrician's card on the wall
   W.flags = []; W.breakers = CONFIG.fuse.switches.map((amps, i) => {
@@ -442,7 +442,7 @@ function buildKitchen() {
   doorway(g, 7.3, MAT.door, MAT.metal); W.fdoor = doorLeaf(g, 7.3, MAT.laminate); interactive('fdoor', R, W.fdoor); W.doors.fdoor = { leaf: W.fdoor, x: 7.3, z: 0.955, turn: 0, long: 0.89, shut: 0, open: 1.75 };
   box(W.fdoor, 0.02, 0.1, 0.2, MAT.brass, 0.03, 1.55, 0.445);
 }
-const MAT_X = 7.62, MAT_MOVED = 8.02;                                  // where the doormat lies, and where you push it to
+const MAT_X = 7.53, MAT_MOVED = 8.02;                                  // where the doormat lies, and where you push it to
 function buildCrank(g) { box(g, 0.24, 0.025, 0.03, MAT.chrome, 0, 0, 0); const a = cyl(g, 0.014, 0.014, 0.08, MAT.chrome, -0.11, -0.028, -0.032, 6); a.rotation.x = Math.PI / 2; const b = cyl(g, 0.02, 0.02, 0.1, MAT.wood, 0.11, -0.038, 0.06, 6); b.rotation.x = Math.PI / 2; }
 
 /* ---------- BATHROOM ---------- */
@@ -524,7 +524,7 @@ function buildLanding() {
   cyl(g, 0.01, 0.01, 0.3, MAT.black, 10, 2.3, 0.3, 4); W.bulb = material({ color: 0x665533, emissive: 0xffd9a0, emissiveIntensity: 1.2 }); ball(g, 0.05, W.bulb, 10, 2.27, 0.3, 7).castShadow = false;
   // Left behind by the lift technician: a drum of steel rope with a torn end, and a toolbox
   buildRopeDrum(group(g, 7.86, 0, -2.06, 0.5)); block(7.6, -2.3, 8.12, -1.8); buildToolbox(group(g, 8.42, 0, -2.3, 0.12)); block(8.16, -2.5, 8.7, -2.16);
-  // The mat lies a little crooked, a hand away from the threshold. A dark red edge goes around it.
+  // The mat lies a little crooked, just clear of the threshold. A dark red edge goes around it.
   W.doormat = group(g, MAT_X, 0.003, 1.4, 0.13); interactive('doormat', R, W.doormat); loft(W.doormat, [[0.46, 0.77, 0, 0.03], [0.46, 0.77, 0.013, 0.03], [0.44, 0.75, 0.018, 0.03]], MAT.hem, 0.225, 0, 0); loft(W.doormat, [[0.385, 0.695, 0, 0.02], [0.385, 0.695, 0.008, 0.02], [0.365, 0.675, 0.012, 0.02]], MAT.fabric, 0.225, 0.013, 0);      // the long side lies along the door
   W.wrongKey = group(g, 7.82, 0.006, 1.42, 0.5); box(W.wrongKey, 0.09, 0.006, 0.014, MAT.brass, 0, 0, 0); cyl(W.wrongKey, 0.022, 0.022, 0.006, MAT.brass, -0.055, 0, 0, 8); box(W.wrongKey, 0.016, 0.006, 0.026, MAT.brass, 0.034, 0, 0.012); W.wrongKey.visible = false;
 

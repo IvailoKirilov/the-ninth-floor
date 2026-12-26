@@ -299,7 +299,7 @@ function detailLanding() {
   for (let i = 0; i < 7; i++) box(g, 0.15, 0.003, 0.21, i % 3 ? MAT.paper : MAT.white, 11.7 + rnd() * 0.45, 0.003 + i * 0.002, -1 + rnd() * 1).rotation.y = rnd() * 6;
   cobweb(g, 12.36, 2.5, -2.46, -2.4, 0.5);
   // Somebody has drawn him with a burnt stick: the man with the cage, taller than the three beside him
-  picture(g, 0.52, 0.78, makeTexture(208, 312, drawCageMan, 0.52 * DETAIL, 0.78 * DETAIL), 12.03, 1.42, -2.494, { transparent: true });
+  picture(g, 0.52, 0.78, makeTexture(208, 312, drawCageMan, 0.52 * DETAIL, 0.78 * DETAIL), 7.406, 1.42, 0.33, { transparent: true }).rotation.y = FACE.east;      // beside the locker
   // Lift cabin: handrail, worn floor, sticker
   const c = W.lift; rod(c, 0.018, MAT.chrome, [9.35, 0.92, -4.34], [10.65, 0.92, -4.34], 6); box(c, 0.9, 0.004, 0.8, MAT.dark, 10, 0.001, -3.4); for (const x of [9.45, 10.55]) box(c, 0.025, 0.05, 0.06, MAT.chrome, x, 0.895, -4.37);
 }

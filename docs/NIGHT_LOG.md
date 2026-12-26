@@ -148,6 +148,12 @@ Decisions:
 7. **Living room.** Narrow digits on the clock with equal space between them. The leaves of the plant stop before the walls.
 8. `tests/world.js` measures all these distances and checks the water.
 
+## After your tenth test
+1. **Right curtain.** The window ledge comes 19 cm out of the wall and the curtain hung only 9 cm in front of it. Below the window it now hangs beside the ledge. `tests/world.js` checks that no edge of the cloth is inside it.
+2. **Cracks in the tiles** are drawn: crooked steps that fork and get thinner, dark grey with a pale broken edge, and a chip around the nail (`tileCrack` in papers.js).
+3. **Kitchen.** The shelf with the jars hangs nearer to the middle of its wall. No copper rail under the numbers of the panel. The safe is made of plain boxes.
+4. **Landing.** The drawing of the man with the cage is on the wall with the locker. The doormat lies 6 cm from the threshold.
+
 ## How to test
 
 Open `index.html` from the branch `night`. To jump ahead, open the game, press F12, choose Console, paste one of these lines and press Enter. The page reloads; click "Continue". It replaces the save in this browser.

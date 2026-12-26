@@ -47,7 +47,7 @@ await p.evaluate(()=>{player.x=-.5;player.z=1.42;player.yaw=-1.57;player.pitch=0
 if(PART=='k'){
 await p.mouse.move(...c);
 await aim('oven',5.7,-1.2);await click();const msg=await p.textContent('#say');ok(/power|ток/i.test(msg),'capture guard: '+msg);
-await aim('jar',4.4,.2);await click();ok((await p.locator('#prompt kbd').count())==1&&/shake|тръск/.test(await p.textContent('#prompt')),'jar prompt: '+await p.textContent('#prompt'));await p.mouse.down();for(let i=0;i<14;i++){await p.mouse.move(c[0]+(i%2?40:-40),c[1]);await p.waitForTimeout(15)}await p.mouse.up();await p.waitForTimeout(200);ok(await S('jar'),'jar (hold+shake)');await p.mouse.move(...c);
+await aim('jar',4.35,-.2);await click();ok((await p.locator('#prompt kbd').count())==1&&/shake|тръск/.test(await p.textContent('#prompt')),'jar prompt: '+await p.textContent('#prompt'));await p.mouse.down();for(let i=0;i<14;i++){await p.mouse.move(c[0]+(i%2?40:-40),c[1]);await p.waitForTimeout(15)}await p.mouse.up();await p.waitForTimeout(200);ok(await S('jar'),'jar (hold+shake)');await p.mouse.move(...c);
 await aim('loadcard',6.1,.45);await click();ok(/three|три/.test(await p.textContent('#panel')),'load card');await close();await aim('mainlever',6.25,0);await click();ok(await p.evaluate(()=>game.fuseIn&&!isSolved('fuse')),'fuse goes in');
 for(const i of [0,2]){await aim('breaker'+i,6.35,0);await click()}await aim('mainlever',6.25,0);await click();ok(!await S('fuse')&&await p.evaluate(()=>!game.strikes.fuse),'6+10 = false answer, no strike');
 for(const i of [0,2,1,3,5]){await aim('breaker'+i,6.35,0);await click()}await aim('mainlever',6.25,0);await click();ok(await S('fuse'),'fuse (3+4+9 = 16)');

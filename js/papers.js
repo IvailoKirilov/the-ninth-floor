@@ -84,8 +84,17 @@ function bulldogClip(parent, w, x, y, z) {
 }
 /* A nail: a flat steel head on a short shank, hit a little crooked, with rust that ran down from it. */
 function nail(parent, x, y, z, tilt = 0) { const n = group(parent, x, y, z); n.rotation.set(-0.12, tilt, 0); lathe(n, [[0.003, -0.012], [0.003, 0.007], [0.0115, 0.007], [0.0125, 0.0095], [0.011, 0.012], [0.004, 0.0128]], MAT.metal, 0, 0, 0, 8, { lie: true }); box(parent, 0.005, 0.014, 0.001, MAT.rust, x + 0.001, y - 0.022, z + 0.0005); }
-/* The tile broke when the nail went in: three thin cracks, side = where most of them go */
-function tileCrack(parent, x, y, z, side) { for (const [a, long] of [[1.57 - side * 0.35, 0.085], [1.57 - side * 1.25, 0.07], [1.57 + side * 0.3, 0.05]]) cut(parent, [[0, -0.0028], [long * 0.45, 0.004], [long, 0.001], [long * 0.5, 0.0075], [0, 0.0028]], 0.0015, MAT.dark, x, y, z).rotation.z = a; }
+/* The tile broke when the nail went in: a chip, and cracks that run in short crooked steps, fork and get thinner.
+   A crack is a grey gap with a pale broken edge on one side. */
+function tileCrack(parent, x, y, z, side) {
+  const draw = (g, w) => {
+    const mid = w / 2, lines = [], run = (x, y, a, long, wide) => { while (long > 0) { const step = w * (0.035 + rnd() * 0.06), b = a + (rnd() - 0.5) * 1.7, X = x + Math.cos(b) * step, Y = y + Math.sin(b) * step; lines.push([x, y, X, Y, wide]); if (wide > 2.6 && rnd() < 0.2) run(X, Y, a + (rnd() < 0.5 ? -1 : 1) * (0.7 + rnd() * 0.5), long * 0.5, wide * 0.6); x = X; y = Y; long -= step; wide *= 0.84; } };
+    for (const [a, long] of [[-1.57 + side * 0.4, 0.5], [-1.57 + side * 1.5, 0.4], [-1.57 - side * 0.6, 0.2]]) run(mid, mid, a, long * w, 5);
+    g.lineCap = 'butt'; for (const [color, off, more] of [['rgba(214,224,208,.75)', 2, 0], ['#3d443e', 0, 0.4]]) { g.strokeStyle = color; for (const [a, b, c, d, wide] of lines) { g.lineWidth = wide + more; g.beginPath(); g.moveTo(a + off, b + off); g.lineTo(c + off, d + off); g.stroke(); } }
+    for (const [color, r] of [['#a9b3a4', 0.075], ['#5d6055', 0.058]]) { g.fillStyle = color; g.beginPath(); for (let i = 0; i < 9; i++) { const q = w * r * (0.7 + rnd() * 0.6); g.lineTo(mid + Math.cos(i * 0.7) * q, mid + Math.sin(i * 0.7) * q); } g.fill(); }
+  };
+  const was = seed; seed = side > 0 ? 41 : 97; const tex = makeTexture(256, 256, draw, 128, 128); seed = was; picture(parent, 0.24, 0.24, tex, x, y, z, { transparent: true });
+}
 /* Notice board: cork in a wooden frame with four screws, old holes, and corners of papers that somebody tore off. y = its lower edge. */
 function noticeBoard(p, w, h, y) {
   box(p, w, h, 0.01, MAT.cork, 0, y, -0.006); moulding(p, w - 0.03, h - 0.03, 0.034, MAT.wood, 0, y + 0.015, -0.012, 0.034);
