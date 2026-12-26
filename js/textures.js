@@ -183,10 +183,10 @@ function createTextures() {
         g.fillStyle = '#c9c3a6'; path(g, 1, 3.5); g.fillStyle = '#18201a'; path(g, 0, -2); g.fillStyle = inside; path(g, 0, 1.5, 0.94); r.fillStyle = '#303030'; path(r, 0, 0); }
     };
     for (const [x, y, z, k] of [[60, 0.9, 17, 1.5], [96, 0.95, 11, 1.7], [205, 0.8, 9, 1.2], [330, 0.93, 21, 1.6], [372, 0.88, 9, 1], [455, 0.97, 13, 2]]) flake(x, h * y, z, k, '#7f7864');
-    for (const [x, z] of [[130, 9], [152, 6], [402, 11]]) flake(x, edge + 9, z, 1.8, '#8d8670'); flake(262, edge * 0.34, 15, 1.4, '#6e675a'); flake(286, edge * 0.44, 7, 1, '#6e675a');
-    // Cracks: they start at a corner of something and split on the way
-    const crack = (x, y, dir, n) => { for (let i = 0; i < n; i++) { const X = x + Math.cos(dir) * 13, Y = y + Math.sin(dir) * 13; for (const o of [-w, 0, w]) { for (const [ctx, c, d, l] of [[g, 'rgba(214,206,178,.5)', 2.5, 2], [g, '#231e16', 0, 3], [r, '#202020', 0, 4]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(x + o + d, y + d); ctx.lineTo(X + o + d, Y + d); ctx.stroke(); } } if (i === Math.floor(n / 2) && n > 5) crack(X, Y, dir + 0.9, Math.floor(n / 2)); x = X; y = Y; dir += (rnd() - 0.5) * 0.9; } };
-    crack(262, edge * 0.42, 1.2, 9); crack(30, 14, 0.8, 8); crack(440, 60, 2.2, 5); crack(330, h * 0.9, -1.9, 7);
+    for (const [x, z] of [[402, 11], [424, 6], [498, 9]]) flake(x, edge + 9, z, 1.8, '#8d8670'); flake(418, edge * 0.3, 13, 1.4, '#6e675a'); flake(438, edge * 0.4, 6, 1, '#6e675a');
+    // Cracks: they start at a corner of something and split on the way. Only between x = 370 and 512: the chalk drawing (a clue) hangs on the rest
+    const crack = (x, y, dir, n) => { for (let i = 0; i < n; i++) { const X = x + Math.cos(dir) * 13, Y = y + Math.sin(dir) * 13; for (const o of [-w, 0, w]) { for (const [ctx, c, d, l] of [[g, 'rgba(214,206,178,.5)', 2.5, 2], [g, '#2c261c', 0, 2], [r, '#202020', 0, 4]]) { ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(x + o + d, y + d); ctx.lineTo(X + o + d, Y + d); ctx.stroke(); } } if (i === Math.floor(n / 2) && n > 5) crack(X, Y, dir + 0.9, Math.floor(n / 2)); x = X; y = Y; dir += (rnd() - 0.5) * 0.9; } };
+    crack(418, edge * 0.36, 1.5, 7); crack(486, 10, 1.7, 6); crack(330, h * 0.92, -1.9, 5);
     for (const [x, y, l, k] of [[70, 0, 150, 5], [82, 0, 90, 3], [398, 0, 190, 6], [205, edge + 8, 120, 4]]) { const f = g.createLinearGradient(0, y, 0, y + l); f.addColorStop(0, 'rgba(52,38,18,.55)'); f.addColorStop(1, 'rgba(52,38,18,0)'); g.fillStyle = f; g.fillRect(x, y, k, l); }      // water ran down here
     for (let i = 0; i < 16; i++) { g.strokeStyle = `rgba(18,22,18,${0.3 + rnd() * 0.3})`; g.lineWidth = 2 + rnd() * 2; const x = rnd() * w, y = h * (0.62 + rnd() * 0.3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 14 + rnd() * 34, y + rnd() * 14 - 7); g.stroke(); }      // scratches from furniture
     grain(g, w, h, 16);

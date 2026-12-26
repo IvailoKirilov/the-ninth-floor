@@ -126,7 +126,7 @@ function createMaterials() {
   tint('black', 0x1b1916, { shiny: 0.3 }); tint('dark', 0x2c251f); tint('brass', 0xb58a3c, { shiny: 0.6 }); tint('chrome', 0xa9aeab, { shiny: 0.8 }); tint('bone', 0xe6dab5, { shiny: 0.2 });
   tint('white', 0xd2ccb6, { shiny: 0.25 }); tint('red', 0x97241c, { shiny: 0.25 }); tint('paper', 0xd6c89f); tint('green', 0x3c5542); tint('coat', 0x2b2620, { map: TX.cloth }); tint('skin', 0x94806a);
   tint('water', 0xa8b8b0, { transparent: true, opacity: 0.6, shiny: 0.8 }); tint('wine', 0x6b221b); tint('moss', 0x39492f); tint('tan', 0x6a4a2b); tint('ink', 0x323c47); tint('card', 0x8b6c48); tint('felt', 0x37312b); tint('riderEye', 0xb01e10, { emissive: 0x8a1408 }); tint('gilt', 0x6e5a34, { shiny: 0.3 });      // book covers, old gold
-  tint('canvas', 0xa08c68); MAT.safe = material({ map: TX.safe, shiny: 0.3 }); MAT.woodUp = material({ map: TX.woodUp, shiny: 0.14 }); MAT.locker = material({ map: TX.metal, color: 0x9db4b8, shiny: 0.25 });
+  tint('canvas', 0xa08c68); MAT.safe = material({ map: TX.safe, shiny: 0.3 }); MAT.woodUp = material({ map: TX.woodUp, shiny: 0.14 }); MAT.locker = material({ map: TX.metal, color: 0xb4cad6, shiny: 0.25 });
   tint('leaf', 0x3a4d25, { side: THREE.DoubleSide }); tint('glass', 0x9db0a4, { transparent: true, opacity: 0.16, shiny: 0.9 });
   tint('brine', 0x7d8238, { transparent: true, opacity: 0.6, shiny: 0.6 }); tint('hidden', 0, { visible: false });
 }
@@ -483,8 +483,17 @@ function buildLanding() {
   const qe = makeTexture(128, 32, (c, w, h) => { fill(c, w, h, '#68706c'); c.font = 'bold 26px "PT Mono", monospace'; c.fillStyle = '#1a0d08'; c.textAlign = 'center'; c.fillText('Q  ↻  E', 64, 25); }, 0.34 * TINY, 0.085 * TINY); picture(cb, 0.34, 0.085, qe, 0, 0.42, 0.112);
   W.crankHandle = group(cb, 0, 0.225, 0.17); const h2 = group(W.crankHandle, 0.11, 0, 0); buildCrank(h2); W.crankHandle.visible = false; for (let i = 0; i < 3; i++) cyl(g, 0.015, 0.015, 1.1, MAT.black, 8.4 + i * 0.12, 1.5, -2.47, 5);
   // Resonator (right)
-  const rs = group(g, 11.35, 1.1, -2.44, 0); interactive('rings', R, rs); chunk(rs, 0.6, 0.7, 0.1, MAT.metal, 0, 0, 0, 0.014); W.ringMeshes = [];
-  for (let i = 1; i <= 4; i++) { const m = material({ color: 0x5d4a28, emissive: 0xffa030, emissiveIntensity: 0, shiny: 0.4 }); W.ringMeshes.push(m); const r = 0.29 - i * 0.055; const o = i === 4 ? cyl(rs, 0.05, 0.05, 0.05, m, 0, 0.35, 0.06, 12) : mesh(rs, new THREE.TorusGeometry(r, 0.017, 6, 24), m, 0, 0.38, 0.06); if (i === 4) { o.rotation.x = Math.PI / 2; o.position.set(0, 0.38, 0.06); } }
+  // A steel case with a deep round dish; the four rings climb towards the middle like the skin of a loudspeaker. Insulators and cables on top.
+  const rs = group(g, 11.35, 1.1, -2.44, 0); interactive('rings', R, rs); chunk(rs, 0.62, 0.74, 0.1, MAT.metal, 0, 0, 0, 0.018); W.ringMeshes = [];
+  lathe(rs, [[0.296, 0], [0.296, 0.012], [0.284, 0.026], [0.27, 0.026], [0.262, 0.004]], MAT.black, 0, 0.42, 0.048, 24, { lie: true }); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; knobAt(rs, 0.007, 0.006, MAT.chrome, Math.cos(a) * 0.277, 0.42 + Math.sin(a) * 0.277, 0.075, 5); }
+  for (let i = 1; i <= 4; i++) {
+    const m = material({ color: 0x7a5f30, emissive: 0xffa030, emissiveIntensity: 0, shiny: 0.5 }), r = 0.29 - i * 0.058, up = 0.008 + i * 0.011; W.ringMeshes.push(m);
+    if (i === 4) lathe(rs, [[0.044, 0], [0.044, up], [0.034, up + 0.012], [0.012, up + 0.02]], m, 0, 0.42, 0.053, 12, { lie: true });
+    else lathe(rs, [[r - 0.02, 0], [r - 0.02, up], [r - 0.012, up + 0.01], [r + 0.008, up + 0.008], [r + 0.017, up - 0.004], [r + 0.017, 0]], m, 0, 0.42, 0.053, 24, { lie: true });
+  }
+  for (let i = 0; i < 3; i++) box(rs, 0.15, 0.007, 0.005, MAT.black, -0.17, 0.045 + i * 0.022, 0.05); for (const x of [0.06, 0.13, 0.2]) { lathe(rs, [[0.024, 0], [0.024, 0.006], [0.017, 0.01], [0.015, 0.026], [0.01, 0.028]], MAT.black, x, 0.067, 0.049, 8, { lie: true }); box(rs, 0.004, 0.014, 0.003, MAT.bone, x, 0.066, 0.078); }
+  for (const x of [-0.2, 0, 0.2]) { lathe(rs, [[0.032, 0], [0.036, 0.008], [0.022, 0.018], [0.034, 0.028], [0.034, 0.036], [0.02, 0.046], [0.028, 0.056], [0.028, 0.064], [0.01, 0.074]], MAT.bone, x, 0.738, 0, 8); tube(rs, 0.008, MAT.black, [[x, 0.8, 0], [x, 0.9, -0.01], [x * 0.4, 1.02, -0.03], [x * 0.4, 1.32, -0.03]], 5, 2); }
+  for (const s of [-1, 1]) tube(rs, 0.01, MAT.chrome, [[s * 0.308, 0.3, 0], [s * 0.35, 0.32, 0], [s * 0.35, 0.5, 0], [s * 0.308, 0.52, 0]], 5, 1);
   // Mailboxes 1–9
   const mb = group(g, 12.32, 1, -0.6, FACE.west); interactive('mail', R, mb); mailCase(mb); prism(mb, [[-0.07, 0], [0.095, 0], [0.095, 0.012], [-0.07, 0.05]], 1.03, MAT.metal, 0, 0.795, 0); W.box9 = null;
   for (let i = 0; i < 9; i++) { const x = -0.32 + (i % 3) * 0.32, y = 0.54 - Math.floor(i / 3) * 0.25, d = group(mb, x - 0.14, y, 0.08); box(d, 0.28, 0.21, 0.02, MAT.green, 0.14, 0, 0); box(d, 0.16, 0.015, 0.01, MAT.black, 0.14, 0.16, 0.01); picture(d, 0.11, 0.11, sign(String(i + 1), 110, i === 8 ? '#c33a26' : '#d8cda8'), 0.14, 0.08, 0.012, { transparent: true }); box(d, 0.07, 0.022, 0.004, MAT.paper, 0.07, 0.02, 0.012); cyl(d, 0.009, 0.009, 0.006, MAT.brass, 0.25, 0.08, 0.012, 6).rotation.x = Math.PI / 2; if (i === 8) W.box9 = d; }
