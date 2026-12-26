@@ -106,7 +106,7 @@ function openTV() {
     if (was !== 0 && off(k) === 0) Sound.click();                    // the knob "catches" the signal
   });
   // Only letting go counts as an answer.
-  form.addEventListener('change', () => { save(); if (all().every(d => d === 0) && solve('tv')) { for (const i of form.elements) i.disabled = true; $('tvMsg').innerHTML = t('tvDone'); } });
+  form.addEventListener('change', () => { save(); if (all().every(d => d === 0) && solve('tv')) { for (const i of form.elements) i.disabled = true; typeOut($('tvMsg'), t('tvDone')); } });
   /* HTML has no round control. Under every knob there is a real <input type="range">: it gives us the keyboard,
      its value and its events. We only teach it to be turned: hold the knob and go round it, or use the wheel. */
   const set = (input, v) => { v = clamp(v, 0, 100); if (v === Number(input.value)) return; input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -203,7 +203,7 @@ function openSafe() {
     if (isSolved('fuse') && !right && !odd) wrong('safe', 's_safeBad'); else Sound.bad();
     if (game.mode !== 'overlay') return;                         // thrown out for guessing
     panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake'); code.select();
-    $('safeMsg').innerHTML = t(!isSolved('fuse') ? 's_noPower' : right ? 's_safeLight' : odd ? 's_decoySafe' : 's_safeBad');
+    typeOut($('safeMsg'), t(!isSolved('fuse') ? 's_noPower' : right ? 's_safeLight' : odd ? 's_decoySafe' : 's_safeBad'));
   });
 }
 
@@ -301,8 +301,8 @@ function openRings() {
       const right = mine.played.every((w, i) => w.join() === CONFIG.waves[i].join()); mine.played = [];
       if (right && canSolve('rings')) { closeOverlay(); solve('rings'); return; }
       // Show the mistake inside the panel first, then count it
-      Sound.bad(); waves.classList.add('bad'); $('ringMsg').innerHTML = t('s_ringsBad');
-      setTimeout(() => { if (!waves.isConnected) return; busy(false); lamps(); showOrder(null); waves.classList.remove('bad'); $('ringMsg').innerHTML = t('ringsHelp'); wrong('rings', 's_ringsBad'); }, 1500);
+      Sound.bad(); waves.classList.add('bad'); typeOut($('ringMsg'), t('s_ringsBad'));
+      setTimeout(() => { if (!waves.isConnected) return; busy(false); lamps(); showOrder(null); waves.classList.remove('bad'); typeOut($('ringMsg'), t('ringsHelp')); wrong('rings', 's_ringsBad'); }, 1500);
     }, 700);
   }
   if (mine.played.length === CONFIG.waves.length) check();       // closed right after the third wave: check it now
@@ -351,13 +351,13 @@ function openReport() {
   form.addEventListener('reset', e => { e.preventDefault(); mine.lines = []; draw(); save(); });
   form.addEventListener('submit', e => {
     e.preventDefault(); const { h, m } = CONFIG.fallTime, typed = readTime(time.value);
-    if (ink() < 80) { Sound.bad(); $('repMsg').innerHTML = t('s_noSign'); return; }
-    if (!typed) { Sound.bad(); $('repMsg').innerHTML = t('s_noTime'); time.focus(); return; }          // not a time at all: a typing mistake is not a wrong answer
+    if (ink() < 80) { Sound.bad(); typeOut($('repMsg'), t('s_noSign')); return; }
+    if (!typed) { Sound.bad(); typeOut($('repMsg'), t('s_noTime')); time.focus(); return; }          // not a time at all: a typing mistake is not a wrong answer
     Sound.play('stamp', { vol: 0.8 });
     const facts = typed[0] % 12 === h % 12 && typed[1] === m && Number($('repCount').value) === Object.keys(CONFIG.tenants).length && $('repLast').value === ANSWERS.lastIn;
-    if (!facts && Number($('repCount').value) === CONFIG.decoys.count) { Sound.voice(); $('repMsg').innerHTML = t('s_decoyCount'); return; }   // believed the newspaper
+    if (!facts && Number($('repCount').value) === CONFIG.decoys.count) { Sound.voice(); typeOut($('repMsg'), t('s_decoyCount')); return; }   // believed the newspaper
     if (!facts || (!honest() && !mine.lied)) {                       // never says WHICH answer is wrong
-      game.quake = 0.5; if (!honest()) game.blackout = 0.6; $('repMsg').innerHTML = t('s_lie');
+      game.quake = 0.5; if (!honest()) game.blackout = 0.6; typeOut($('repMsg'), t('s_lie'));
       panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
       if (!facts) wrong('report', 's_lie'); else { mine.lied = true; Sound.voice(); save(); }                          // the lie itself is a choice, not a mistake: no strike
       return;

@@ -15,9 +15,22 @@ const freshGame = () => ({
 const game = freshGame();
 
 /* ---------- HUD ---------- */
-let sayTimer = 0;
+let sayTimer = 0, sayText = '';
+/* Text that writes itself, letter by letter. The whole sentence is there from the start, only invisible, so the box does not grow
+   and no word jumps to the next line. Every letter gets its own delay; the fading itself is done by CSS (.ch).
+   longest = a long text is written faster, so it is never slower than this (milliseconds). */
+function typeOut(box, html, longest = 1700) {
+  box.innerHTML = html; let n = 0;
+  const step = Math.min(26, longest / box.textContent.length), later = el => { el.classList.add('ch'); el.style.animationDelay = `${Math.round(n * step)}ms`; };
+  const write = node => { for (const c of [...node.childNodes]) {
+    if (c.nodeName === 'KBD') { later(c); n += 3; }                       // a key is one thing: it appears whole
+    else if (c.nodeType !== Node.TEXT_NODE) write(c);
+    else c.replaceWith(...[...c.data].map(ch => { const s = document.createElement('span'); s.textContent = ch; later(s); n++; return s; }));
+  } };
+  write(box);
+}
 function say(key, raw = false) {
-  const text = raw ? key : t(key); $('say').innerHTML = text; $('say').classList.add('on');
+  const text = raw ? key : t(key); if (text !== sayText || !$('say').classList.contains('on')) typeOut($('say'), sayText = text); $('say').classList.add('on');      // the same line again is not written again
   clearTimeout(sayTimer); sayTimer = setTimeout(() => $('say').classList.remove('on'), 2200 + text.length * 60);
 }
 function showItems(items) {
@@ -113,7 +126,7 @@ function showWork() {
 function showEnd() {
   game.mode = 'end'; updateHud(); const s = Math.round(state.seconds);
   const n = game.ending, seen = seenEndings(); $('end').dataset.ending = n;
-  $('endT').textContent = t(`end${n}T`); $('endB').textContent = t(`end${n}B`); $('endN').textContent = `${t('endingN')} ${n} ${t('of')} ${ENDINGS.length}`;
+  $('endT').textContent = t(`end${n}T`); typeOut($('endB'), t(`end${n}B`), 6000); $('endN').textContent = `${t('endingN')} ${n} ${t('of')} ${ENDINGS.length}`;
   $('endings').innerHTML = ENDINGS.map(i => `<li class="${i === n ? 'now' : ''}">${seen.includes(i) ? t(`end${i}T`) : '???'}</li>`).join('');
   $('stats').innerHTML = [[t('endTime'), `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [t('endEvents'), state.events], [t('endHints'), state.hints]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   $('end').hidden = false; $('back').focus();

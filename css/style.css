@@ -260,3 +260,6 @@ body[data-mode=play][data-hidden="0"] #keys.on{display:flex}
 /* ---------- end screen: which ending, and which ones are still unknown ---------- */
 #end #endN{font:700 22px var(--hand);opacity:.7}#endings{display:flex;flex-wrap:wrap;gap:8px 26px;list-style:none;padding:0;font:19px var(--hand);opacity:.65}#endings .now{text-decoration:underline;text-underline-offset:5px}
 #end[data-ending="2"]{background:#120f0c;color:#cfc4a8}#end[data-ending="2"] h1{color:#c33a26}
+/* Letters of a text that writes itself (typeOut in main.js) */
+.ch{opacity:0;animation:letter .18s ease-out forwards}@keyframes letter{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ch{animation:none;opacity:1}}
