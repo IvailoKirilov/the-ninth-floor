@@ -89,6 +89,12 @@ Decisions:
 2. **Other floors.** New file `js/floors.js`. Ending 1 opens on the entrance hall in the morning. In ending 3 the lift stops at floor 7 (Mr. Carp), 4 (Mr. Stag) and 2 (Mrs. Dove). Each floor has other walls, another floor covering and a name on the door, and each of them goes in through that door. At 0 it is a winter evening.
 3. **The three figures.** Mr. Stag has antlers, Mrs. Dove has wings and a nurse's cap, Mr. Carp has a hat and carries a carp. You see this in the mirror of the first ride and in ending 3. The figures painted in the lift mirror get their signs only after the figures puzzle is solved. Before that they stay alike on purpose, or the mirror would give the answer away.
 
+## After your third test: four fixes
+1. **The hour in the final form.** `3:40`, `03:40`, `340`, `0340`, `3.40` and `15:40` are all right. Something that is not a time of day (`34:0`, `3:4`, empty) gives a line, never a mistake (`readTime` in `overlays.js`).
+2. **Edited save.** The comment in `state.js` said that it cannot skip puzzles. It can, and the comment and the docs now say so.
+3. **Mistakes are saved.** A reload does not clear them. If you reload while the neighbour is coming, he still comes.
+4. **Bathroom.** The boiler needs 4 seconds, not 12. The mirror is full of steam after 2.5 seconds, not 6.
+
 ## How to test
 
 Open `index.html` from the branch `night`. To jump ahead, open the game, press F12, choose Console, paste one of these lines and press Enter. The page reloads; click "Continue". It replaces the save in this browser.

@@ -334,7 +334,7 @@ function updateWater(dt, time) {
   const was = game.heat; if (game.boiler) game.heat = Math.min(1, game.heat + dt / CONFIG.boilerSeconds);
   if (was < 1 && game.heat === 1 && currentRoom() !== 'living') Sound.switch();                   // the thermostat clicks
   W.switchLamp.material.emissiveIntensity = game.boiler ? 1.6 : 0; W.boilerLamp.material.emissiveIntensity = game.boiler && game.heat < 1 ? 1.6 : 0;
-  game.steam = THREE.MathUtils.clamp(game.steam + (game.hot ? dt / 6 : -dt / 90), 0, 1);
+  game.steam = THREE.MathUtils.clamp(game.steam + (game.hot ? dt / CONFIG.steamSeconds : -dt / 90), 0, 1);
   updateSteam(dt, time); updateMirror(dt);                            // mirror.js
 }
 

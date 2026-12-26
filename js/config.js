@@ -52,8 +52,8 @@ const CONFIG = {
   // Scares: how many seconds the neighbour stays once the player has SEEN him. Then the light blinks and he is gone.
   ghostSeconds: { door: 0.8, strike: 0.4, dark: 0.5, crank: 0.35 },
 
-  // Boiler in the bathroom: seconds until the water is hot.
-  boilerSeconds: 12,
+  // Bathroom: seconds until the water is hot, and then until the mirror is full of steam.
+  boilerSeconds: 4, steamSeconds: 2.5,
 
   // Red herrings: false answers with their own reaction. They never count as mistakes.
   decoys: { phone: '3157', advert: '2479', clock: { h: 8, m: 15 }, safe: '1987', count: 4 },
