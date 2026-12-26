@@ -33,17 +33,19 @@ function startRide() {
   [player.x, player.z, player.yaw, player.pitch] = [RIDE.x, RIDE.z, Math.PI, 0.1];
   // Outside the cabin there is nothing: only the doors stay
   W.living.visible = false; game.ride.hidden = landingParts(); for (const o of game.ride.hidden) o.visible = false;
-  W.selfParts.head.visible = false; W.faceHead.visible = true; for (const p of W.passing) p.visible = true;
+  W.selfParts.head.visible = false; W.faceHead.visible = true;
   drawFloor(RIDE.from); $('ridekeys').hidden = false; updateHud(); setTimeout(() => game.ride && say('r_home'), 900);
 }
 const doorsAt = k => { W.liftL.position.x = -0.25 - 0.45 * k; W.liftR.position.x = 0.25 + 0.45 * k; };
-/* Light of the landings that slides past the narrow windows in the doors */
-function passLight(dt, speed) { for (const p of W.passing) { let y = p.position.y - dt * speed; if (y < -0.98) y += 1.6; if (y > 0.62) y -= 1.6; p.position.y = y; p.visible = y > -0.36 && y < 0.24; } }
+/* Light of the landings that slides past the narrow windows in the doors. The next one comes when the last one is gone. */
+function passLight(dt, speed) { let at = (W.passAt ?? -0.4) + dt * speed / 0.6; if (at > 2.2) at -= 2.6; if (at < -0.4) at += 2.6; drawPass(at); }
+const lightInWindow = () => W.passAt !== null && W.passAt > -0.35 && W.passAt < 1.35;
 
 function updateRide(dt) {
-  if (game.mode === 'ending') return game.falling && passLight(dt, -1.1);      // and the same light on the way down
+  if (game.mode === 'ending') return (game.falling || lightInWindow()) && passLight(dt, -1.1);      // the same light on the way down; the last one slides out
   const r = game.ride; if (!r || !hasMouse()) return;                 // mouse not caught yet: the ride waits
   r.time += dt; const next = step => { r.step = step; r.time = 0; }, moving = r.step !== 'stop' && r.step !== 'open';
+  if (!moving && lightInWindow()) passLight(dt, 1.1);
   if (moving) { game.quake = 0.05; passLight(dt, 1.1); if ((r.hum -= dt) < 0) { r.hum = 3.8; Sound.play('liftMove', { vol: 0.32, rate: 0.9, at: null }); } }
   const floor = n => { r.floor = n; drawFloor(n); Sound.ratchet(); };
 
@@ -69,7 +71,7 @@ function endRide() {
   const r = game.ride; if (!r) return; game.ride = null; game.busy = true; game.mode = 'play'; Sound.play('thud', { vol: 0.5 });
   $('dark').classList.add('on'); $('ridekeys').hidden = true; $('say').classList.remove('on');
   doorsAt(0); drawFloor('-'); game.cabinOn = false; game.quake = game.blackout = 0; W.living.visible = true; for (const o of r.hidden) o.visible = true;
-  W.selfParts.head.visible = true; W.faceHead.visible = false; for (const p of W.passing) p.visible = false;
+  W.selfParts.head.visible = true; W.faceHead.visible = false; drawPass(null);
   [player.x, player.z, player.yaw, player.pitch] = [1.2, -0.7, 2.6, -0.12]; player.flashOn = true; refreshShadows(); updateHud();
   setTimeout(() => { $('dark').classList.remove('on'); game.busy = false; }, 900); setTimeout(() => say('s_intro'), 1500);
 }

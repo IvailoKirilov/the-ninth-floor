@@ -449,9 +449,12 @@ function buildLanding() {
   // Lift doors
   const ld = group(g, 10, 0, -2.6); interactive('liftdoor', R, ld);
   W.liftL = box(ld, 0.52, 2.05, 0.04, MAT.liftDoor, -0.25, 0, 0); W.liftR = box(ld, 0.52, 2.05, 0.04, MAT.liftDoor, 0.25, 0, 0.0); W.liftBlock = block(9.5, -2.65, 10.5, -2.55);
-  // Narrow windows on both sides; inside, the light of the floors slides past them (intro.js)
-  const pass = material({ color: 0x2a2012, emissive: 0xffc878, emissiveIntensity: 1.1 }); W.passing = [];
-  for (const [m, s] of [[W.liftL, -1], [W.liftR, 1]]) { box(m, 0.07, 0.6, 0.01, MAT.black, s * -0.12, 0.05, 0.022); box(m, 0.09, 0.62, 0.006, MAT.chrome, s * -0.12, 0.04, -0.021); box(m, 0.07, 0.6, 0.006, MAT.black, s * -0.12, 0.05, -0.023); const p = box(m, 0.066, 0.11, 0.006, pass, s * -0.12, 0.1, -0.025); p.visible = false; W.passing.push(p); }
+  // A narrow window in the middle of each door. Inside, the light of the floors slides past it (passLight in intro.js)
+  W.passTexture = makeTexture(16, 128, () => {}, 0.1 * TINY, 0.6 * TINY * 0.5); drawPass(null);
+  const pane = material({ color: 0x0b0907 }), lit = material({ color: 0x0b0907, emissive: 0xffffff, emissiveMap: W.passTexture, emissiveIntensity: 1.1 });
+  for (const m of [W.liftL, W.liftR]) for (const s of [-1, 1]) {        // s = 1: outside, -1: inside the cabin
+    box(m, 0.14, 0.64, 0.006, MAT.metal, 0, 0.03, s * 0.021); mesh(m, new THREE.PlaneGeometry(0.1, 0.6), s < 0 ? lit : pane, 0, 0.35, s * 0.0255).rotation.y = s < 0 ? Math.PI : 0;
+  }
   for (const s of [-1, 1]) { box(g, 0.1, 2.1, 0.125, MAT.dark, 10 + s * 0.55, 0, -2.5125); box(g, 0.1, 2.1, 0.06, MAT.dark, 10 + s * 0.55, 0, -2.66); } box(g, 1.2, 0.12, 0.24, MAT.dark, 10, 2.05, -2.57);      // the doors slide between the two posts
   W.floorTexture = makeTexture(64, 32, () => {}); drawFloor('-'); picture(g, 0.34, 0.17, W.floorTexture, 10, 2.32, -2.483, { color: 0, emissive: 0xffffff, emissiveMap: W.floorTexture, emissiveIntensity: 1.5 }); box(g, 0.42, 0.24, 0.03, MAT.black, 10, 2.2, -2.5);
   // Generator (left)
@@ -480,13 +483,15 @@ function buildLanding() {
   box(c, 0.1, 2.3, 1.8, MAT.cabin, 9.15, 0, -3.56); box(c, 0.1, 2.3, 1.8, MAT.cabin, 10.85, 0, -3.56); box(c, 1.7, 2.3, 0.1, MAT.cabin, 10, 0, z0 - 0.05); for (const s of [-1, 1]) box(c, 0.36, 2.3, 0.06, MAT.cabin, 10 + s * 0.67, 0, z1 + 0.02);
   cabinTrim(c, z0, z1);
   block(9.1, -4.5, 9.2, -2.6); block(10.8, -4.5, 10.9, -2.6); block(9.1, -4.5, 10.9, -4.4); block(9.1, -2.75, 9.5, -2.6); block(10.5, -2.75, 10.9, -2.6);
-  const mir = group(c, 9.21, 1.05, -3.55, FACE.east); interactive('mirror', L, mir); box(mir, 0.7, 0.9, 0.01, material({ color: 0x2b322f, shiny: 1 }), 0, 0, 0); const inside = makeTexture(640, 800, (c, w, h) => { fill(c, w, h, '#241109'); c.save(); c.translate(0, 80); drawCabin(c, w, 400); c.restore(); c.fillStyle = '#15100c'; c.fillRect(0, 470, w, 330); }, 0.66 * TINY, 0.85 * TINY); const seen = reflect(mir, 0.66, 0.85, inside, 0, 0.45, 0.007, 0.6); seen.mat.uniforms.glow.value = 0.6; W.look.mirror = seen.mesh;   // you, and the three who are still there box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, -0.02, 0); box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, 0.9, 0);
+  const mir = group(c, 9.21, 1.05, -3.55, FACE.east); interactive('mirror', L, mir); box(mir, 0.7, 0.9, 0.01, material({ color: 0x2b322f, shiny: 1 }), 0, 0, 0); const inside = makeTexture(640, 800, drawLiftMirror, 0.66 * TINY, 0.85 * TINY); const seen = reflect(mir, 0.66, 0.85, inside, 0, 0.45, 0.007, 0.6); seen.mat.uniforms.glow.value = 0.6; W.look.mirror = seen.mesh;   // you, and the three who are still there box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, -0.02, 0); box(mir, 0.76, 0.03, 0.02, MAT.chrome, 0, 0.9, 0);
   const pan = group(c, 10.79, 0.95, -3.55, FACE.west); box(pan, 0.8, 0.75, 0.03, MAT.metal, 0, 0, 0); W.slots = [];
   const grin = makeTexture(128, 32, (q, w, h) => { fill(q, w, h, '#0a0605'); q.fillStyle = '#8d8a78'; for (let i = 0; i < 12; i++) q.fillRect(i * 11, i % 2 ? 3 : 7, 8, i % 2 ? 26 : 20); }, 0.6 * DETAIL, 0.15 * DETAIL); picture(pan, 0.6, 0.15, grin, 0, 0.6, 0.02);
   for (let i = 0; i < 5; i++) { const s = group(pan, -0.31 + i * 0.155, 0.2, 0.02); interactive('slot' + i, L, s); box(s, 0.135, 0.24, 0.02, MAT.dark, 0, 0, 0); box(s, 0.125, 0.012, 0.07, MAT.metal, 0, 0.04, 0.04); picture(s, 0.09, 0.09, sign(['I', 'II', 'III', 'IV', 'V'][i], 90, '#3a1a10'), 0, -0.07, -0.002, { transparent: true }); W.slots.push(s); }
   const bd = group(c, 10, 1.05, -4.38, 0); interactive('board', L, bd); box(bd, 0.36, 0.5, 0.02, MAT.wood, 0, 0, 0); picture(bd, 0.3, 0.42, noteTexture(), 0, 0.24, 0.013, { emissive: 0x1c180f }); box(bd, 0.12, 0.04, 0.02, MAT.chrome, 0, 0.46, 0.015);
   W.cabinLamp = material({ color: 0x555544, emissive: 0xffc878, emissiveIntensity: 0 }); box(c, 0.6, 0.03, 0.6, W.cabinLamp, 10, 2.21, -3.55);
 }
+/* Painted over the real reflection */
+function drawLiftMirror(c, w, h) { fill(c, w, h, '#241109'); c.save(); c.translate(0, 80); drawCabin(c, w, 400); c.restore(); c.fillStyle = '#15100c'; c.fillRect(0, 470, w, 330); }
 /* Mailboxes: a real case around box 9, so there is an empty box behind its door */
 function mailCase(mb) {
   for (const [x0, x1, y0, y1] of [[-0.5, 0.185, 0, 0.8], [0.455, 0.5, 0, 0.8], [0.185, 0.455, 0.245, 0.8], [0.185, 0.455, 0, 0.045]]) box(mb, x1 - x0, y1 - y0, 0.14, MAT.metal, (x0 + x1) / 2, y0, 0);
@@ -499,6 +504,13 @@ function cabinTrim(c, z0, z1) {
   for (const s of [-1, 1]) { chunk(c, 0.7, 0.045, 0.04, MAT.chrome, 10, 2.205, -3.55 + s * 0.32, 0.01); chunk(c, 0.04, 0.045, 0.6, MAT.chrome, 10 + s * 0.32, 2.205, -3.55, 0.01); }
   box(c, 1, 0.27, 0.06, MAT.cabinTop, 10, 1.98, z1 + 0.02); chunk(c, 0.4, 0.2, 0.03, MAT.black, 10, 2.015, z1 - 0.02, 0.008);
   picture(c, 0.32, 0.16, W.floorTexture, 10, 2.115, z1 - 0.037, { color: 0, emissive: 0xffffff, emissiveMap: W.floorTexture, emissiveIntensity: 1.5 }).rotation.y = Math.PI;
+}
+/* The light in the windows of the doors. at = its middle: 0 = top of the window, 1 = bottom, null = dark */
+function drawPass(at) {
+  W.passAt = at; W.passTexture.repaint((g, w, h) => {
+    fill(g, w, h, '#0b0705'); if (at === null) return;
+    const glow = g.createLinearGradient(0, (at - 0.32) * h, 0, (at + 0.32) * h); glow.addColorStop(0, '#0b0705'); glow.addColorStop(0.5, '#ffd796'); glow.addColorStop(1, '#0b0705'); fill(g, w, h, glow);
+  });
 }
 function drawFloor(text) {
   W.floorTexture.userData.text = String(text);                         // for the tests
