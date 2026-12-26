@@ -116,6 +116,17 @@ Decisions:
 7. **Landing.** New wall and steel textures, new resonator, locker (with an open padlock: you can hide in it), and fire hose. The door mat lies across the door.
 8. **Living room.** New wardrobe, simpler radio handle, quieter television.
 
+## After your seventh test: sounds, papers, rooms and models
+1. **Door sound.** The bang (`thud`) is gone from every door you open and shut yourself: now it is a soft hinge and the click of the latch (`Sound.hinge`). The bang is left for the lift and the loose floor slats.
+2. **Papers.** Every paper in the rooms shows its real sentences, with fewer pixels than in its window (new file `js/papers.js`). `writeText` makes the letters smaller until everything fits. A change of language paints them again.
+3. **Text in the windows.** The handwriting font has digits that hang below the line. Digits, full stops and quotation marks now come from another font (`unicode-range` in style.css). The line under a heading is as long as the heading, and numbered lines are indented.
+4. **Ceilings.** Living room: plaster with a rose and a frame. Kitchen: boards. Bathroom: peeling paint and mould. Landing: concrete slabs with planks and rusty iron.
+5. **Floors.** Bathroom: eight-sided tiles with small dark squares. Landing: terrazzo slabs with brass strips and cracks.
+6. **Bathroom pipes** have the old texture again. **Portrait and photos** have larger pixels.
+7. **Kitchen cupboard.** The boards are shorter and thinner and stay inside its edge.
+8. **Fewer faces, same look:** fire hose, resonator and safe about 37% fewer, locker 16% fewer.
+9. **Better models:** mailboxes, bicycle (it leans, and only the handle touches the wall), wall clock, the man with the birdcage, the three dark figures.
+
 ## How to test
 
 Open `index.html` from the branch `night`. To jump ahead, open the game, press F12, choose Console, paste one of these lines and press Enter. The page reloads; click "Continue". It replaces the save in this browser.
