@@ -534,4 +534,4 @@ function createLights() {
 /* Room lights cast "frozen" shadows (cheap). Call this when something has moved. */
 function refreshShadows() { for (const n of ['lampLight', 'kitchenLight', 'landingLight']) W[n].shadow.needsUpdate = true; }
 
-function buildWorld() { createTextures(); createMaterials(); buildLiving(); buildKitchen(); buildBath(); buildLanding(); buildDetails(); createNeighbour(); buildRide(); createLights(); mergeStatic(); W.self.traverse(o => { o.raycast = () => {}; }); refreshShadows(); }
+function buildWorld() { createTextures(); createMaterials(); buildLiving(); buildKitchen(); buildBath(); buildLanding(); buildDetails(); createNeighbour(); buildRide(); buildFloors(); createLights(); mergeStatic(); W.self.traverse(o => { o.raycast = () => {}; }); refreshShadows(); }

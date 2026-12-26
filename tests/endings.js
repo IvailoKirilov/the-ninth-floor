@@ -21,9 +21,12 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, aim, click
     await report('yes', { last: 'deer' }); ok(!await solved('report'), 'wrong passenger with a lie is still a mistake'); ok(await js(() => game.strikes.report) === 2 && !await p.isVisible('#repForm'), 'the second mistake throws you out');
     ok(await js(() => game.mode === 'play' && !seenEndings().length), 'no ending'); await finish();
   }
+  // What is outside the lift: the floor with this number and nothing of the ninth
+  const outside = floor => js(f => W.floors[f].visible && Object.values(W.floors).filter(g => g.visible).length === 1 && !landingParts().length, floor);
   if (n === '1') {
     await load('offerings', { notes: ['letter'], seconds: 1520, events: 211, hints: 2 }); ok(await js(() => !MEMORIES.some(remembers)), '0 / 5 memories');
-    await open(); await report('no'); ok(await solved('report'), 'the truth'); await atTheEnd(/You got out|Излязохте/, 1);
+    await open(); await report('no'); ok(await solved('report'), 'the truth'); await p.waitForFunction(() => game.falling && lightInWindow(), null, { timeout: 40000 }); ok(true, 'light in the windows of the doors');
+    await p.waitForFunction(() => W.floors[0].visible, null, { timeout: 60000 }); ok(await outside(0), 'the doors open on the ground floor, not on the ninth'); await wait(2600); await shot('end1_ground'); await atTheEnd(/You got out|Излязохте/, 1);
   }
   if (n === '2') {
     await js(() => addEnding(1)); await load('offerings'); await open();
@@ -42,10 +45,10 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, aim, click
     await report('no'); ok(await solved('report') && await js(() => game.ending) === 3, 'the truth after the call');
     await p.waitForFunction(() => W.riders.visible, null, { timeout: 40000 }); await wait(1500); await shot('end3_ride'); const stops = [];
     for (const [who, floor] of [['fish', 7], ['deer', 4], ['bird', 2]]) {
-      await p.waitForFunction(w => Math.cos(W.rider[w].rotation.y) > 0.9 && W.rider[w].position.z > -2.2, who, { timeout: 60000, polling: 50 }); await shot('end3_' + who); ok(await js(() => Number(W.floorTexture.userData.text)) === floor, `${who} gets out on ${floor}`);
+      await p.waitForFunction(w => Math.cos(W.rider[w].rotation.y) > 0.9 && W.rider[w].position.z > -2.2, who, { timeout: 60000, polling: 50 }); await shot('end3_' + who); ok(await js(() => Number(W.floorTexture.userData.text)) === floor, `${who} gets out on ${floor}`); ok(await outside(floor), 'and it is their own floor');
       await p.waitForFunction(w => !W.rider[w].visible, who, { timeout: 30000 });
     }
-    ok(await js(() => Object.values(W.rider).every(r => !r.visible)), 'nobody is left in the lift'); await atTheEnd(/You picked up|Вдигнахте/, 3);
+    ok(await js(() => Object.values(W.rider).every(r => !r.visible)), 'nobody is left in the lift'); await p.waitForFunction(() => W.floors[0].visible, null, { timeout: 60000 }); ok(await outside(0), 'the ground floor in the evening'); await atTheEnd(/You picked up|Вдигнахте/, 3);
     // Signing the lie after the call still gives ending 2, never 3
     await load('offerings', { solved: [...ALL, 'call38'], notes: MEM }); await open(); await report('yes'); await p.click('.btns [type=submit]'); await wait(300); ok(await solved('report') && await js(() => game.ending) === 2, 'the lie after the call is still the lie');
   }

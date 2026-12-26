@@ -132,7 +132,7 @@ async function startEnding() {
 /* Ending 1: the ground floor, daylight. */
 async function endInTheMorning() {
   await countFloors([9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
-  Sound.good(); $('white').classList.add('on'); moveDoors(0.7, 2.5); await film(3.2);
+  showFloor(0); Sound.good(); moveDoors(0.7, 2.5); await film(3); $('white').classList.add('on'); await lead(10, -0.9, Math.PI, 3.4);      // you look at it, then you walk out
 }
 /* Ending 3: the three ride down with you. The lift stops where each of them lives. */
 async function endWithTheThree() {
@@ -142,14 +142,15 @@ async function endWithTheThree() {
   game.blackout = 0.4; W.riders.visible = true; Sound.play('breath', { vol: 0.4, at: null }); await film(2);
   let floor = 9;
   for (const who of Object.keys(places).sort((a, b) => home(b) - home(a))) {
-    const down = []; while (floor > home(who)) down.push(--floor); await countFloors(down);
+    const down = []; while (floor > home(who)) down.push(--floor); await countFloors(down); showFloor(floor);
     say(t('n_' + who), true); moveDoors(0.7, 1.6); await film(1.8);
-    const r = W.rider[who], x = r.position.x, turn = r.rotation.y, step = Math.PI * 6;                                                             // turns round, walks out
-    await film(0.9, k => { r.rotation.y = turn * (1 - ease(k)); });
-    await film(2.4, k => { r.position.set(x + (10 - x) * Math.min(1, k * 3), Math.abs(Math.sin(k * step)) * 0.02, -2.95 + k * 2.5); });
+    const r = W.rider[who], x = r.position.x, turn = r.rotation.y, step = Math.PI * 9;                                                             // turns round, walks out
+    move(W.homeDoor[floor].rotation, 'y', 1.5, 1.2); Sound.creak(); await film(0.9, k => { r.rotation.y = turn * (1 - ease(k)); });
+    await film(3, k => { r.position.set(x + (10 - x) * Math.min(1, k * 3), Math.abs(Math.sin(k * step)) * 0.02, -2.95 + k * 4.7); });      // home, through their own door
+    move(W.homeDoor[floor].rotation, 'y', 0, 0.8);
     moveDoors(0.25, 1.4); await film(1.6); r.visible = false;
   }
-  await countFloors([1, 0]); Sound.good(); $('white').classList.add('evening', 'on'); moveDoors(0.7, 2.5); await film(1.6); Sound.knock(); await film(1.8);
+  await countFloors([1, 0]); showFloor(0, true); Sound.good(); moveDoors(0.7, 2.5); await film(3.2); $('white').classList.add('evening', 'on'); Sound.knock(); await lead(10, -0.9, Math.PI, 3.4);
 }
 /* Ending 2: the lift does not stop at 0. The doors open on the living room where the game began. */
 async function endInFlat37() {
