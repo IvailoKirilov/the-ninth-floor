@@ -313,10 +313,10 @@ function buildLiving() {
 function newsTexture() { return makeTexture(128, 96, (g, w, h) => { fill(g, w, h, '#b9b196'); g.fillStyle = '#1d1811'; g.fillRect(8, 7, 84, 11); g.fillRect(8, 21, w - 16, 2); g.fillStyle = '#3a342a'; g.fillRect(8, 28, 46, 36); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(25,20,14,.6)'; g.fillRect(60, 28 + i * 6, 58 - i % 3 * 7, 2.5); if (i < 4) g.fillRect(8, 69 + i * 6, 46, 2.5); } stains(g, w, h, 3); }, 0.27 * DETAIL, 0.2 * DETAIL); }
 /* The note on the table is really written: the same sentences as in its window, in the chosen language. */
 function drawLetter(g, w, h) {
-  fill(g, w, h, '#d6c89f'); stains(g, w, h, 4, '90,60,20', 0.16); g.fillStyle = '#231710'; g.textBaseline = 'alphabetic'; let y = 40;
+  fill(g, w, h, '#d6c89f'); stains(g, w, h, 4, '90,60,20', 0.16); g.fillStyle = g.strokeStyle = '#1a0f08'; g.lineWidth = 3; let y = 40;      // the outline makes the strokes thick enough to read
   t('b_letter').split('<br>').forEach((part, i) => {
-    g.font = i ? '43px "Bad Script", cursive' : 'bold 62px "Bad Script", cursive'; let x = 42; y += part ? 54 : 22;
-    for (const word of part.replace(/<[^>]+>/g, '').split(' ')) { const wide = g.measureText(word + ' ').width; if (x + wide > w - 26) { x = 42; y += 50; } g.fillText(word, x, y); x += wide; }
+    g.font = i ? '52px "Bad Script", cursive' : 'bold 68px "Bad Script", cursive'; let x = 36; y += part ? 60 : 16;
+    for (const word of part.replace(/<[^>]+>/g, '').split(' ')) { const wide = g.measureText(word + ' ').width; if (x + wide > w - 10) { x = 36; y += 56; } g.fillText(word, x, y); g.strokeText(word, x, y); x += wide; }
   });
 }
 function noteTexture() { return TX.note ||= makeTexture(64, 90, (g, w, h) => { fill(g, w, h, '#cdbf95'); g.fillStyle = 'rgba(30,20,10,.7)'; for (let y = 10; y < h - 12; y += 9) g.fillRect(7, y, 26 + rnd() * 24, 4); stains(g, w, h, 3); }, 0.24 * DETAIL, 0.34 * DETAIL); }
