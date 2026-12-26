@@ -349,7 +349,7 @@ function updateWater(dt, time) {
 function liftPlank() {
   if (game.plank) return say('s_plank'); game.plank = true; Sound.creak(); say('s_plank');
   // Lifted at one end, turned, and put down on the floor beside the hole
-  const p = W.plank.position, q = W.plank.rotation; tween(1.3, k => { const up = Math.sin(Math.min(1, k * 1.05) * Math.PI), e = ease(k); p.y = 0.008 + up * 0.16; q.z = up * 0.35; p.z = -0.24 * e; p.x = 0.05 * e; q.y = 0.28 * e; refreshShadows(); }, () => { p.y = 0.008; q.z = 0; Sound.play('thud', { vol: 0.35, rate: 1.5 }); });
+  const p = W.plank.position, q = W.plank.rotation; tween(1.3, k => { const up = Math.sin(Math.min(1, k * 1.05) * Math.PI), e = ease(k); p.y = 0.004 + up * 0.16; q.z = 0.018 * (1 - e) + up * 0.35; p.z = -0.26 * e; p.x = 0.05 * e; q.y = 0.28 * e; refreshShadows(); }, () => { p.y = 0.004; q.z = 0; Sound.play('thud', { vol: 0.35, rate: 1.5 }); });
 }
 /* A memory opens once, on a calm visit. After that it is in the journal. False = already read, or he is coming. */
 function remember(id) { if (remembers(id) || game.hunt) return false; openNote(id); return true; }
