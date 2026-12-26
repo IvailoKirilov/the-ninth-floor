@@ -264,7 +264,8 @@ function buildLiving() {
   const sofa = group(g, 0, 0, 2.05, FACE.north); block(-1, 1.68, 1, 2.5);
   buildSofa(sofa);
   const table = group(g, 0, 0, 0.72); block(-0.63, 0.39, 0.63, 1.05); buildCoffeeTable(table);
-  const letter = group(table, 0.1, 0.452, 0, 0.25); interactive('letter', R, letter); box(letter, 0.21, 0.004, 0.29, material({ map: noteTexture(), emissive: 0x3a3322 }), 0, 0, 0); box(letter, 0.34, 0.12, 0.42, MAT.hidden, 0, 0, 0);
+  const letter = group(table, 0.1, 0.452, 0, 0.25); interactive('letter', R, letter); box(letter, 0.21, 0.004, 0.29, MAT.paper, 0, 0, 0);
+  W.letterTexture = makeTexture(630, 870, drawLetter, 0.21 * TINY * 1.6, 0.29 * TINY * 1.6); picture(letter, 0.21, 0.29, W.letterTexture, 0, 0.0055, 0, { emissive: 0x3a3322, emissiveMap: W.letterTexture }).rotation.x = -Math.PI / 2; box(letter, 0.34, 0.12, 0.42, MAT.hidden, 0, 0, 0);
   // Your notebook with a pencil on it. It glows softly after the note is closed (main.js).
   const nb = group(table, -0.18, 0.451, 0.03, -0.18); interactive('notebook', R, nb); box(nb, 0.142, 0.012, 0.196, MAT.paper, 0.002, 0.003, 0);
   box(nb, 0.15, 0.003, 0.205, MAT.ink, 0, 0, 0); W.notebook = box(nb, 0.15, 0.003, 0.205, material({ color: 0x232a3a, emissive: 0xffc36a, emissiveIntensity: 0 }), 0, 0.015, 0); box(nb, 0.09, 0.001, 0.045, MAT.paper, 0.01, 0.018, -0.04);
@@ -310,6 +311,14 @@ function buildLiving() {
   doorway(g, 3.1, MAT.door); W.kdoor = doorLeaf(g, 3.1, MAT.door); interactive('kdoor', R, W.kdoor); W.kdoorBlock = block(3.05, 0.95, 3.15, 1.85);
 }
 function newsTexture() { return makeTexture(128, 96, (g, w, h) => { fill(g, w, h, '#b9b196'); g.fillStyle = '#1d1811'; g.fillRect(8, 7, 84, 11); g.fillRect(8, 21, w - 16, 2); g.fillStyle = '#3a342a'; g.fillRect(8, 28, 46, 36); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(25,20,14,.6)'; g.fillRect(60, 28 + i * 6, 58 - i % 3 * 7, 2.5); if (i < 4) g.fillRect(8, 69 + i * 6, 46, 2.5); } stains(g, w, h, 3); }, 0.27 * DETAIL, 0.2 * DETAIL); }
+/* The note on the table is really written: the same sentences as in its window, in the chosen language. */
+function drawLetter(g, w, h) {
+  fill(g, w, h, '#d6c89f'); stains(g, w, h, 4, '90,60,20', 0.16); g.fillStyle = '#231710'; g.textBaseline = 'alphabetic'; let y = 40;
+  t('b_letter').split('<br>').forEach((part, i) => {
+    g.font = i ? '43px "Bad Script", cursive' : 'bold 62px "Bad Script", cursive'; let x = 42; y += part ? 54 : 22;
+    for (const word of part.replace(/<[^>]+>/g, '').split(' ')) { const wide = g.measureText(word + ' ').width; if (x + wide > w - 26) { x = 42; y += 50; } g.fillText(word, x, y); x += wide; }
+  });
+}
 function noteTexture() { return TX.note ||= makeTexture(64, 90, (g, w, h) => { fill(g, w, h, '#cdbf95'); g.fillStyle = 'rgba(30,20,10,.7)'; for (let y = 10; y < h - 12; y += 9) g.fillRect(7, y, 26 + rnd() * 24, 4); stains(g, w, h, 3); }, 0.24 * DETAIL, 0.34 * DETAIL); }
 
 /* ---------- KITCHEN ---------- */

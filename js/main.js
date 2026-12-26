@@ -14,6 +14,9 @@ const freshGame = () => ({
 });
 const game = freshGame();
 
+/* Words that are painted in the room: they change with the language. */
+function paintWords() { W.chalkTexture.repaint(drawWallChalk); W.letterTexture.repaint(drawLetter); }
+
 /* ---------- HUD ---------- */
 let sayTimer = 0, sayText = '';
 /* Text that writes itself, letter by letter. The whole sentence is there from the start, only invisible, so the box does not grow
@@ -65,14 +68,14 @@ function setSetting(e) {
   if (name === 'sens') player.sens = Number(value);
   if (name === 'volume') Sound.setLevel(Number(value));
   if (name === 'gfx') { gfx = value; steps.value = gfx === 'retro' ? 7 : 16; resize(); }
-  if (name === 'lang') { lang = value; applyLanguage(); updateHud(); $('controls').innerHTML = controlsHTML(); shownPrompt = ''; W.chalkTexture.repaint(drawWallChalk); }
+  if (name === 'lang') { lang = value; applyLanguage(); updateHud(); $('controls').innerHTML = controlsHTML(); shownPrompt = ''; paintWords(); }
   try { localStorage.setItem('ninth-floor-settings', JSON.stringify({ sens: player.sens, volume: Sound.level, gfx, lang })); } catch { /* ignore */ }
 }
 function loadSettings() {
   let s = {}; try { s = JSON.parse(localStorage.getItem('ninth-floor-settings')) || {}; } catch { /* ignore */ }
   const f = $('settings'); if (s.lang) lang = s.lang;
   f.lang.value = lang; if (s.sens) f.sens.value = s.sens; if (s.volume !== undefined) f.volume.value = s.volume; if (s.gfx) f.gfx.value = s.gfx;
-  for (const el of [f.sens, f.volume]) setSetting({ target: el }); setSetting({ target: { name: 'gfx', value: f.gfx.value } }); applyLanguage(); $('controls').innerHTML = controlsHTML(); W.chalkTexture.repaint(drawWallChalk);
+  for (const el of [f.sens, f.volume]) setSetting({ target: el }); setSetting({ target: { name: 'gfx', value: f.gfx.value } }); applyLanguage(); $('controls').innerHTML = controlsHTML(); paintWords();
 }
 const BACK_KEY = 'ninth-floor-back';
 function setupMenu() {
