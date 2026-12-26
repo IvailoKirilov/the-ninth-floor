@@ -26,8 +26,18 @@ function lookWithMouse(e) {
   player.pitch = THREE.MathUtils.clamp(player.pitch - e.movementY * k, -1.45, 1.45);
 }
 
-/* Circle against rectangles: push the player out of every rectangle he touches. */
+/* A door is a line from its hinge to its edge. It is solid at every angle: shut, open and while it swings (then it pushes you). */
+function collideDoors() {
+  for (const d of Object.values(W.doors)) {
+    const a = d.turn + d.leaf.rotation.y, sin = Math.sin(a), cos = Math.cos(a);
+    const along = THREE.MathUtils.clamp((player.x - d.x) * sin + (player.z - d.z) * cos, 0, d.long);      // the point of the door nearest to the player
+    const dx = player.x - d.x - sin * along, dz = player.z - d.z - cos * along, far = Math.hypot(dx, dz), room = RADIUS + 0.03;
+    if (far < room && far > 0.0001) { player.x += dx / far * (room - far); player.z += dz / far * (room - far); }
+  }
+}
+/* Circle against rectangles: push the player out of every rectangle he touches. Walls come last, so a door cannot push you into one. */
 function collide() {
+  collideDoors();
   for (const c of colliders) {
     if (!c.on) continue;
     const nx = THREE.MathUtils.clamp(player.x, c.x0, c.x1), nz = THREE.MathUtils.clamp(player.z, c.z0, c.z1);

@@ -45,7 +45,7 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
     ok(/Cut off|Прекъсна/.test(await said()), 'and it says so: ' + await said());
     await receiver(); await p.mouse.down(); await p.waitForFunction(() => game.call?.line === 2, null, { timeout: 20000 }); await wait(100); ok(/Do not get in|Не се качвайте/.test(await said()), await said()); ok(!await solved('call38'), 'not yet'); await p.waitForFunction(() => isSolved('call38'), null, { timeout: 15000 }); await p.mouse.up(); ok(true, 'eight seconds: the call is answered');
     ok(!await solved('report') && await js(() => game.mode === 'play'), 'the report is still waiting'); await p.keyboard.press('Tab'); ok(/18 \/ 19/.test(await p.textContent('.left')), 'journal: still x / 19'); await shot('p5_journal'); await close();
-    await stand(11.7, 6.9, DOWN); r = await walk(['KeyW', 'ShiftLeft'], () => player.z < 2.2); ok(r.good && smooth(r) && r.y < 0.01, 'out of the flat and down again: ' + show(r)); await reload(); ok(await js(() => isSolved('call38') && !W.bricks.visible && !W.gateBlock.on), 'all of it after reload');
+    await stand(11.7, 6.9, DOWN); r = await walk(['KeyW', 'ShiftLeft'], () => player.z < 2.2); ok(r.good && smooth(r) && r.y < 0.01, 'out of the flat and down again: ' + show(r)); await reload(); ok(await js(() => isSolved('call38') && !W.bricks.visible && W.gate.rotation.y === GATE_OPEN), 'all of it after reload');
   }
 
   if (part === '3') {

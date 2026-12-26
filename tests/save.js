@@ -36,7 +36,7 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
   await load('jar'); await js(() => { insertFuse(); }); await aim('breaker2', 4.1, -0.6); await click(); await same('fuse box', () => [game.fuseIn, game.breakers, W.breakers.map(b => b.rotation.x), W.flags[2].material.color.getHex()]);
   await load('fuse'); await aim('knob-bird', 5.7, -1.2); for (let i = 0; i < 3; i++) { await p.mouse.wheel(0, 100); await wait(160); } await same('stove', () => [game.knobs, +W.knobs.bird.rotation.z.toFixed(2)]);
   await aim('fridge', 3.75, -1); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowDown'); ok(await js(() => game.arrows.length) === 2, 'two arrows'); await js(() => { player.yaw += 2; }); await wait(300); ok(await js(() => game.arrows.length) === 0, 'looking away: ' + await said());
-  await aim('bswitch', 6.9, 1.7); await click(); await aim('bdoor', 6.3, 1.6); await click(); await wait(800); await same('boiler and bathroom door', () => [game.boiler, game.bathOpen, W.bdoorBlock.on, W.boilerKey.rotation.x, game.heat > 0.02]);
+  await aim('bswitch', 6.9, 1.7); await click(); await aim('bdoor', 6.3, 1.6); await click(); await wait(800); await same('boiler and bathroom door', () => [game.boiler, game.bathOpen, W.bdoor.rotation.y.toFixed(1), W.boilerKey.rotation.x, game.heat > 0.02]);
   await js(() => { game.heat = 1; }); await aim('taphot', 6.3, 4.4); await click(); await wait(300); await same('hot tap', () => [game.hot, W.stream.visible, game.heat, currentRoom()]);
 
   // ---- bathroom: two valves of four

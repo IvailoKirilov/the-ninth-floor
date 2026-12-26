@@ -56,7 +56,7 @@ const EFFECTS = {
   drawer(now) { if (!now) slideDrawer('drawer2', 2300); take(W.tapeMesh, now); if (now) state.notes.includes('tapebox') || state.notes.push('tapebox'); if (!now) success('s_drawer'); },
   tv(now) { game.tapeIn = true; W.vcrLed.material.emissive.set(0x35ff50); addNote('screen'); game.tvKnobs = { tracking: CONFIG.tv.tracking, hold: CONFIG.tv.hold, contrast: CONFIG.tv.contrast }; showTVKnobs(); if (!now) success('s_tv'); },
   phone(now) {
-    move(W.kdoor.rotation, 'y', 1.75, 1.8, now); W.kdoorBlock.on = false;
+    move(W.kdoor.rotation, 'y', 1.75, 1.8, now);
     if (now) return;
     success('s_phone', () => { Sound.voice(); Sound.door(); }); flicker(() => { game.ghost = 'door'; showNeighbour(6.3, 1.45, -2, 1.45); });
   },
@@ -74,7 +74,7 @@ const EFFECTS = {
   },
   fridge(now) { move(W.fridgeDoor.rotation, 'y', -1.75, 1.1, now); take(W.crankMesh, now); if (!now) success('s_fridgeOk', () => Sound.play('fridge', { vol: 0.8 })); },
   safe(now) { move(W.safeDoor.rotation, 'y', -1.8, 1, now); take(W.keyMesh, now); if (!now) success('s_safe', () => Sound.metal()); },
-  frontdoor(now) { move(W.fdoor.rotation, 'y', 1.75, 1.6, now); W.fdoorBlock.on = false; if (!now) success('s_fdoorOpen', () => { Sound.metal(); Sound.door(); }); },
+  frontdoor(now) { move(W.fdoor.rotation, 'y', 1.75, 1.6, now); if (!now) success('s_fdoorOpen', () => { Sound.metal(); Sound.door(); }); },
   bmirror(now) { addNote('mirrored'); if (!now) clearGlass(); if (!now) success('s_bmirror', () => Sound.play('breath', { vol: 0.6 })); },
   pipes(now) {
     game.turned = [...ANSWERS.valves]; showValves(true);                    // they stay turned
@@ -104,7 +104,7 @@ const EFFECTS = {
     say('s_doormat'); Sound.paper(); tween(1, k => { W.doormat.rotation.z = Math.sin(k * Math.PI) * 0.35; W.doormat.position.x = 7.63 - 0.2 * ease(k); refreshShadows(); }, () => { W.doormat.rotation.z = 0; });
   },
   stairs(now) {
-    W.padlock.visible = false; W.gateBlock.on = false; W.gateOpen.on = true; move(W.gate.rotation, 'y', GATE_OPEN, 1.6, now);
+    W.padlock.visible = false; move(W.gate.rotation, 'y', GATE_OPEN, 1.6, now);
     if (!now) success('s_gateOpen', () => { Sound.metal(); Sound.play('gate', { vol: 0.6 }); });
   },
   wall38(now) {

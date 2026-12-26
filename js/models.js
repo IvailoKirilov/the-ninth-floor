@@ -202,7 +202,7 @@ function buildStairs(landing) {
   const gt = W.gate = group(landing, 12.21, 0, 2.55, FACE.north); interactive('gate', 'room-landing', gt); const bars = group(gt, 0.51, 0, 0);
   box(bars, 1.02, 0.09, 0.05, MAT.black, 0, 2.12, 0); for (let i = 0; i < 8; i++) cyl(bars, 0.013, 0.013, 2.2, MAT.black, -0.46 + i * 0.131, 0, 0, 5); for (const y of [0.1, 1.05, 2.1]) box(bars, 1, 0.03, 0.03, MAT.black, 0, y, 0); box(bars, 1, 2.2, 0.03, MAT.hidden, 0, 0, 0);
   const lock = W.padlock = group(bars, 0.4, 0.93, 0.045); loft(lock, [[0.075, 0.03, 0, 0.012], [0.085, 0.036, 0.012, 0.014], [0.085, 0.036, 0.06, 0.014], [0.07, 0.03, 0.072, 0.012]], MAT.brass, 0, 0, 0); tube(lock, 0.007, MAT.chrome, [[-0.024, 0.065, 0], [-0.024, 0.11, 0], [0, 0.13, 0], [0.024, 0.11, 0], [0.024, 0.065, 0]], 5, 2); box(lock, 0.01, 0.022, 0.003, MAT.black, 0, 0.024, 0.018);
-  W.gateBlock = block(11.2, 2.5, 12.2, 2.6); W.gateOpen = block(12.14, 1.5, 12.4, 2.5); W.gateOpen.on = false;
+  W.doors.gate = { leaf: W.gate, x: 12.21, z: 2.55, turn: Math.PI / 2, long: 1.02, shut: FACE.north, open: GATE_OPEN };
   const g = W.stairs = new THREE.Group(); scene.add(g);
   const brick = material({ map: TX.brick, emissive: 0x6a4a38, emissiveMap: TX.brick }), n = 9, rise = 0.17, run = 0.28, z0 = 2.72, top = n * rise, zt = z0 + n * run, end = zt + 0.95;
   box(g, 1.3, 0.1, 0.27, MAT.terrazzo, 11.7, -0.1, 2.735, true);

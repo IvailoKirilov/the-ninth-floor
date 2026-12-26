@@ -7,7 +7,7 @@ const freshGame = () => ({
   gaze: 0, clockHeld: false, clockRest: 0, minutes: 0, handsAt: 0, tapeIn: false, shake: null,
   knobs: { bird: 0, fish: 0, deer: 0 }, knobTime: 0, arrows: [], light: false,
   charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, crankIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
-  strikes: {}, lockTime: 0, hunt: null, noiseIn: 0, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [],
+  strikes: {}, lockTime: 0, hunt: null, noiseIn: 0, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, shut: [], breath: false, valve: null, turned: [],
   rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [], lied: false }, ending: 1, falling: false, flat37: false,
   quiet: 30, wallKnocks: 0, call: null, ringTime: 0, knockTime: 0, jarTime: 3,
   ghost: null, ghostSpot: 0, ghostTime: 0, ghostSeen: 0, blackout: 0, flick: null, quake: 0,
@@ -124,7 +124,8 @@ function showWork() {
   for (const name in game.knobs) showKnob(name);
   game.breakers.forEach((_, i) => showBreaker(i, true));
   W.boilerKey.rotation.x = game.boiler ? 0.35 : 0; W.stream.visible = game.hot; if (game.hot) W.taphot.rotation.y = -2.4;
-  if (game.bathOpen) { W.bdoor.rotation.y = -1.7; W.bdoorBlock.on = false; }
+  if (game.bathOpen) W.bdoor.rotation.y = W.doors.bdoor.open;
+  for (const id of game.shut) W.doors[id].leaf.rotation.y = W.doors[id].shut;
 }
 function showEnd() {
   game.mode = 'end'; updateHud(); const s = Math.round(state.seconds);

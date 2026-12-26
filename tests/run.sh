@@ -8,6 +8,7 @@ list() {
   for lang in en-US bg-BG; do
     for part in 1 k b 2 3 4; do echo playthrough $lang $part; done
     for part in 1 2 3 4; do echo save $lang $part; done
+    for part in 1 2; do echo doors $lang $part; done
     echo story $lang -
     for part in 1 2 3; do echo fair $lang $part; done
     for part in 1 2 3; do echo feel $lang $part; done

@@ -307,6 +307,7 @@ const TEXT = {
   u_pullOther: ['дръпни с другата ръка', 'pull with the other hand'],
   u_read: ['прочети', 'read'],
   u_tug: ['дръпни', 'tug'],
+  u_open: ['отвори', 'open'], u_shut: ['затвори', 'close'],
   u_openHard: ['отвори рязко', 'open sharply'],
   u_turn: ['завърти', 'turn'],
   u_direction: ['посока', 'direction'],

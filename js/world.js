@@ -10,7 +10,7 @@ const camera = new THREE.PerspectiveCamera(68, 16 / 9, 0.05, 30);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
-const W = {};              // references to things that move or change
+const W = { doors: {} };              // references to things that move or change
 const colliders = [];      // rectangles the player cannot enter
 
 /* ---------- materials ---------- */
@@ -202,7 +202,7 @@ function doorway(parent, x, mat) {      // frame around a door in an x = const w
 }
 function doorLeaf(parent, x, mat) {
   const g = group(parent, x, 0, 0.955);
-  box(g, 0.05, 2.07, 0.89, mat, 0, 0.01, 0.445);
+  box(g, 0.05, 2.05, 0.89, mat, 0, 0.03, 0.445);                       // 3 cm of air below it, for the door mat
   for (const s of [-1, 1]) { for (const y of [0.2, 1.15]) loft(group(g, s * 0.024, y + 0.375, 0.445, s * Math.PI / 2), [[0.62, 0.75, 0, 0], [0.54, 0.67, 0.012, 0]], mat, 0, 0, 0, { round: 2, lie: true }); }      // raised panels with sloping edges
   doorHandle(g);
   return g;
@@ -308,7 +308,7 @@ function buildLiving() {
   // Clutter: newspapers, slippers, boxes, a fallen chair cushion
   for (const [z, turn] of [[1.66, 1.25], [1.83, 1.5]]) buildSlipper(g, MAT.fabric, 1.33, z, turn);
   buildCarton(g, 0.45, 0.35, 0.4, 1.65, 0, 2.2, 0, false); buildCarton(g, 0.36, 0.24, 0.32, 1.65, 0.35, 2.2, 0.25, true); block(1.4, 1.98, 1.9, 2.5);
-  doorway(g, 3.1, MAT.door); W.kdoor = doorLeaf(g, 3.1, MAT.door); interactive('kdoor', R, W.kdoor); W.kdoorBlock = block(3.05, 0.95, 3.15, 1.85);
+  doorway(g, 3.1, MAT.door); W.kdoor = doorLeaf(g, 3.1, MAT.door); interactive('kdoor', R, W.kdoor); W.doors.kdoor = { leaf: W.kdoor, x: 3.1, z: 0.955, turn: 0, long: 0.89, shut: 0, open: 1.75 };
 }
 function newsTexture() { return makeTexture(128, 96, (g, w, h) => { fill(g, w, h, '#b9b196'); g.fillStyle = '#1d1811'; g.fillRect(8, 7, 84, 11); g.fillRect(8, 21, w - 16, 2); g.fillStyle = '#3a342a'; g.fillRect(8, 28, 46, 36); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(25,20,14,.6)'; g.fillRect(60, 28 + i * 6, 58 - i % 3 * 7, 2.5); if (i < 4) g.fillRect(8, 69 + i * 6, 46, 2.5); } stains(g, w, h, 3); }, 0.27 * DETAIL, 0.2 * DETAIL); }
 /* The note on the table is really written: the same sentences as in its window, in the chosen language. */
@@ -388,7 +388,7 @@ function buildKitchen() {
 
   const cal = group(g, 4.0, 1.25, 2.497, FACE.north); interactive('calendar', R, cal); W.look.calendar = picture(cal, 0.3, 0.42, makeTexture(300, 420, drawCalendar, 0.3 * TINY, 0.42 * TINY), 0, 0.21, 0.005);
   // Bathroom door (hinges on the left, opens inwards)
-  const frame = group(g, 5, 0, 2.6, Math.PI / 2); doorway(frame, 0, MAT.door); W.bdoor = doorLeaf(frame, 0, MAT.door); interactive('bdoor', R, W.bdoor); W.bdoorBlock = block(5.95, 2.55, 6.85, 2.65);
+  const frame = group(g, 5, 0, 2.6, Math.PI / 2); doorway(frame, 0, MAT.door); W.bdoor = doorLeaf(frame, 0, MAT.door); interactive('bdoor', R, W.bdoor); W.doors.bdoor = { leaf: W.bdoor, x: 5.955, z: 2.6, turn: Math.PI / 2, long: 0.89, shut: 0, open: -1.7 };
 
   // Fuse box on the west wall
   const fb = group(g, 3.22, 1.25, -0.6, FACE.east); interactive('fusebox', R, fb); box(fb, 0.54, 0.64, 0.08, MAT.metal, 0, 0, 0); box(fb, 0.46, 0.56, 0.02, MAT.black, 0, 0.04, 0.035); for (let i = 0; i < 3; i++) { const c = cyl(fb, 0.035, 0.035, 0.05, MAT.white, -0.1 + i * 0.1, 0.5, 0.05, 8); c.rotation.x = Math.PI / 2; if (i === 1) { c.visible = false; W.fuseSlot = c; } }
@@ -414,7 +414,7 @@ function buildKitchen() {
   });
   // Ceiling tube
   W.tube = material({ color: 0x777770, emissive: 0xdfe8d0, emissiveIntensity: 0 }); box(g, 1.1, 0.05, 0.12, MAT.white, 5.2, 2.55, 0.2); box(g, 1, 0.04, 0.05, W.tube, 5.2, 2.51, 0.2);
-  doorway(g, 7.3, MAT.door); W.fdoor = doorLeaf(g, 7.3, MAT.laminate); interactive('fdoor', R, W.fdoor); W.fdoorBlock = block(7.25, 0.95, 7.35, 1.85);
+  doorway(g, 7.3, MAT.door); W.fdoor = doorLeaf(g, 7.3, MAT.laminate); interactive('fdoor', R, W.fdoor); W.doors.fdoor = { leaf: W.fdoor, x: 7.3, z: 0.955, turn: 0, long: 0.89, shut: 0, open: 1.75 };
   box(W.fdoor, 0.02, 0.1, 0.2, MAT.brass, 0.03, 1.55, 0.445);
 }
 function buildCrank(g) { box(g, 0.24, 0.025, 0.03, MAT.chrome, 0, 0, 0); const a = cyl(g, 0.014, 0.014, 0.08, MAT.chrome, -0.11, -0.028, 0.02, 6); a.rotation.x = Math.PI / 2; const b = cyl(g, 0.02, 0.02, 0.1, MAT.wood, 0.11, -0.038, 0.06, 6); b.rotation.x = Math.PI / 2; }

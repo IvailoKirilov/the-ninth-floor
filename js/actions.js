@@ -30,7 +30,7 @@ const ACTIONS = {
     vcr: insertTape,
     tv: () => { if (game.tapeIn) openTV(); else { Sound.static(); say('s_tvOff'); } },
     phone: () => openPhone(),
-    kdoor: () => { if (!isSolved('phone')) { Sound.locked(); jiggle(W.kdoor); say('s_kdoor'); } },
+    kdoor: () => { if (isSolved('phone')) swingDoor('kdoor'); else { Sound.locked(); jiggle(W.kdoor); say('s_kdoor'); } },
     jar: () => { if (!isSolved('jar')) say('s_jarClick'); },
     jars: () => say('s_jars'),
     plates: () => inspect('plates', 's_plates'),
@@ -43,12 +43,12 @@ const ACTIONS = {
     fridge: () => { if (!isSolved('fridge')) say('s_fridge'); },
     safe: () => { if (!isSolved('safe')) openSafe(); },
     sink: speak('s_sink', () => Sound.play('drip')),
-    fdoor: () => { if (!isSolved('frontdoor') && !solve('frontdoor')) { Sound.locked(); say('s_fdoor'); } },
+    fdoor: () => { if (isSolved('frontdoor')) swingDoor('fdoor'); else if (!solve('frontdoor')) { Sound.locked(); say('s_fdoor'); } },
     mail: () => openMail(),
     crankbox: placeCrank,
     rings: () => (isSolved('crank') ? openRings() : (Sound.thud(), say('s_ringsOff'))),
     liftdoor: () => { if (!isSolved('rings')) { Sound.metal(); say('s_liftShut'); } },
-    gate: () => { if (isSolved('stairs') || solve('stairs')) return; Sound.play('gate', { vol: 0.35 }); say('s_gate'); },
+    gate: () => { if (isSolved('stairs')) return swingDoor('gate'); if (solve('stairs')) return; Sound.play('gate', { vol: 0.35 }); say('s_gate'); },
     bricks: knockBricks, receiver: () => { if (isSolved('call38')) say('s_called'); },
     mirror: () => { inspect('mirror'); if (!once('s_three')) say('b_cabin'); addNote('cabin'); },
     // Hiding places. In two of them there is a memory (hunt.js).
@@ -326,11 +326,21 @@ function showHint() {
   state.asked[id] = 2; state.hints++; wrong('hint', 'h_' + id); if (!game.hunt) say('h_' + id);
 }
 
+/* ---------- doors that are not locked any more: a click shuts them, another click opens them ---------- */
+const UNLOCKED = { kdoor: () => isSolved('phone'), bdoor: () => game.bathOpen, fdoor: () => isSolved('frontdoor'), gate: () => isSolved('stairs') };
+function swingDoor(id) {
+  const d = W.doors[id], wasShut = game.shut.includes(id), to = wasShut ? d.open : d.shut;
+  if (Math.abs(d.leaf.rotation.y - (wasShut ? d.shut : d.open)) > 0.01) return;                 // it is still moving
+  game.shut = wasShut ? game.shut.filter(x => x !== id) : [...game.shut, id]; save();
+  if (id === 'gate') Sound.play('gate', { vol: 0.5 }); else if (wasShut) Sound.door(); else { Sound.creak(); Sound.play('thud', { vol: 0.5, rate: 1.2, delay: 0.75 }); }
+  move(d.leaf.rotation, 'y', to, 0.9);
+}
+
 /* ---------- bathroom door ---------- */
 function openBathDoor() {
-  if (game.bathOpen) return;
+  if (game.bathOpen) return swingDoor('bdoor');
   if (!isSolved('fuse')) { Sound.locked(); return say('s_bdoor'); }
-  game.bathOpen = true; Sound.door(); move(W.bdoor.rotation, 'y', -1.7, 1.4); W.bdoorBlock.on = false;
+  game.bathOpen = true; Sound.door(); move(W.bdoor.rotation, 'y', W.doors.bdoor.open, 1.4);
 }
 
 /* ---------- hot water for the mirror ---------- */
@@ -489,6 +499,7 @@ for (const i of [2, 3, 4]) PROMPTS['valve' + i] = PROMPTS.valve1;
 CONFIG.books.forEach((_, i) => { PROMPTS['book' + i] = PROMPTS.redbook; });
 const DONE_WHEN = { receiver: 'call38', gate: 'stairs', jar: 'jar', clock: 'clock', drawer2: 'drawer', redbook: 'book', oven: 'stove', 'knob-bird': 'stove', 'knob-fish': 'stove', 'knob-deer': 'stove', fridge: 'fridge', crankbox: 'crank', painting: 'painting', valve1: 'pipes', valve2: 'pipes', valve3: 'pipes', valve4: 'pipes', slot0: 'offerings', slot1: 'offerings', slot2: 'offerings', slot3: 'offerings', slot4: 'offerings' };
 function promptFor(id) {
+  if (UNLOCKED[id]?.()) return `<span><kbd>${t('k_lmb')}</kbd>${t(game.shut.includes(id) ? 'u_open' : 'u_shut')}</span>`;
   if (isSolved(DONE_WHEN[id])) return '';
   if (id.startsWith('valve') && isTurned(Number(id.slice(5)))) return `<span><kbd>${t('k_rmb')}</kbd>${t('u_undo')}</span>`;
   if (id === 'crankbox' && !crankIn()) return `<span><kbd>${t('k_lmb')}</kbd>${t(canSolve('crank') ? 'u_place' : 'u_use')}</span>`;
