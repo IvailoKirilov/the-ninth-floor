@@ -28,6 +28,7 @@ require('./lib').start(100).then(async ({ p, ok, js, wait, load, said, shot, fin
     const letters = () => js(() => [...document.querySelectorAll('#say .ch')].map(c => +getComputedStyle(c).opacity));
     await load('fuse'); await js(() => say('s_huntNoise')); const size = await js(() => $('say').offsetWidth + 'x' + $('say').offsetHeight), full = await js(() => { const d = document.createElement('p'); d.innerHTML = t('s_huntNoise'); return d.textContent; });
     ok(await said() === full, 'the whole sentence is there at once (for a screen reader)');
+    ok(await js(() => { const box = $('say'), look = () => { const c = getComputedStyle(box); return c.backgroundImage + c.backgroundColor + c.clipPath; }, on = look(); box.classList.remove('on'); const same = look() === on && !/^none.*(transparent|, 0\))/.test(on); box.classList.add('on'); return same; }), 'the box keeps its look while it fades, so box and text go together');
     await wait(350); const mid = await letters(); await shot('typing'); ok(mid[0] === 1 && mid.at(-1) === 0, `after 0.35 s: ${mid.filter(o => o > 0.5).length} of ${mid.length} letters can be seen`);
     ok(size === await js(() => $('say').offsetWidth + 'x' + $('say').offsetHeight), 'the box does not grow: ' + size);
     await js(() => say('s_huntNoise')); ok((await letters())[0] === 1, 'the same line again does not start over');
