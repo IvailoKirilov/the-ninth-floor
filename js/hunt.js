@@ -70,7 +70,7 @@ function walkNeighbour([x, z], dt) {
   if (d < 0.05) { poseNeighbour(null); return true; }
   if ((h.frame = (h.frame || 0) + dt) < 1 / HIS_FPS) return false;
   h.frame = 0; h.pose = (h.pose || 0) + 1; const s = Math.min(d, HIS_SPEED / HIS_FPS); n.x += dx / d * s; n.z += dz / d * s;
-  W.neighbour.rotation.y = Math.atan2(dx, dz); poseNeighbour(h.pose); if (h.pose % 2 === 0) Sound.play('stepConcrete', { vol: 0.8, rate: 0.55, at: n }); return false;
+  W.neighbour.rotation.y = Math.atan2(dx, dz); poseNeighbour(h.pose); if (h.pose % 2 === 0) Sound.hisStep(0.8, n); return false;
 }
 
 function updateHunt(dt) {
@@ -82,7 +82,7 @@ function updateHunt(dt) {
   if (h.phase === 'coming') {
     if (s) h.left = Math.min(h.left, 2.4);                        // no need to wait when you are ready
     h.left -= dt; const near = 1 - h.left / h.time;
-    if ((h.step += dt) > 0.95 - near * 0.4) { h.step = 0; Sound.play('stepConcrete', { vol: 0.25 + near * 0.6, rate: 0.55, at: null }); }
+    if ((h.step += dt) > 0.95 - near * 0.4) { h.step = 0; Sound.hisStep(0.25 + near * 0.6, null); }
     if (h.left > 0) return;
     if (!s) return caught();
     h.phase = 'walking'; showNeighbour(s.from[0], s.from[1], s.at[0], s.at[1]); game.ghost = 'hunt'; Sound.creak(); return;

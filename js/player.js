@@ -61,7 +61,7 @@ function updatePlayer(dt) {
 
   const v = Math.hypot(player.vx, player.vz), before = Math.floor(player.bob / Math.PI);
   player.bob += v * dt * 4.2;
-  if (v > 0.6 && Math.floor(player.bob / Math.PI) !== before) Sound.step();
+  if (v > 0.6 && Math.floor(player.bob / Math.PI) !== before) Sound.step(v);
   player.y += (floorAt(player.x, player.z) - player.y) * (1 - Math.exp(-dt * 14));              // the body follows the step softly, not with a jump
   camera.position.set(player.x, player.y + EYE + Math.sin(player.bob * 2) * 0.012 * Math.min(v, 2), player.z);
   camera.rotation.set(player.pitch, player.yaw, Math.sin(player.bob) * 0.003 * v);

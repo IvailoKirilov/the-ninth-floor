@@ -9,7 +9,7 @@ const freshGame = () => ({
   charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
   strikes: {}, lockTime: 0, hunt: null, noiseIn: 0, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [],
   rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [], lied: false }, ending: 1, falling: false, flat37: false,
-  wallKnocks: 0, call: null, ringTime: 0, knockTime: 0, jarTime: 3,
+  quiet: 30, wallKnocks: 0, call: null, ringTime: 0, knockTime: 0, jarTime: 3,
   ghost: null, ghostSpot: 0, ghostTime: 0, ghostSeen: 0, blackout: 0, quake: 0,
 });
 const game = freshGame();
@@ -228,13 +228,18 @@ function updateWorld(dt, time) {
 let soundTime = 0, lastTick = 0;
 function updateSounds(dt, time, r) {
   const tick = Math.floor(time * 3.1 / Math.PI);
-  if (tick !== lastTick) { lastTick = tick; if (!isSolved('clock') && game.mode === 'play' && r === 'living') Sound.play('tick', { vol: 0.5, at: W.clockDoor.getWorldPosition(new THREE.Vector3()) }); }
+  if (tick !== lastTick) { lastTick = tick; if (!isSolved('clock') && game.mode === 'play' && r === 'living') Sound.play('tick', { vol: 0.5, rate: tick % 2 ? 1 : 0.9, vary: 0.01, at: W.clockDoor.getWorldPosition(new THREE.Vector3()) }); }
   if ((soundTime += dt) < 0.3) return; soundTime = 0;
   Sound.fade('static', r === 'living' && game.mode !== 'menu' ? 0.05 / Math.max(0.6, Math.hypot(player.x - 2.7, player.z + 1)) + (game.tvNoise || 0) * 0.16 : 0);
   // The building breathes: both low loops swell and fade, at different speeds, down to silence.
   Sound.fade('room', 0.2 * Math.max(0, Math.sin(time * 0.11)) ** 2); Sound.fade('drone', game.hunt ? 0.3 : 0.03 + 0.09 * Math.max(0, Math.sin(time * 0.067 + 1)));
   if (game.hot && Math.random() < 0.12) Sound.play('drain', { vol: 0.2, rate: 1.3, at: new THREE.Vector3(6.25, 1, 5) });
     if ((r === 'stairs' || r === 'flat38') && !isSolved('call38') && !game.call && (game.ringTime -= 0.3) < 0) { game.ringTime = 3; ringPhone(isSolved('wall38') ? 0.5 : 0.18); }
+  // An old building is never quite silent: from time to time something settles, somewhere behind you.
+  if (game.mode === 'play' && !game.hunt && r !== 'bath' && (game.quiet -= 0.3) < 0) {                  // not in the bathroom: there you must hear the pipes
+    game.quiet = 25 + Math.random() * 35; const [name, rate] = [['floorCreak', 0.7], ['creak', 0.55], ['drip', 0.8]][Math.floor(Math.random() * 3)];
+    Sound.play(name, { vol: 0.22, rate, vary: 0.15, at: new THREE.Vector3(player.x + Math.sin(player.yaw) * 3 + Math.random() * 2 - 1, player.y + 2.2, player.z + Math.cos(player.yaw) * 3 + Math.random() * 2 - 1) });
+  }
   Sound.fade('hum', game.light ? (r === 'kitchen' ? 0.04 : r === 'bath' ? 0.02 : 0) : 0);
 }
 

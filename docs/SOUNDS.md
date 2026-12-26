@@ -44,3 +44,13 @@
 | `thud` | Door Bang 1.wav | iamslenderman | https://freesound.org/s/315935/ |
 | `tick` | Clock ticking | olver | https://freesound.org/s/130388/ |
 | `whisper` | Whispers | colorsCrimsonTears | https://freesound.org/s/545696/ |
+| `stepWood2` – `stepWood6` | Walking On A Wooden Floor | ralph.whitehead | https://freesound.org/s/331446/ |
+| `stepConcrete2` – `stepConcrete5` | Footsteps on Concrete.wav | jpkweli | https://freesound.org/s/154774/ |
+| `stepTile2` – `stepTile5` | Footsteps On Tile | IENBA | https://freesound.org/s/834027/ |
+| `floorCreak` | Creaking Floorboards 16 | qubodup | https://freesound.org/s/802598/ |
+| `floorCreak2` | Creaking Floorboards 11 | qubodup | https://freesound.org/s/802593/ |
+| `creak2` | Door Creak 02 | XPLOman | https://freesound.org/s/390123/ |
+| `creak3` | Door creak | Ixwolf | https://freesound.org/s/830452/ |
+| `paper2` – `paper4` | Turning Pages | DaniloSFX | https://freesound.org/s/672765/ |
+
+Име с число накрая (`stepWood2`) е друг запис на същия звук: `Sound.play('stepWood')` избира случаен, но никога последния. / A name that ends in a number is another recording of the same sound; `play()` takes a random one, never the last one again.
