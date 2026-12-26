@@ -138,9 +138,12 @@ function mesh(parent, geometry, mat, x, y, z) {
   parent.add(m);
   return m;
 }
-/* Box: x,z = centre, y = BOTTOM. The texture is repeated by real size in metres. */
+/* Box: x,z = centre, y = BOTTOM. The texture is repeated by real size in metres.
+   Two boxes that end in exactly the same plane would flicker into each other (the graphics card cannot tell which one is in front).
+   So every new box is a hair bigger than the one before it, at most half a millimetre: then one of them always wins. */
+let boxes = 0;
 function box(parent, w, h, d, mat, x, y, z, worldUV = false) {
-  const geo = new THREE.BoxGeometry(w, h, d), p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv, s = mat.userData.tile;
+  const hair = (boxes++ % 13) * 0.00008, geo = new THREE.BoxGeometry(w + hair, h + hair, d + hair), p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv, s = mat.userData.tile;
   const [ox, oy, oz] = worldUV ? [x, y + h / 2, z] : [0, h / 2, 0];
   for (let i = 0; i < p.count; i++) {
     const X = p.getX(i) + ox, Y = p.getY(i) + oy, Z = p.getZ(i) + oz;
@@ -200,7 +203,7 @@ function doorway(parent, x, mat) {      // frame around a door in an x = const w
 function doorLeaf(parent, x, mat) {
   const g = group(parent, x, 0, 0.955);
   box(g, 0.05, 2.07, 0.89, mat, 0, 0.01, 0.445);
-  for (const s of [-1, 1]) { for (const y of [0.2, 1.15]) loft(g, [[0.03, 0.62, 0, 0], [0.03, 0.62, 0.75, 0]], mat, s * 0.012, y, 0.445, { round: 2 }); }
+  for (const s of [-1, 1]) { for (const y of [0.2, 1.15]) loft(group(g, s * 0.024, y + 0.375, 0.445, s * Math.PI / 2), [[0.62, 0.75, 0, 0], [0.54, 0.67, 0.012, 0]], mat, 0, 0, 0, { round: 2, lie: true }); }      // raised panels with sloping edges
   doorHandle(g);
   return g;
 }
@@ -221,10 +224,10 @@ function buildLiving() {
 
   // Cabinet with drawers, books and glass
   const cab = group(g, -0.1, 0, -2.27), c = MAT.wood; interactive('cabinet', R, cab); block(-1.5, -2.5, 1.3, -2.03);
-  box(cab, 2.8, 2.05, 0.03, MAT.dark, 0, 0, -0.21);
+  box(cab, 2.78, 2.04, 0.03, MAT.dark, 0, 0, -0.205);
   for (const x of [-1.385, -0.5, 0.45, 1.385]) box(cab, 0.03, 2.05, 0.45, c, x, 0, 0);
-  for (const y of [0.04, 0.82, 1.42, 2.03]) box(cab, 2.8, 0.03, 0.45, c, 0, y, 0);
-  box(cab, 2.8, 0.05, 0.4, MAT.dark, 0, 0, 0); prism(cab, [[-0.225, 0], [0.225, 0], [0.235, 0.012], [0.24, 0.03], [0.265, 0.045], [0.27, 0.06], [-0.225, 0.06]], 2.86, c, 0, 2.03, 0);
+  for (const y of [0.04, 0.82, 1.42]) box(cab, 2.76, 0.03, 0.44, c, 0, y, 0);                      // shelves, between the sides
+  box(cab, 2.76, 0.05, 0.4, MAT.dark, 0, 0, 0); prism(cab, [[-0.225, 0], [0.225, 0], [0.235, 0.012], [0.24, 0.03], [0.265, 0.045], [0.27, 0.06], [-0.225, 0.06]], 2.86, c, 0, 2.03, 0);
   [['drawer1', 0.58], ['drawer2', 0.33], ['drawer3', 0.08]].forEach(([id, y]) => {
     const d = W[id] = group(cab, -0.94, y, 0); interactive(id, 'o-cabinet', d);
     loft(d, [[0.84, 0.225, 0, 0.004], [0.84, 0.225, 0.02, 0.004], [0.8, 0.185, 0.032, 0.004]], MAT.lightwood, 0, 0.1125, 0.21, { lie: true, round: 2 }); box(d, 0.8, 0.02, 0.42, c, 0, 0.02, 0.01); for (const s of [-1, 1]) { box(d, 0.02, 0.15, 0.4, c, s * 0.39, 0.02, 0); box(d, 0.03, 0.02, 0.4, MAT.dark, s * 0.415, 0.08, 0); }
@@ -284,11 +287,11 @@ function buildLiving() {
   mesh(cl, new THREE.CircleGeometry(0.155, 20), material({ map: face, emissive: 0x4a4128, emissiveMap: face }), 0, 0.33, 0.071);
   W.hourHand = group(cl, 0, 0.33, 0.078); const ink = material({ color: 0x0b0806, shiny: 0 }); box(W.hourHand, 0.02, 0.085, 0.003, ink, 0, -0.012, 0); W.minuteHand = group(cl, 0, 0.33, 0.084); box(W.minuteHand, 0.011, 0.142, 0.003, ink, 0, -0.018, 0); cyl(W.minuteHand, 0.013, 0.013, 0.006, ink, 0, 0, 0, 8).rotation.x = Math.PI / 2;
   W.pendulum = group(cl, 0, 0.1, 0.075); box(W.pendulum, 0.01, 0.3, 0.005, MAT.brass, 0, -0.3, 0); cyl(W.pendulum, 0.045, 0.045, 0.01, MAT.brass, 0, -0.32, 0, 12).rotation.x = Math.PI / 2;
-  W.clockDoor = group(cl, -0.13, -0.32, 0.09); box(W.clockDoor, 0.26, 0.46, 0.012, MAT.glass, 0.13, 0, 0); for (const x of [0.01, 0.25]) box(W.clockDoor, 0.02, 0.46, 0.016, MAT.wood, x, 0, 0); for (const y of [0, 0.44]) box(W.clockDoor, 0.26, 0.02, 0.016, MAT.wood, 0.13, y, 0);
+  W.clockDoor = group(cl, -0.13, -0.32, 0.09); box(W.clockDoor, 0.24, 0.44, 0.006, MAT.glass, 0.13, 0.01, 0); for (const x of [0.01, 0.25]) box(W.clockDoor, 0.02, 0.46, 0.016, MAT.wood, x, 0, 0); for (const y of [0, 0.44]) box(W.clockDoor, 0.26, 0.02, 0.016, MAT.wood, 0.13, y, 0);
 
   // Window that looks into the lift shaft
   const win = group(g, -2.98, 0.95, 0.5, FACE.east); interactive('window', R, win);
-  buildShaft(g); box(win, 1.2, 1.15, 0.03, MAT.hidden, 0, 0, 0); box(win, 1.2, 1.15, 0.006, MAT.glass, 0, 0, 0); for (const x of [-0.6, 0, 0.6]) box(win, 0.06, 1.2, 0.06, MAT.white, x, 0, 0.02); for (const y of [-0.03, 1.15]) box(win, 1.26, 0.06, 0.1, MAT.white, 0, y, 0.02);
+  buildShaft(g); box(win, 1.2, 1.15, 0.03, MAT.hidden, 0, 0, 0); box(win, 1.2, 1.15, 0.006, MAT.glass, 0, 0, 0); for (const x of [-0.6, 0, 0.6]) box(win, 0.06, 1.2, 0.06, MAT.white, x, 0, 0.02); for (const y of [-0.03, 1.145]) box(win, 1.26, 0.06, 0.1, MAT.white, 0, y, 0.02);
   for (const s of [-1, 1]) box(win, 0.38, 1.75, 0.07, MAT.curtain, s * 0.68, -0.4, 0.1); cyl(win, 0.012, 0.012, 1.9, MAT.brass, 0, 0.4, 0.12, 6).rotation.z = Math.PI / 2;
   buildRadiator(win, 9); block(-3, 0, -2.84, 1);
 
@@ -315,7 +318,7 @@ function buildKitchen() {
   const R = 'room-kitchen';
   // Fridge
   const fr = group(g, 3.6, 0, -2.14); interactive('fridge', R, fr, { power: true }); block(3.2, -2.5, 3.95, -1.8);
-  box(fr, 0.68, 1.62, 0.04, MAT.enamel, 0, 0.04, -0.3); for (const s of [-1, 1]) box(fr, 0.04, 1.62, 0.62, MAT.enamel, s * 0.32, 0.04, 0); for (const y of [0.04, 0.55, 1.1, 1.62]) box(fr, 0.66, 0.04, 0.6, MAT.enamel, 0, y, 0);
+  box(fr, 0.68, 1.62, 0.04, MAT.enamel, 0, 0.04, -0.3); for (const s of [-1, 1]) box(fr, 0.04, 1.62, 0.62, MAT.enamel, s * 0.318, 0.04, 0); for (const y of [0.04, 0.55, 1.1, 1.62]) box(fr, 0.66, 0.04, 0.6, MAT.enamel, 0, y, 0);
   W.crankMesh = group(fr, 0, 1.14, 0.05); buildCrank(W.crankMesh); W.crankMesh.scale.setScalar(1.1);
   W.fridgeDoor = group(fr, -0.33, 0, 0.32); loft(W.fridgeDoor, [[0.68, 1.6, 0, 0.03], [0.68, 1.6, 0.045, 0.03], [0.66, 1.58, 0.063, 0.035], [0.62, 1.54, 0.07, 0.04]], MAT.enamel, 0.33, 0.85, -0.035, { lie: true });
   tube(W.fridgeDoor, 0.011, MAT.chrome, [[0.6, 0.98, 0.03], [0.6, 0.99, 0.07], [0.6, 1.06, 0.08], [0.6, 1.24, 0.08], [0.6, 1.31, 0.07], [0.6, 1.32, 0.03]], 6, 2);
@@ -336,7 +339,7 @@ function buildKitchen() {
 
   // Stove: burners, three knobs with animals, oven
   const st = group(g, 5.7, 0, -2.2); interactive('stove', R, st, { power: true }); block(5.38, -2.5, 6.02, -1.88);
-  box(st, 0.6, 0.72, 0.03, MAT.enamel, 0, 0.12, -0.27); for (const s of [-1, 1]) box(st, 0.03, 0.72, 0.56, MAT.enamel, s * 0.285, 0.12, 0); box(st, 0.6, 0.12, 0.58, MAT.enamel, 0, 0, 0); box(st, 0.56, 0.02, 0.5, MAT.black, 0, 0.3, 0);
+  box(st, 0.6, 0.72, 0.03, MAT.enamel, 0, 0.12, -0.27); for (const s of [-1, 1]) box(st, 0.03, 0.72, 0.56, MAT.enamel, s * 0.282, 0.12, 0); box(st, 0.6, 0.12, 0.58, MAT.enamel, 0, 0, 0); box(st, 0.56, 0.02, 0.5, MAT.black, 0, 0.3, 0);
   loft(st, [[0.6, 0.6, 0, 0.008], [0.6, 0.6, 0.16, 0.008], [0.585, 0.585, 0.18, 0.012]], MAT.enamel, 0, 0.7, 0); for (const [x, z] of [[-0.14, -0.13], [0.14, -0.13], [-0.14, 0.13], [0.14, 0.13]]) { cyl(st, 0.1, 0.1, 0.015, MAT.black, x, 0.88, z, 12); }
   W.burners = []; W.knobs = {};
   ['bird', 'fish', 'deer'].forEach((n, i) => {
@@ -455,7 +458,7 @@ function buildLanding() {
   for (const m of [W.liftL, W.liftR]) for (const s of [-1, 1]) {        // s = 1: outside, -1: inside the cabin
     box(m, 0.14, 0.64, 0.006, MAT.metal, 0, 0.03, s * 0.021); mesh(m, new THREE.PlaneGeometry(0.1, 0.6), s < 0 ? lit : pane, 0, 0.35, s * 0.0255).rotation.y = s < 0 ? Math.PI : 0;
   }
-  for (const s of [-1, 1]) { box(g, 0.1, 2.1, 0.125, MAT.dark, 10 + s * 0.55, 0, -2.5125); box(g, 0.1, 2.1, 0.06, MAT.dark, 10 + s * 0.55, 0, -2.66); } box(g, 1.2, 0.12, 0.24, MAT.dark, 10, 2.05, -2.57);      // the doors slide between the two posts
+  for (const s of [-1, 1]) { box(g, 0.1, 2.1, 0.125, MAT.dark, 10 + s * 0.55, 0, -2.5125); box(g, 0.1, 2.1, 0.06, MAT.dark, 10 + s * 0.55, 0, -2.66); } box(g, 1.2, 0.125, 0.24, MAT.dark, 10, 2.045, -2.57);      // the doors slide between the two posts
   W.floorTexture = makeTexture(64, 32, () => {}); drawFloor('-'); picture(g, 0.34, 0.17, W.floorTexture, 10, 2.32, -2.483, { color: 0, emissive: 0xffffff, emissiveMap: W.floorTexture, emissiveIntensity: 1.5 }); box(g, 0.42, 0.24, 0.03, MAT.black, 10, 2.2, -2.5);
   // Generator (left)
   const cb = group(g, 8.55, 0.85, -2.4, 0); interactive('crankbox', R, cb); chunk(cb, 0.55, 0.65, 0.22, MAT.metal, 0, 0, 0, 0.016); box(cb, 0.4, 0.1, 0.01, MAT.black, 0, 0.5, 0.11); W.gauge = box(cb, 0.36, 0.05, 0.01, material({ color: 0x100a00, emissive: 0xffa21a, emissiveIntensity: 1.3 }), 0, 0.525, 0.118); W.gauge.scale.x = 0.02; cyl(cb, 0.06, 0.06, 0.03, MAT.brass, 0, 0.21, 0.12, 10).rotation.x = Math.PI / 2;
