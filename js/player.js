@@ -20,6 +20,7 @@ function floorAt(x, z) {
 function lookWithMouse(e) {
   if (player.lookLocked) return;
   if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;   // known browser glitch: one event with a huge jump
+  if (e.timeStamp - game.lockTime < 120) return;                            // the browser puts the mouse in the middle when the game catches it: that is not you
   const k = 0.0021 * player.sens;
   player.yaw -= e.movementX * k;
   player.pitch = THREE.MathUtils.clamp(player.pitch - e.movementY * k, -1.45, 1.45);

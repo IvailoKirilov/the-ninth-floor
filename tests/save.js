@@ -18,6 +18,9 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
   await js(() => solve('painting')); await p.waitForFunction(() => /write that down|запиша/.test($('say').textContent), null, { timeout: 20000 }).then(() => ok(true, 'after the portrait: write it down'), () => ok(false, 'after the portrait'));
   await js(() => { player.x = 1.4; player.z = 1.3; player.yaw = 1; player.pitch = 0.2; save(); }); await same('position', () => [player.x, player.z, player.yaw, player.pitch].map(v => v.toFixed(2)), false);
 
+  const turn = ago => js(ago => { const yaw = player.yaw; game.lockTime = performance.now() - ago; canvas.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, movementX: 90, movementY: 0 })); return Math.abs(player.yaw - yaw) > 0.01; }, ago);
+  ok(!await turn(0) && await turn(1000), 'the jump when the game catches the mouse does not turn the camera, your own hand does');
+
   // ---- living room: hands, tape, television
   await aim('clock', -1.6, -1.2); await p.keyboard.down('KeyR'); for (let i = 0; i < 5; i++) { await p.mouse.wheel(0, -100); await wait(30); } await js(() => { player.pitch = -1; }); await wait(200); await p.keyboard.up('KeyR');
   ok(await js(() => game.minutes) > 0, 'clock hands stay when you look away'); await wait(1500); await same('clock hands', () => [game.minutes, +W.minuteHand.rotation.z.toFixed(3)]);

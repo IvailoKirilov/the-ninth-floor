@@ -161,6 +161,7 @@ function setupInputEvents() {
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => pressGlass(false));
 
   document.addEventListener('pointerlockchange', () => {
+    game.lockTime = performance.now();                                       // see lookWithMouse() in player.js
     const locked = document.pointerLockElement === canvas;
     logNote('pointerlockchange: ' + locked);
     if (locked) game.lockFails = 0;
