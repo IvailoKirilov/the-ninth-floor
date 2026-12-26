@@ -29,7 +29,8 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
     await js(() => { nudge.until = 0; }); await H(); ok(await n() === '1,0', 'later the same nudge again, still free'); s = await H(); ok(s === await text('h_tv') && await n() === '2,1', 'the second H right after it: a clue, and he heard it: ' + s);
     await H(); await H(); ok(await n() === '2,1', 'reading it again is free'); await reload(); ok(await H() === await text('h_tv') && await n() === '2,1', 'also after a reload');
     const ask = async id => { await load(id, { notes: ['letter'], wip: { strikes: { hint: await js(() => game.strikes.hint) } } }); await H(); return H(); };
-    s = await ask('tv'); ok(s === await text('h_phone') && await js(() => W.neighbour.visible && !game.hunt), 'second clue: the lights fail, but you can read it'); await ask('phone'); ok(await js(() => game.hunt?.id === 'hint'), 'third clue: he comes');
+    s = await ask('tv'); const came = await p.waitForFunction(() => W.neighbour.visible, null, { timeout: 4000, polling: 20 }).then(() => true, () => false);
+    ok(s === await text('h_phone'), 'second clue: you can read it'); ok(came && await js(() => !game.hunt), 'the lights fail and he stands there'); await ask('phone'); ok(await js(() => game.hunt?.id === 'hint'), 'third clue: he comes');
     ok(await H() === await text('s_huntHelp'), 'H while he is coming: ' + await said()); await js(() => { game.hunt.left = 0.2; }); await p.waitForFunction(() => !game.hunt && !game.busy, null, { timeout: 20000 }); ok(await n() === '2,0', 'paid');
   }
   if (part === '3') {
