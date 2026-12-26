@@ -148,10 +148,10 @@ function detailKitchen() {
   mesh(ck, new THREE.CircleGeometry(0.13, 10), material({ map: face, emissive: 0x1c180f }), 0, 0, 0.045);
   const cb = group(g, 4.55, 1.5, -2.15); interactive('cupboard', R, cb); box(cb, 1.3, 0.65, 0.12, MAT.hidden, 0, 0, 0.02);
   // Three rough boards nailed right across both doors. Every nail has a big head and a little rust under it.
-  for (const [x, y, len, tall, turn, z] of [[0.02, 0.44, 1.34, 0.115, -0.07, 0.034], [-0.03, 0.2, 1.36, 0.125, 0.05, 0.034], [0.06, 0.315, 0.92, 0.1, 0.52, 0.056]]) {
+  for (const [x, y, len, tall, turn, z] of [[0.035, 0.44, 1.02, 0.09, -0.06, 0.034], [0.01, 0.2, 1.06, 0.095, 0.045, 0.034], [0.045, 0.315, 0.7, 0.08, 0.5, 0.056]]) {
     const plank = group(cb, x, y, z); plank.rotation.z = turn; const a = len / 2, q = tall / 2;
     cut(plank, [[-a, -q], [a - 0.02, -q], [a, -q * 0.2], [a - 0.03, q * 0.3], [a - 0.005, q], [-a + 0.025, q], [-a + 0.01, q * 0.1]], 0.02, MAT.board, 0, 0, 0, 0.004);
-    for (const e of len > 1 ? [-0.54, -0.1, 0.1, 0.54] : [-0.4, 0.4]) for (const s of [-1, 1]) { box(plank, 0.012, 0.03, 0.002, MAT.rust, e * (len > 1 ? 1.12 : 1) + 0.004, s * q * 0.5 - 0.035, 0.0096); knobAt(plank, 0.012, 0.008, MAT.black, e * (len > 1 ? 1.12 : 1), s * q * 0.5, 0.013, 6); }
+    for (const e of len > 1 ? [-a + 0.07, -0.1, 0.1, a - 0.07] : [-a + 0.06, a - 0.06]) for (const s of [-1, 1]) { box(plank, 0.01, 0.022, 0.002, MAT.rust, e + 0.003, s * q * 0.5 - 0.027, 0.0096); knobAt(plank, 0.01, 0.008, MAT.black, e, s * q * 0.5, 0.013, 6); }
   }
   W.fishCard = group(g, 4.35, 1.5, -2.07); W.fishCard.visible = false; box(W.fishCard, 0.13, 0.18, 0.004, MAT.white, 0, -0.18, 0); picture(W.fishCard, 0.1, 0.1, makeTexture(64, 64, c => icon(c, 'fish', 32, 32, 56, '#7d1610'), 0.1 * TINY, 0.1 * TINY), 0, -0.08, 0.004, { transparent: true });
   // Pipes, gas meter, hood hooks
