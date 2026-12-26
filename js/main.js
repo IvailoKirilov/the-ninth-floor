@@ -251,7 +251,7 @@ function updateSounds(dt, time, r) {
   // The building breathes: both low loops swell and fade, at different speeds, down to silence.
   Sound.fade('room', 0.2 * Math.max(0, Math.sin(time * 0.11)) ** 2); Sound.fade('drone', game.hunt ? 0.3 : 0.03 + 0.09 * Math.max(0, Math.sin(time * 0.067 + 1)));
   if (game.hot && Math.random() < 0.12) Sound.play('drain', { vol: 0.2, rate: 1.3, at: new THREE.Vector3(6.25, 1, 5) });
-    if ((r === 'stairs' || r === 'flat38') && !isSolved('call38') && !game.call && (game.ringTime -= 0.3) < 0) { game.ringTime = 3; ringPhone(isSolved('wall38') ? 0.5 : 0.18); }
+    if ((r === 'stairs' || r === 'flat38') && !isSolved('call38') && !game.call && (game.ringTime -= 0.3) < 0) { game.ringTime = 3.6; ringPhone(isSolved('wall38') ? 0.45 : 0.16); }
   // An old building is never quite silent: from time to time something settles, somewhere behind you.
   if (game.mode === 'play' && !game.hunt && r !== 'bath' && (game.quiet -= 0.3) < 0) {                  // not in the bathroom: there you must hear the pipes
     game.quiet = 25 + Math.random() * 35; const [name, rate] = [['floorCreak', 0.7], ['creak', 0.55], ['drip', 0.8]][Math.floor(Math.random() * 3)];

@@ -90,7 +90,8 @@ const Sound = {
   switch() { this.play('lightswitch', { vol: 0.7 }); },
   thud() { this.play('thud', { vol: 0.4 }); },
   locked() { this.play('locked', { vol: 0.6 }); },
-  drawer() { this.play('drawer', { vol: 0.7 }); },
+  drawer(at) { this.play('drawer', { vol: 0.7, at }); },
+  drawerShut(at) { this.play('drawer', { vol: 0.45, rate: 1.15, at }); this.play('place', { vol: 0.4, rate: 0.8, delay: 0.5, at }); },      // it slides back, then wood meets wood
   creak() { this.play('creak', { vol: 0.6 }); },
   door() { this.play('doorOpen', { vol: 0.6 }); this.play('creak', { vol: 0.5, delay: 0.4, rate: 0.8 }); },      // only when a door opens for the first time
   /* A door you open and close yourself: hinges, and a small click of the latch when it shuts. No slam. */
@@ -106,6 +107,7 @@ const Sound = {
   ratchet() { this.play('key', { vol: 0.25, rate: 0.8 }); },
   static() { this.play('static', { vol: 0.08 }); },
   spark() { this.play('spark', { vol: 0.6 }); },
+  ring(vol, at) { this.play('ring', { vol, at, vary: 0.01 }); },
   knock() { this.play('knock', { vol: 0.8, at: null }); },
   scare() { this.play('scare', { vol: 0.55, at: null, vary: 0 }); this.play('breath', { vol: 0.5, at: null }); },
   voice() { this.play('whisper', { vol: 0.6, rate: 0.85 }); },

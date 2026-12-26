@@ -19,7 +19,7 @@ start(280, profile).then(async T => {
     ok(await js(() => game.ending) === 1 && await p.isVisible('#back') && await p.isVisible('#again'), 'ending 1, two buttons: ' + (await p.textContent('#back')) + ', ' + (await p.textContent('#again'))); await shot('back_end');
     await back(); await inTheLift(T, 'back'); await close(); ok(await js(() => state.hints === 2 && state.seconds >= 700 && state.notes.includes('letter')), 'time, hints and notes are kept');
     // The five memories, the key, the gate, the bricks and the call: everything with real clicks
-    for (const [id, x, z, clicks] of [['wardrobe', 1.86, -1.3, 1], ['cupboard', 4.6, -1.4, 2], ['cistern', 5.6, 3.8, 1], ['firebox', 9.88, 1.3, 2], ['locker', 8.7, -0.7, 1]]) {
+    for (const [id, x, z, clicks] of [['wardrobe', 1.86, -1.3, 1], ['cupboard', 4.6, -1.4, 2], ['cistern', 5.6, 3.8, 1], ['firebox', 11.2, -1.7, 2], ['locker', 8.7, -0.7, 1]]) {
       const before = await js(() => state.notes.length); for (let i = 0; i < clicks; i++) { await aim(id, x, z); await click(); if (id === 'firebox' && !i) await wait(3000); } await p.waitForFunction(n => state.notes.length > n && game.mode === 'overlay', before, { timeout: 8000 }); await close();
     }
     ok(await js(() => allMemories()), 'the five memories'); await aim('doormat', 8.3, 1.1); await click(); await aim('gate', 11.7, 1.6); await click(); ok(await solved('stairs'), 'key 38 and the gate');

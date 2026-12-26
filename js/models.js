@@ -162,8 +162,6 @@ function featuresLanding() {
   // Front door: hinges, spy-hole, chain. Kitchen and bathroom doors: hinges, keyhole
   for (const d of [W.kdoor, W.bdoor, W.fdoor]) { for (const y of [0.25, 1.75]) cyl(d, 0.014, 0.014, 0.12, MAT.chrome, 0, y, -0.004, 6); for (const s of [-1, 1]) box(d, 0.004, 0.03, 0.012, MAT.black, s * 0.037, 0.965, 0.8); }
   const eye = cyl(W.fdoor, 0.016, 0.016, 0.07, MAT.brass, 0, 1.45, 0.445, 7); eye.rotation.z = Math.PI / 2; for (let i = 0; i < 7; i++) box(W.fdoor, 0.006, 0.022, 0.012, MAT.brass, -0.036, 1.28 - i * 0.02, 0.82 - Math.abs(i - 3) * 0.008).rotation.x = i % 2 ? 0.5 : -0.5;
-  // Gate: chain and padlock
-  const gt = partOf('gate'); for (let i = 0; i < 9; i++) box(gt, 0.012, 0.03, 0.02, MAT.chrome, -0.32 + i * 0.022, 1.09 - Math.sin(i / 8 * 3.14) * 0.06, 0.03).rotation.z = i % 2 ? 0.9 : -0.6; box(gt, 0.07, 0.085, 0.03, MAT.brass, -0.23, 0.92, 0.035); mesh(gt, new THREE.TorusGeometry(0.024, 0.007, 4, 8), MAT.chrome, -0.23, 1.01, 0.035);
   // Bare bulb: socket and wire basket
   cyl(g, 0.024, 0.02, 0.05, MAT.black, 10, 2.305, 0.3, 7); for (let i = 0; i < 5; i++) { const a = i * 1.257, q = Math.cos(a) * 0.075, u = Math.sin(a) * 0.075; rod(g, 0.003, MAT.black, [10 + q * 0.3, 2.35, 0.3 + u * 0.3], [10 + q, 2.29, 0.3 + u], 4); rod(g, 0.003, MAT.black, [10 + q, 2.29, 0.3 + u], [10 + q, 2.21, 0.3 + u], 4); rod(g, 0.003, MAT.black, [10 + q, 2.21, 0.3 + u], [10, 2.15, 0.3], 4); } for (const y of [2.29, 2.21]) mesh(g, new THREE.TorusGeometry(0.075, 0.003, 4, 10), MAT.black, 10, y, 0.3).rotation.x = Math.PI / 2;
 }
@@ -203,8 +201,14 @@ const GATE_OPEN = Math.PI / 2 + 0.06;
 function buildStairs(landing) {
   // The gate turns around its right side, so its group stands at the hinge.
   const gt = W.gate = group(landing, 12.21, 0, 2.55, FACE.north); interactive('gate', 'room-landing', gt); const bars = group(gt, 0.51, 0, 0);
-  box(bars, 1.02, 0.09, 0.05, MAT.black, 0, 2.12, 0); for (let i = 0; i < 8; i++) cyl(bars, 0.013, 0.013, 2.2, MAT.black, -0.46 + i * 0.131, 0, 0, 5); for (const y of [0.1, 1.05, 2.1]) box(bars, 1, 0.03, 0.03, MAT.black, 0, y, 0); box(bars, 1, 2.2, 0.03, MAT.hidden, 0, 0, 0);
-  const lock = W.padlock = group(bars, 0.4, 0.93, 0.045); loft(lock, [[0.075, 0.03, 0, 0.012], [0.085, 0.036, 0.012, 0.014], [0.085, 0.036, 0.06, 0.014], [0.07, 0.03, 0.072, 0.012]], MAT.brass, 0, 0, 0); tube(lock, 0.007, MAT.chrome, [[-0.024, 0.065, 0], [-0.024, 0.11, 0], [0, 0.13, 0], [0.024, 0.11, 0], [0.024, 0.065, 0]], 5, 2); box(lock, 0.01, 0.022, 0.003, MAT.black, 0, 0.024, 0.018);
+  // The leaf: a welded steel frame with thin bars inside it
+  for (const x of [-0.492, 0.492]) box(bars, 0.036, 2.15, 0.036, MAT.black, x, 0.02, 0); for (const y of [0.02, 1.03, 2.134]) box(bars, 0.95, 0.036, 0.034, MAT.black, 0, y, 0); for (let i = 0; i < 7; i++) cyl(bars, 0.011, 0.011, 2.1, MAT.black, -0.369 + i * 0.123, 0.04, 0, 5);
+  chunk(bars, 0.11, 0.2, 0.05, MAT.metal, 0.42, 0.95, 0, 0.008); box(bars, 1, 2.2, 0.03, MAT.hidden, 0, 0, 0);
+  // The frame it hangs in: two posts and a beam that cover the edge of the opening, a sill, plates with bolts, two hinges
+  for (const x of [11.15, 12.27]) { chunk(landing, 0.075, 2.29, 0.15, MAT.metal, x, 0, 2.53, 0.008); for (const y of [0.3, 1.15, 2]) lathe(landing, [[0.014, 0], [0.014, 0.006], [0.007, 0.01]], MAT.black, x, y, 2.455, 6, { lie: true }).rotation.y = Math.PI; }
+  chunk(landing, 1.195, 0.08, 0.15, MAT.metal, 11.71, 2.21, 2.53, 0.008); loft(landing, [[1.05, 0.17, 0, 0], [1.05, 0.17, 0.004, 0], [1.05, 0.12, 0.014, 0]], MAT.metal, 11.71, 0, 2.53, { round: 2 });
+  for (const y of [0.35, 1.75]) cyl(gt, 0.018, 0.018, 0.12, MAT.metal, -0.004, y, 0.012, 7);
+  const lock = W.padlock = group(bars, 0.42, 0.87, 0.045); loft(lock, [[0.075, 0.03, 0, 0.012], [0.085, 0.036, 0.012, 0.014], [0.085, 0.036, 0.06, 0.014], [0.07, 0.03, 0.072, 0.012]], MAT.brass, 0, 0, 0); tube(lock, 0.007, MAT.chrome, [[-0.024, 0.065, 0], [-0.024, 0.11, 0], [0, 0.13, 0], [0.024, 0.11, 0], [0.024, 0.065, 0]], 5, 2); box(lock, 0.01, 0.022, 0.003, MAT.black, 0, 0.024, 0.018);
   W.doors.gate = { leaf: W.gate, x: 12.21, z: 2.55, turn: Math.PI / 2, long: 1.02, shut: FACE.north, open: GATE_OPEN };
   const g = W.stairs = new THREE.Group(); scene.add(g);
   const brick = material({ map: TX.brick, emissive: 0x6a4a38, emissiveMap: TX.brick }), n = 9, rise = 0.17, run = 0.28, z0 = 2.72, top = n * rise, zt = z0 + n * run, end = zt + 0.95;
@@ -230,6 +234,7 @@ function buildFlat38(y, z) {
   for (const s of [-1, 1]) { box(g, 0.1, 2.4, 2.1, MAT.wallpaper, s * 1.05, 0, 1.05, true); box(g, 0.6, 2.4, 0.04, MAT.wallpaper, s * 0.75, 0, 0.02, true); box(g, 0.02, 0.09, 2, MAT.wood, s * 0.99, 0, 1.02); }
   box(g, 0.9, 0.34, 0.04, MAT.wallpaper, 0, 2.06, 0.02, true); box(g, 2.2, 2.4, 0.1, MAT.wallpaper, 0, 0, 2.05, true); box(g, 2, 0.09, 0.02, MAT.wood, 0, 0, 1.99);
   block(10.5, z - 0.1, 10.7, z + 2.2); block(12.7, z - 0.1, 12.9, z + 2.2); block(10.5, z + 2, 12.9, z + 2.2); block(10.7, z - 0.1, 11.25, z + 0.04); block(12.15, z - 0.1, 12.7, z + 0.04);
+  loft(g, [[0.9, 0.24, 0, 0], [0.9, 0.24, 0.004, 0], [0.9, 0.17, 0.018, 0]], MAT.wood, 0, 0, -0.06, { round: 2 });      // threshold
   buildChair(group(g, -0.5, 0, 1.45, 2.5)); block(10.98, z + 1.22, 11.42, z + 1.68);
   const table = group(g, 0.32, 0, 1.55); buildPhoneTable(table); block(11.8, z + 1.33, 12.24, z + 1.8);
   const p = W.phone38 = group(table, 0, 0.65, 0, FACE.north), home = W.handset; interactive('receiver', R, p); buildPhone(p); W.receiver = W.handset; W.handset = home; box(p, 0.34, 0.3, 0.3, MAT.hidden, 0, 0, 0);

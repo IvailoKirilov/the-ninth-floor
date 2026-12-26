@@ -22,7 +22,7 @@ function jiggle(o) { const x = o.position.x; tween(0.3, k => { o.position.x = x 
 /* Opens and slides shut by itself, so it never hides the drawer below. */
 function slideDrawer(id, stay = 1600) {
   const z = W[id].position; if (z.z > 0) return;
-  Sound.drawer(); move(z, 'z', 0.27, 0.7); setTimeout(() => move(z, 'z', 0, 0.6), stay);
+  const at = Sound.at; Sound.drawer(at); move(z, 'z', 0.27, 0.7); setTimeout(() => { move(z, 'z', 0, 0.6); Sound.drawerShut(at); }, stay);
 }
 /* Show a found object for a moment, then the player takes it. */
 function take(o, now) { if (now) { o.visible = false; return; } o.visible = true; setTimeout(() => { o.visible = false; }, 1900); }
@@ -72,7 +72,7 @@ const EFFECTS = {
     for (const n in game.knobs) { game.knobs[n] = ANSWERS.bones[n]; showKnob(n); }
     move(W.oven.rotation, 'x', 1.45, 0.9, now); take(W.boneFish, now); if (!now) success('s_oven', () => Sound.play('oven', { vol: 0.7 }));
   },
-  fridge(now) { move(W.fridgeDoor.rotation, 'y', -1.75, 1.1, now); take(W.crankMesh, now); if (!now) success('s_fridgeOk', () => Sound.play('fridge', { vol: 0.8 })); },
+  fridge(now) { move(W.fridgeDoor.rotation, 'y', -1.5, 1.1, now); take(W.crankMesh, now); if (!now) success('s_fridgeOk', () => Sound.play('fridge', { vol: 0.8 })); },
   safe(now) { move(W.safeDoor.rotation, 'y', -1.8, 1, now); take(W.keyMesh, now); if (!now) success('s_safe', () => Sound.metal()); },
   frontdoor(now) { move(W.fdoor.rotation, 'y', 1.75, 1.6, now); if (!now) success('s_fdoorOpen', () => { Sound.metal(); Sound.door(); }); },
   bmirror(now) { addNote('mirrored'); if (!now) clearGlass(); if (!now) success('s_bmirror', () => Sound.play('breath', { vol: 0.6 })); },

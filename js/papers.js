@@ -72,6 +72,13 @@ function hangPaper(parent, w, h, draw, x, y, z, { curl = 0.014, tape = false } =
   const was = seed, tex = makeTexture(Math.round(w * 3000), Math.round(h * 3000), draw, w * PAPER_PIXELS, h * PAPER_PIXELS), geo = new THREE.PlaneGeometry(w, h, 1, 4), p = geo.attributes.position; papers.push([tex, draw]); seed = was;
   for (let i = 0; i < p.count; i++) p.setZ(i, curl * (0.5 - p.getY(i) / h) ** 2); geo.computeVertexNormals();
   const m = mesh(parent, geo, material({ map: tex, emissive: 0x3a3322, emissiveMap: tex, alphaTest: 0.5 }), x, y + h / 2, z);
-  if (tape) for (const s of [-1, 1]) box(parent, w * 0.24, 0.02, 0.0015, MAT.tape, x + s * w * 0.4, y + h - 0.017, z + 0.002).rotation.z = s * -0.6;
+  if (tape) for (const s of [-1, 1]) { const a = w * 0.13; cut(parent, [[-a, -0.011], [a, -0.012], [a - 0.005, -0.006], [a + 0.001, 0], [a - 0.004, 0.005], [a, 0.011], [-a, 0.012], [-a + 0.005, 0.005], [-a - 0.001, 0], [-a + 0.004, -0.006]], 0.0015, MAT.tape, x + s * w * 0.4, y + h - 0.012, z + 0.002).rotation.z = s * -0.6; }      // torn at both ends
   return m;
+}
+/* What holds a paper on the wall. A pin: point, foot, neck, head; it leans down a little, as if pushed in by hand. */
+function pushPin(parent, x, y, z, mat = MAT.red) { const p = group(parent, x, y, z); p.rotation.set(-0.3, x < 0 ? 0.2 : -0.2, 0); lathe(p, [[0.0015, -0.006], [0.0015, 0.004], [0.0125, 0.004], [0.0125, 0.008], [0.006, 0.012], [0.0055, 0.022], [0.0105, 0.027], [0.0105, 0.031], [0.006, 0.033]], mat, 0, 0, 0, 8, { lie: true }); }
+/* A steel spring clip that hangs on a nail: folded jaws, the spring on top, two wings bent back. y = the edge of the jaws. */
+function bulldogClip(parent, w, x, y, z) {
+  const c = group(parent, x, y, z); prism(c, [[0, 0], [0.006, 0], [0.02, 0.03], [0.02, 0.036], [0.011, 0.046], [0, 0.046]], w, MAT.chrome); rod(c, 0.005, MAT.metal, [-w / 2 - 0.004, 0.044, 0.009], [w / 2 + 0.004, 0.044, 0.009], 6); chunk(c, w + 0.006, 0.006, 0.006, MAT.chrome, 0, 0, 0.007, 0.002);
+  cut(c, [[-w * 0.24, 0], [w * 0.24, 0], [w * 0.17, 0.05], [w * 0.08, 0.062], [-w * 0.08, 0.062], [-w * 0.17, 0.05]], 0.004, MAT.chrome, 0, 0.046, 0.006, 0, [[[-0.007, 0.036], [-0.007, 0.05], [0.007, 0.05], [0.007, 0.036]]]); knobAt(c, 0.008, 0.012, MAT.black, 0, 0.093, 0.006, 6);
 }

@@ -77,3 +77,10 @@ function moulding(parent, w, h, t, mat, x, y, z, deep = 0.045) {
   const W1 = w + 2 * t, H1 = h + 2 * t, r = 0;
   return loft(parent, [[W1, H1, 0, r], [W1, H1, deep * 0.55, r], [W1 - t * 0.35, H1 - t * 0.35, deep, r], [W1 - t * 0.9, H1 - t * 0.9, deep, r], [w + t * 0.5, h + t * 0.5, deep * 0.5, r], [w, h, deep * 0.5, r], [w, h, 0, r]], mat, x, y + h / 2, z, { round: 2, lie: true, caps: false });
 }
+/* Head of a screw or a bolt that points up */
+const screwHead = (p, x, y, z) => lathe(p, [[0.01, 0], [0.01, 0.002], [0.006, 0.004]], MAT.black, x, y, z, 6);
+/* Cloth that hangs in folds: a thin sheet, bent like a zigzag. rows = [[height, from x, to x, depth of the folds], …] from the bottom up */
+function drape(parent, rows, folds, mat, x, y, z) {
+  const n = folds * 2, front = (h, a, b, deep) => Array.from({ length: n + 1 }, (_, i) => [a + (b - a) * i / n, h, i % 2 ? deep : 0]);
+  return skin(parent, rows.map(r => { const f = front(...r); return [...f, ...f.map(([a, b, c]) => [a, b, c - 0.01]).reverse()].reverse(); }), mat, x, y, z);
+}

@@ -36,7 +36,7 @@ const TEXT = {
 
   // object labels
   o_letter: ['Бележка', 'Note'], o_notebook: ['Моята тетрадка', 'My notebook'], o_painting: ['Портрет', 'Portrait'], o_clock: ['Стенен часовник', 'Wall clock'],
-  o_cabinet: ['Секция', 'Cabinet'], o_drawer1: ['Горно чекмедже', 'Top drawer'], o_drawer2: ['Средно чекмедже', 'Middle drawer'], o_drawer3: ['Долно чекмедже', 'Bottom drawer'],
+  o_cabinet: ['Секция', 'Cabinet'], o_cabdoors: ['Шкафчета', 'Cupboard doors'], s_cabdoors: ['Заключено.', 'Locked.'], o_drawer1: ['Горно чекмедже', 'Top drawer'], o_drawer2: ['Средно чекмедже', 'Middle drawer'], o_drawer3: ['Долно чекмедже', 'Bottom drawer'],
   o_books: ['Книги', 'Books'], o_redbook: ['Книга', 'Book'], o_tv: ['Телевизор', 'Television'], o_vcr: ['Видео', 'VCR'],
   o_phone: ['Телефон', 'Telephone'], o_window: ['Прозорец', 'Window'], o_radio: ['Радио', 'Radio'], o_kdoor: ['Врата към кухнята', 'Kitchen door'],
   o_jar: ['Буркан с туршия', 'Pickle jar'], o_jars: ['Буркани', 'Jars'], o_fusebox: ['Електрическо табло', 'Fuse box'], o_switch: ['Ключ за лампата', 'Light switch'],

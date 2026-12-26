@@ -21,7 +21,7 @@ require('./lib').start().then(async ({ p, ok, js, wait, load, reload, aim, click
   await click(); ok(/Rust|Ръжда/.test(await said()), 'after that the cistern is only a cistern');
 
   await load('rings', { notes: ['letter', 'coat', 'fishcard', 'pills'] });
-  await aim('firebox', 9.88, 1.3); await click(); ok(await count() === 3, 'the alarm comes first'); await wait(3000); await shot('p4_request'); await aim('firebox', 9.88, 1.3); await click(); ok(await count() === 4, 'then the request'); await close();
+  await aim('firebox', 11.2, -1.7); await click(); ok(await count() === 3, 'the alarm comes first'); await wait(3000); await shot('p4_request'); await aim('firebox', 11.2, -1.7); await click(); ok(await count() === 4, 'then the request'); await close();
   await aim('locker', 8.7, -0.7); await click(); ok(await count() === 5, 'the jacket'); await close(); ok(await left() === '5', 'journal: 5 / 5');
   await p.keyboard.press('Tab'); ok(await js(() => [...document.querySelectorAll('#noteList h3')].every(h => h.nextElementSibling.getBoundingClientRect().top >= h.getBoundingClientRect().bottom)), 'journal: the buttons are under their headings'); await shot('p4_journal'); await p.click('#noteList [data-note=jacket]'); ok(/3:38/.test(await p.textContent('#panel')), 'a memory can be read again from the journal'); await close();
   await reload(); ok(await js(() => allMemories()), 'all five after reload');

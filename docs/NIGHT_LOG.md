@@ -127,6 +127,17 @@ Decisions:
 8. **Fewer faces, same look:** fire hose, resonator and safe about 37% fewer, locker 16% fewer.
 9. **Better models:** mailboxes, bicycle (it leans, and only the handle touches the wall), wall clock, the man with the birdcage, the three dark figures.
 
+## After your eighth test: things that did not fit
+1. **Bicycle.** The wall had been measured wrong, so nothing touched it. Now the wheel is turned to the wall, and the bicycle leans on it with the luggage rack and one handle.
+2. **Clipping.** The electrical panel stands clear of the shelf, and the fridge door opens to 86 degrees and stays out of the wall. `tests/world.js` measures both, and the bicycle.
+3. **Doorways.** A wooden or steel threshold covers every line where two floors meet; the lift has a sill with two grooves. The gate has a steel frame, hinges and a lock plate.
+4. **Living room.** Curtains in folds, tied to the side (`drape` in shapes.js), on a rod with brackets in the wall. Lighter loose slats. Television on its own legs. One suitcase less. New coat and boots.
+5. **Landing.** Tins, bucket and flower pot are gone. In their place: a drum of steel rope with a torn end, a toolbox and a pulley, left by the lift technician. The fire hose hangs beside the mailboxes. The writing on the wall is now a drawing of the man with the cage. The mat lies crooked and has a light edge.
+6. **Generator.** The arm of the crank sits on the front end of its shaft.
+7. **Papers** are held by pins, spring clips and torn tape. **Electrical panel:** porcelain fuses, wires, copper rail, hinges.
+8. **Sounds.** A real telephone bell, a drawer that shuts, and a locked cupboard that rattles.
+9. **Resonator window.** Round discs, letters on one line, three numbered steps on one dark plate. All its rules are now in one place at the end of style.css.
+
 ## How to test
 
 Open `index.html` from the branch `night`. To jump ahead, open the game, press F12, choose Console, paste one of these lines and press Enter. The page reloads; click "Continue". It replaces the save in this browser.

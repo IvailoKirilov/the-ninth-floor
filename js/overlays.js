@@ -252,8 +252,7 @@ function openRings() {
     <form id="ringForm">
       <fieldset><legend><b>1</b>${t('direction')}</legend><div class="tiles two">${['capture', 'bubble'].map((v, i) => `<label class="tile"><input type="radio" name="dir" value="${v}" ${i ? '' : 'checked'}>${ringArrow(v)}<span>${t(i ? 'outward' : 'inward')}</span></label>`).join('')}</div></fieldset>
       <fieldset><legend><b>2</b>${t('felt')}</legend><div class="tiles five">${[0, 1, 2, 3, 4].map(i => `<label class="tile ${i ? 'num' : ''}"><input type="radio" name="felt" value="${i}" ${i ? '' : 'checked'}><span>${i ? name(i) : t('none')}</span></label>`).join('')}</div></fieldset>
-      <fieldset><legend><b>3</b>${t('touchRing')}</legend></fieldset>
-      <div class="heard"><span>${t('wavesT')}</span><button type="button" id="again3">${t('ringsAgain')}</button><div id="waves"></div></div></form></div><p id="ringMsg">${t('ringsHelp')}</p><button class="close">${t('close')}</button>`)) return;
+      <fieldset><legend><b>3</b>${t('touchRing')}<button type="button" id="again3">${t('ringsAgain')}</button></legend><div id="waves" class="tiles three" aria-label="${t('wavesT')}"></div></fieldset></form></div><p id="ringMsg">${t('ringsHelp')}</p><button class="close">${t('close')}</button>`)) return;
   const rings = [...panel.querySelectorAll('.ring')], form = $('ringForm');
   const mine = game.rings, waves = $('waves');                   // mine = { direction, felt, played }: kept when you leave, and in the save
   let wave = [], playing = false, muffled = false;

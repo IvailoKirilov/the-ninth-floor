@@ -30,13 +30,16 @@ function wheel(g, x, y, z) {
 /* An old bicycle with mudguards. It leans: the left handle and nothing else touches the wall, so it does not stand by itself.
    Local x = forward, z = away from the wall. */
 function buildBicycle(parent, x, z) {
-  const b = group(parent, x, 0, z, FACE.west), rear = [-0.47, 0.33], pedal = [-0.05, 0.3], front = [0.53, 0.33], lean = 0.13; b.rotation.order = 'YXZ'; b.rotation.x = -lean;
-  const pipe = (r, p, q, mat = MAT.green) => rod(b, r, mat, p, q, 6), at = ([px, py], side) => [px, py, side];
-  wheel(b, ...rear, 0); wheel(b, ...front, 0);
+  // It leans on the wall with the luggage rack and one handle. For that the wheel is turned to the wall and the back stands a little closer than the front.
+  const b = group(parent, x, 0, z, FACE.west - 0.21), rear = [-0.47, 0.33], pedal = [-0.05, 0.3], front = [0.53, 0.33]; b.rotation.order = 'YXZ'; b.rotation.x = -0.2;
+  // Everything that turns with the handlebar is in "steer". It turns around the head tube, from (0.375, 0.65) up to (0.32, 0.84).
+  const head = group(b, 0.375, 0.65, 0), steer = group(head, -0.375, -0.65, 0); head.quaternion.setFromAxisAngle(new THREE.Vector3(-0.055, 0.19, 0).normalize(), 0.42);
+  const pipe = (r, p, q, mat = MAT.green, to = b) => rod(to, r, mat, p, q, 6), at = ([px, py], side) => [px, py, side];
+  wheel(b, ...rear, 0); wheel(steer, ...front, 0);
   // Frame: saddle tube, two long tubes, the short head tube, and forks around both wheels
   pipe(0.016, at(pedal, 0), [-0.2, 0.76, 0]); pipe(0.015, [-0.185, 0.71, 0], [0.33, 0.78, 0]); pipe(0.018, at(pedal, 0), [0.365, 0.68, 0]); pipe(0.022, [0.375, 0.65, 0], [0.32, 0.84, 0]);
-  for (const s of [-1, 1]) { pipe(0.009, at(rear, s * 0.045), at(pedal, s * 0.03)); pipe(0.008, at(rear, s * 0.045), [-0.18, 0.69, s * 0.018]); tube(b, 0.011, MAT.green, [at(front, s * 0.045), [0.42, 0.55, s * 0.045], [0.375, 0.66, s * 0.03]], 5, 2); }
-  for (const [[cx, cy], from, long] of [[rear, 0.35, 2.75], [front, 0.75, 1.9]]) { const guard = mesh(b, new THREE.TorusGeometry(0.345, 0.028, 4, 9, long), MAT.green, cx, cy, 0); guard.rotation.z = from; }
+  for (const s of [-1, 1]) { pipe(0.009, at(rear, s * 0.045), at(pedal, s * 0.03)); pipe(0.008, at(rear, s * 0.045), [-0.18, 0.69, s * 0.018]); tube(steer, 0.011, MAT.green, [at(front, s * 0.045), [0.42, 0.55, s * 0.045], [0.375, 0.66, s * 0.03]], 5, 2); }
+  for (const [to, [cx, cy], from, long] of [[b, rear, 0.35, 2.75], [steer, front, 0.75, 1.9]]) { const guard = mesh(to, new THREE.TorusGeometry(0.345, 0.028, 4, 9, long), MAT.green, cx, cy, 0); guard.rotation.z = from; }
   // Saddle on a post, luggage rack
   pipe(0.011, [-0.2, 0.75, 0], [-0.215, 0.84, 0], MAT.chrome); loft(b, [[0.2, 0.1, 0, 0.04], [0.27, 0.16, 0.02, 0.05, -0.01], [0.27, 0.15, 0.045, 0.05, -0.01], [0.2, 0.08, 0.06, 0.04, -0.01]], MAT.black, -0.22, 0.84, 0); chunk(b, 0.12, 0.035, 0.05, MAT.black, -0.07, 0.852, 0, 0.012); for (const s of [-1, 1]) cyl(b, 0.014, 0.014, 0.04, MAT.chrome, -0.29, 0.805, s * 0.045, 6);
   for (const s of [-0.05, 0, 0.05]) pipe(0.006, [-0.78, 0.71, s], [-0.24, 0.71, s], MAT.chrome); for (const q of [-0.76, -0.5, -0.27]) pipe(0.006, [q, 0.71, -0.05], [q, 0.71, 0.05], MAT.chrome); for (const s of [-1, 1]) pipe(0.006, at(rear, s * 0.05), [-0.68, 0.71, s * 0.05], MAT.chrome);
@@ -44,10 +47,36 @@ function buildBicycle(parent, x, z) {
   lathe(b, [[0.085, 0], [0.085, 0.006], [0.03, 0.01]], MAT.chrome, ...pedal, 0.034, 12, { lie: true }); cut(b, [[-0.52, 0.29], [-0.5, 0.375], [-0.1, 0.405], [0.02, 0.38], [0.06, 0.31], [0.03, 0.31], [0, 0.35], [-0.1, 0.375], [-0.46, 0.345], [-0.47, 0.29]], 0.008, MAT.green, 0, 0, 0.055);
   pipe(0.01, at(pedal, -0.06), at(pedal, 0.07), MAT.chrome); for (const [s, a, c] of [[1, 0.09, -0.14], [-1, -0.09, 0.14]]) { const px = pedal[0] + a, py = pedal[1] + c; pipe(0.009, at(pedal, s * 0.068), [px, py, s * 0.068], MAT.chrome); chunk(b, 0.09, 0.022, 0.07, MAT.black, px, py - 0.011, s * 0.108, 0.005); }
   // Handlebar bent backwards, grips, bell, lamp
-  pipe(0.012, [0.32, 0.83, 0], [0.305, 0.93, 0], MAT.chrome); tube(b, 0.011, MAT.chrome, [[0.13, 0.93, -0.25], [0.26, 0.96, -0.23], [0.32, 0.94, -0.09], [0.32, 0.94, 0.09], [0.26, 0.96, 0.23], [0.13, 0.93, 0.25]], 5, 2);
-  for (const s of [-1, 1]) { pipe(0.018, [0.1, 0.925, s * 0.25], [0.21, 0.95, s * 0.243], MAT.black); pipe(0.005, [0.29, 0.93, s * 0.2], [0.17, 0.905, s * 0.24], MAT.chrome); } lathe(b, [[0.026, 0], [0.026, 0.012], [0.012, 0.026]], MAT.chrome, 0.3, 0.955, 0.14, 7);
-  const lamp = lathe(b, [[0.02, 0], [0.045, 0.035], [0.048, 0.06], [0.04, 0.06], [0.02, 0.045]], MAT.chrome, 0.35, 0.8, 0, 8); lamp.rotation.z = -Math.PI / 2; pipe(0.009, [0.33, 0.8, 0], [0.37, 0.8, 0], MAT.black);
+  pipe(0.012, [0.32, 0.83, 0], [0.305, 0.93, 0], MAT.chrome, steer); tube(steer, 0.011, MAT.chrome, [[0.13, 0.93, -0.25], [0.26, 0.96, -0.23], [0.32, 0.94, -0.09], [0.32, 0.94, 0.09], [0.26, 0.96, 0.23], [0.13, 0.93, 0.25]], 5, 2);
+  for (const s of [-1, 1]) { pipe(0.018, [0.1, 0.925, s * 0.25], [0.21, 0.95, s * 0.243], MAT.black, steer); pipe(0.005, [0.29, 0.93, s * 0.2], [0.17, 0.905, s * 0.24], MAT.chrome, steer); } lathe(steer, [[0.026, 0], [0.026, 0.012], [0.012, 0.026]], MAT.chrome, 0.3, 0.955, 0.14, 7);
+  const lamp = lathe(steer, [[0.02, 0], [0.045, 0.035], [0.048, 0.06], [0.04, 0.06], [0.02, 0.045]], MAT.chrome, 0.35, 0.8, 0, 8); lamp.rotation.z = -Math.PI / 2; pipe(0.009, [0.33, 0.8, 0], [0.37, 0.8, 0], MAT.black, steer);
   return b;
+}
+/* ---------- what the lift technician left on the landing ---------- */
+function buildRopeDrum(p) {
+  for (const y of [0, 0.36]) lathe(p, [[0.21, 0], [0.215, 0.006], [0.215, 0.026], [0.205, 0.032]], MAT.lightwood, 0, y, 0, 12); cyl(p, 0.035, 0.035, 0.004, MAT.black, 0, 0.3915, 0, 8); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.4; screwHead(p, Math.cos(a) * 0.13, 0.392, Math.sin(a) * 0.13); }
+  const rope = []; for (let i = 0; i < 9; i++) rope.push([0.15 - (i % 2) * 0.004, 0.034 + i * 0.036], [0.166 - (i % 3) * 0.004, 0.052 + i * 0.036]); rope.push([0.15, 0.358]); lathe(p, rope, MAT.metal, 0, 0, 0, 12);      // the turns of the rope
+  tube(p, 0.013, MAT.metal, [[0.12, 0.22, 0.12], [0.2, 0.2, 0.13], [0.27, 0.1, 0.1], [0.3, 0.02, 0.02], [0.36, 0.014, -0.06]], 5, 3); for (const [a, b] of [[0.02, 0.02], [-0.02, 0.035], [0.035, -0.004], [0, 0.05]]) rod(p, 0.0035, MAT.chrome, [0.36, 0.014, -0.06], [0.42 + b * 0.4, 0.012 + b, -0.1 + a], 4);      // torn, not cut
+}
+function buildToolbox(p) {
+  chunk(p, 0.44, 0.15, 0.2, MAT.ink, 0, 0, 0, 0.01); prism(p, [[-0.102, 0], [0.102, 0], [0.102, 0.02], [0.05, 0.07], [-0.05, 0.07], [-0.102, 0.02]], 0.446, MAT.ink, 0, 0.152, 0); for (const s of [-1, 1]) { chunk(p, 0.034, 0.05, 0.012, MAT.chrome, s * 0.13, 0.125, 0.104, 0.003); box(p, 0.02, 0.03, 0.014, MAT.black, s * 0.07, 0.22, 0); }
+  tube(p, 0.008, MAT.black, [[-0.07, 0.235, 0], [-0.065, 0.268, 0], [0.065, 0.268, 0], [0.07, 0.235, 0]], 5, 2);
+  const wrench = group(p, 0.06, 0.012, 0.19, 0.5); cut(wrench, [[-0.12, -0.012], [0.09, -0.01], [0.115, -0.026], [0.15, -0.022], [0.128, -0.006], [0.128, 0.006], [0.15, 0.022], [0.115, 0.026], [0.09, 0.01], [-0.12, 0.012], [-0.135, 0]], 0.01, MAT.chrome, 0, 0, 0, 0.002).rotation.x = -Math.PI / 2;
+}
+/* Cast-iron wheel with a groove for the rope. It stands on its rim and leans on the wall behind it. */
+function buildPulley(p) {
+  const w = group(p, 0, 0.262, 0); w.rotation.x = -0.22;
+  lathe(w, [[0.215, -0.03], [0.26, -0.03], [0.26, -0.018], [0.235, 0], [0.26, 0.018], [0.26, 0.03], [0.215, 0.03], [0.215, -0.03]], MAT.metal, 0, 0, 0, 16, { lie: true, caps: false }); lathe(w, [[0.05, -0.036], [0.055, -0.03], [0.055, 0.03], [0.05, 0.036], [0.026, 0.036], [0.026, 0.02]], MAT.metal, 0, 0, 0, 10, { lie: true }); cyl(w, 0.022, 0.022, 0.006, MAT.black, 0, -0.003, 0.024, 8).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 5; i++) { const a = i * 1.2566 + 0.3; rod(w, 0.017, MAT.metal, [Math.cos(a) * 0.045, Math.sin(a) * 0.045, 0], [Math.cos(a) * 0.225, Math.sin(a) * 0.225, 0], 5); }
+}
+/* A drawing on the wall. He has a cage for a head and arms that are too long; the three beside him are small. */
+function drawCageMan(c, w) {
+  const line = (points, wide = 7) => { c.lineWidth = wide; c.beginPath(); points.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.stroke(); };
+  c.strokeStyle = c.fillStyle = '#1c1613'; c.lineCap = c.lineJoin = 'round';
+  c.lineWidth = 6; c.beginPath(); c.arc(70, 52, 32, Math.PI, 0); c.lineTo(103, 98); c.lineTo(38, 98); c.closePath(); c.stroke(); for (const x of [54, 70, 87]) line([[x, 26], [x + 1, 98]], 4); line([[70, 20], [70, 8]], 5);
+  c.beginPath(); c.moveTo(48, 104); c.lineTo(94, 103); c.lineTo(108, 215); c.lineTo(34, 218); c.closePath(); c.fill(); line([[50, 112], [24, 170], [20, 246], [12, 262]]); line([[20, 246], [26, 264]], 5); line([[92, 112], [116, 172], [120, 248], [112, 266]]); line([[120, 248], [128, 264]], 5); line([[56, 216], [54, 300], [42, 304]], 8); line([[84, 216], [88, 300], [100, 304]], 8);
+  for (const [x, top] of [[142, 222], [166, 208], [191, 228]]) { c.beginPath(); c.arc(x, top, 8, 0, 7); c.fill(); line([[x, top + 8], [x, 276]], 6); line([[x - 11, top + 34], [x, top + 16], [x + 11, top + 34]], 4); line([[x - 8, 302], [x, 276], [x + 8, 302]], 5); }
+  c.fillStyle = '#7d1610'; for (const x of [62, 78]) { c.beginPath(); c.arc(x, 62, 5, 0, 7); c.fill(); }
 }
 function bottle(g, x, y, z, mat, k = 1) { lathe(g, [[0.031, 0], [0.035, 0.006], [0.035, 0.14], [0.03, 0.16], [0.014, 0.19], [0.012, 0.232], [0.016, 0.234], [0.016, 0.25]].map(([r, h]) => [r * k, h * k]), mat, x, y, z, 8); }
 /* What the wardrobe and the locker share: a hollow body and two doors with real gaps to look out through, from y = 1.2 to 1.8.
@@ -134,18 +163,16 @@ function detailLiving() {
   buildWardrobe(g, R, 1.86, -2.2); block(1.38, -2.5, 2.34, -1.93); buildSuitcase(g, 0.56, 0.18, 0.4, 1.84, 2.04, -2.23); lathe(g, [[0.15, 0], [0.155, 0.004], [0.155, 0.1], [0.165, 0.1], [0.165, 0.14], [0.155, 0.148]], MAT.tan, 1.8, 2.22, -2.23, 12);
   // Birdcage on a stand: usually empty
   const c = group(g, -2.68, 0, -0.48); interactive('cage', R, c); block(-2.9, -0.7, -2.46, -0.26); lathe(c, [[0.2, 0], [0.205, 0.012], [0.17, 0.028], [0.07, 0.045], [0.025, 0.08]], MAT.black, 0, 0, 0, 10); lathe(c, [[0.014, 0.06], [0.014, 0.52], [0.024, 0.54], [0.024, 0.57], [0.014, 0.59], [0.014, 1.06], [0.05, 1.12]], MAT.brass, 0, 0, 0, 7); W.stolen = group(birdcage(c, 0, 1.14, 0), 0, 0.03, 0, FACE.east); box(c, 0.36, 0.5, 0.36, MAT.hidden, 0, 1.08, 0);
-  // Red herring: two loose slats of the parquet. They lie exactly on the pattern of the floor (one square = 0.375 m, one slat = 0.094 m), so only the dark gap around them gives them away.
+  // Red herring: two loose slats of the parquet. They lie exactly on the pattern of the floor (one square = 0.375 m, one slat = 0.094 m), but their wood is lighter, and there is a dark gap around them.
   const bx = 1.6875, bz = 0.5625, b = group(g, bx, 0.002, bz); interactive('plank', R, b); box(b, 0.44, 0.1, 0.28, MAT.hidden, 0, 0, 0);
   const hole = makeTexture(160, 80, (c, w, h) => { fill(c, w, h, '#050302'); c.fillStyle = '#2a1a10'; c.fillRect(0, 0, w, 7); c.fillStyle = '#160d07'; c.fillRect(0, 7, w, 4); for (const x of [0, w - 5]) { c.fillStyle = '#1d120a'; c.fillRect(x, 0, 5, h); } c.save(); c.translate(62, 47); c.scale(1.5, 1.5); c.rotate(-0.12); c.fillStyle = '#b9a878'; c.fillRect(-20, -9, 40, 18); c.fillStyle = '#7d1610'; c.fillRect(-20, -9, 40, 3); c.fillStyle = '#1a130d'; c.font = 'bold 11px "PT Mono", monospace'; c.textAlign = 'center'; c.fillText(CONFIG.decoys.phone, 0, 6); c.restore(); c.strokeStyle = '#8d8a80'; c.lineWidth = 2; for (const [x, y, q] of [[112, 34, 0.4], [122, 58, -0.5], [136, 44, 1.2]]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(q) * 13, y + Math.sin(q) * 7); c.stroke(); } }, 0.38 * TINY, 0.19 * TINY);
   const h0 = picture(b, 0.392, 0.206, hole, 0, 0.002, 0, { emissive: 0x181410, emissiveMap: hole }); h0.rotation.x = -Math.PI / 2;
-  W.plank = group(b, 0, 0.004, 0); const slats = box(W.plank, 0.368, 0.01, 0.183, MAT.parquet, 0, 0, 0), uv = slats.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + bx / 1.5, uv.getY(i) + bz / 1.5);      // the same piece of the texture as the floor around it
+  W.plank = group(b, 0, 0.004, 0); const slats = box(W.plank, 0.368, 0.01, 0.183, MAT.slat, 0, 0, 0), uv = slats.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + bx / 1.5, uv.getY(i) + bz / 1.5);      // the same piece of the texture as the floor around it
   W.plank.rotation.z = 0.035; for (const q of [-1, 1]) for (const e of [-1, 1]) box(W.plank, 0.008, 0.002, 0.008, MAT.black, q * 0.165, 0.0095, e * 0.045);
   // Family photographs above the television, one of them turned to the wall
   photoFrame(g, 2.985, 1.62, -1.3, FACE.west, 0.24, 0.3, family(['bird'])); photoFrame(g, 2.985, 1.78, -0.85, FACE.west, 0.34, 0.25, family(['fish', 'fish'])).rotation.z = 0.05; const back = group(g, 2.985, 1.5, -0.42, FACE.west); box(back, 0.24, 0.3, 0.02, MAT.lightwood, 0, 0, 0); box(back, 0.02, 0.28, 0.015, MAT.dark, 0, 0.01, 0.012);
   // Coat rack by the door
-  const rack = group(g, 2.985, 1.62, 0.4, FACE.west); box(rack, 0.7, 0.09, 0.03, MAT.wood, 0, 0, 0); for (const x of [-0.25, 0, 0.25]) box(rack, 0.02, 0.05, 0.07, MAT.brass, x, 0.02, 0.04); loft(rack, [[0.4, 0.16, 0, OVAL], [0.38, 0.17, 0.03, OVAL], [0.29, 0.15, 0.48, OVAL], [0.33, 0.16, 0.76, OVAL], [0.31, 0.14, 0.86, OVAL], [0.14, 0.11, 0.95, OVAL]], MAT.felt, -0.22, -0.95, 0.11, { round: 3 });
-  for (const s of [-1, 1]) skin(rack, [[0.034, -0.72], [0.042, -0.7], [0.05, -0.4], [0.055, -0.17], [0.03, -0.09]].map(([r, y], i) => Array.from({ length: 7 }, (_, k) => { const a = k / 7 * 6.283; return [-0.22 + s * [0.235, 0.235, 0.205, 0.165, 0.13][i] + Math.cos(a) * r * 0.8, y, 0.12 + Math.sin(a) * r]; })), MAT.felt, 0, 0, 0);
-  loft(rack, [[0.17, 0.13, 0, OVAL], [0.19, 0.15, 0.02, OVAL], [0.12, 0.09, 0.055, OVAL], [0.1, 0.07, 0.03, OVAL]], MAT.dark, -0.22, -0.02, 0.11); for (let i = 0; i < 4; i++) ball(rack, 0.012, MAT.brass, -0.2, -0.25 - i * 0.15, 0.189, 5);
+  const rack = group(g, 2.985, 1.62, 0.4, FACE.west); chunk(rack, 0.7, 0.09, 0.03, MAT.wood, 0, 0, 0, 0.008); for (const x of [-0.25, 0, 0.25]) { chunk(rack, 0.03, 0.06, 0.008, MAT.brass, x, 0.015, 0.018, 0.003); tube(rack, 0.006, MAT.brass, [[x, 0.03, 0.02], [x, 0.018, 0.05], [x, 0.03, 0.08], [x, 0.058, 0.088]], 5, 2); } buildCoat(rack, -0.25, 0.03, 0.09);
   const hat = group(rack, 0.22, 0.02, 0.09); hat.rotation.x = 1.15; loft(hat, [[0.2, 0.24, 0.004, OVAL], [0.29, 0.33, 0.012, OVAL], [0.3, 0.34, 0.018, OVAL], [0.19, 0.22, 0.01, OVAL], [0.175, 0.205, 0.07, OVAL], [0.15, 0.18, 0.115, OVAL], [0.07, 0.12, 0.095, OVAL]], MAT.felt, 0, 0, 0); loft(hat, [[0.2, 0.23, 0, OVAL], [0.194, 0.224, 0.024, OVAL]], MAT.red, 0, 0.012, 0, { caps: false });
   for (const [x, r] of [[0.28, 0.2], [0.52, -0.3]]) buildBoot(g, 2.8, x, FACE.west + r);
   // Chandelier arms around the ball, sockets, cables, torn wallpaper
@@ -157,7 +184,7 @@ function detailLiving() {
   buildTrain(group(g, -1.7, 0.012, 0.55, 0.7));
   // Sofa: blanket, pillow. Table: cup, matches. Cabinet: figures
   prism(g, [[2.18, 0.459], [1.805, 0.4605], [1.71, 0.449], [1.665, 0.43], [1.632, 0.392], [1.63, 0.34], [1.632, 0.14], [1.622, 0.14], [1.618, 0.34], [1.62, 0.398], [1.656, 0.441], [1.705, 0.461], [1.805, 0.473], [2.18, 0.471]], 0.46, MAT.green, -0.55, 0, 0); for (const [y, z] of [[0.15, 1.62], [0.2, 1.619]]) box(g, 0.46, 0.02, 0.004, MAT.paper, -0.55, y, z); for (let i = 0; i < 12; i++) box(g, 0.012, 0.035, 0.008, MAT.paper, -0.765 + i * 0.039, 0.108, 1.637); const pil = group(g, 0.55, 0.625, 2.12); pil.rotation.set(-1.12, 0.12, 0); cushion(pil, 0.44, 0.13, 0.34, MAT.tan, 0, -0.065, 0);
-  buildCup(g, MAT.white, 0.44, 0.45, 0.97, 0.8); box(g, 0.05, 0.012, 0.035, MAT.red, -0.24, 0.45, 0.95).rotation.y = 0.6; buildVase(g, MAT.red, 0.275, 1.45, -2.24, 0.5); buildCup(g, MAT.white, 0.16, 1.45, -2.2, 2.2); for (let i = 0; i < 3; i++) { const b = group(g, 0.75, 2.362 + i * 0.036, -2.25, i * 0.35 - 0.3); b.rotation.z = Math.PI / 2; buildBook(b, 0.034, 0.23 - i * 0.02, 0.16, [MAT.wine, MAT.ink, MAT.moss][i], 0, -0.115, 0); }
+  buildCup(g, MAT.white, 0.44, 0.45, 0.97, 0.8); box(g, 0.05, 0.012, 0.035, MAT.red, -0.24, 0.45, 0.95).rotation.y = 0.6; buildVase(g, MAT.red, 0.275, 1.45, -2.24, 0.5); buildCup(g, MAT.white, 0.16, 1.45, -2.2, 2.2); for (let i = 0; i < 3; i++) { const b = group(g, 0.75, 2.109 + i * 0.036, -2.25, i * 0.35 - 0.3); b.rotation.z = Math.PI / 2; buildBook(b, 0.034, 0.23 - i * 0.02, 0.16, [MAT.wine, MAT.ink, MAT.moss][i], 0, -0.115, 0); }
 }
 
 function detailKitchen() {
@@ -220,7 +247,7 @@ function detailLanding() {
   buildLocker(g, R, 7.67, -0.7, FACE.east); block(7.4, -1.12, 7.95, -0.28);
   // Fire-hose box (red herring)
   // An open steel box with a rolled canvas hose on a reel, brass nozzle, valve and a glass door; the lever is under the glass
-  const fh = group(g, 9.868, 1.02, 2.44, FACE.north); interactive('firebox', R, fh); box(fh, 0.5, 0.62, 0.012, MAT.dark, 0, 0, -0.048); for (const s of [-1, 1]) { box(fh, 0.018, 0.62, 0.14, MAT.red, s * 0.25, 0, 0.018); box(fh, 0.5, 0.018, 0.14, MAT.red, 0, s > 0 ? 0.602 : 0, 0.018); }
+  const fh = group(g, 12.34, 1.02, -1.75, FACE.west); interactive('firebox', R, fh); box(fh, 0.5, 0.62, 0.012, MAT.dark, 0, 0, -0.048); for (const s of [-1, 1]) { box(fh, 0.018, 0.62, 0.14, MAT.red, s * 0.25, 0, 0.018); box(fh, 0.5, 0.018, 0.14, MAT.red, 0, s > 0 ? 0.602 : 0, 0.018); }
   const door = [[-0.265, -0.008], [0.265, -0.008], [0.265, 0.628], [-0.265, 0.628]]; cut(fh, door, 0.022, MAT.red, 0, 0, 0.099, 0.006, [[[-0.205, 0.165], [-0.205, 0.575], [0.205, 0.575], [0.205, 0.165]]]); box(fh, 0.415, 0.415, 0.004, MAT.glass, 0, 0.162, 0.095);
   for (const [r, z] of [[0.165, 0], [0.128, 0.006], [0.092, 0.012]]) mesh(fh, new THREE.TorusGeometry(r, 0.021, 4, 10), MAT.canvas, -0.015, 0.365, z); lathe(fh, [[0.075, 0], [0.075, 0.01], [0.03, 0.02], [0.022, 0.05], [0.012, 0.054]], MAT.red, -0.015, 0.365, 0.01, 7, { lie: true }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; rod(fh, 0.006, MAT.chrome, [-0.015, 0.365, 0.04], [-0.015 + Math.cos(a) * 0.185, 0.365 + Math.sin(a) * 0.185, 0.034], 4); }
   tube(fh, 0.019, MAT.canvas, [[0.15, 0.36, 0.022], [0.165, 0.29, 0.04], [0.155, 0.24, 0.046]], 5, 1); lathe(fh, [[0.012, 0], [0.017, 0.05], [0.024, 0.056], [0.024, 0.08]], MAT.brass, 0.152, 0.17, 0.046, 6);      // the end of the hose with its nozzle
@@ -231,12 +258,13 @@ function detailLanding() {
   // Pipes and cables under the ceiling, meters
   for (const [z, r, m] of [[2.38, 0.045, 'metal'], [2.25, 0.03, 'metal'], [-2.4, 0.03, 'red']]) rod(g, r, MAT[m], [7.42, 2.44, z], [12.38, 2.44, z], 6); for (const x of [8.2, 9.8, 11.4]) box(g, 0.03, 0.14, 0.26, MAT.black, x, 2.4, 2.32); rod(g, 0.045, MAT.metal, [7.46, 0, 2.4], [7.46, 2.44, 2.4], 6); for (const x of [7.6, 9.2, 10.9, 12.2]) box(g, 0.03, 0.075, 0.13, MAT.black, x, 2.4, -2.44); cable(g, MAT.black, [10, 2.55, 0.3], [9, 2.57, -1], [8.6, 2.57, -2.45]);
   const me = group(g, 9.13, 1.35, -2.46); box(me, 0.36, 0.5, 0.06, MAT.dark, 0, 0, 0); for (let i = 0; i < 2; i++) { box(me, 0.13, 0.2, 0.05, MAT.black, -0.08 + i * 0.16, 0.2, 0.04); cyl(me, 0.045, 0.045, 0.02, MAT.white, -0.08 + i * 0.16, 0.32, 0.07, 8).rotation.x = Math.PI / 2; box(me, 0.09, 0.025, 0.01, MAT.paper, -0.08 + i * 0.16, 0.22, 0.068); }
-  // Bicycle under the painted nine, pram wheel, flower pot, tins, leaflets
-  buildBicycle(g, 11.96, 0.7); block(11.8, -0.12, 12.4, 1.52);
-  const po = group(g, 10.85, 0, 2.25); lathe(po, [[0.09, 0], [0.1, 0.008], [0.13, 0.18], [0.15, 0.185], [0.152, 0.235], [0.135, 0.235], [0.12, 0.2]], MAT.red, 0, 0, 0, 10); lathe(po, [[0.122, 0], [0.05, 0.022]], MAT.dark, 0, 0.2, 0, 9); for (let i = 0; i < 5; i++) rod(po, 0.008, MAT.dark, [0, 0.22, 0], [Math.cos(i * 1.3) * 0.16, 0.42 + rnd() * 0.25, Math.sin(i * 1.3) * 0.14], 4); block(10.68, 2.08, 11.02, 2.5);
-  for (const [x, z] of [[9.2, 2.3], [9.32, 2.36], [11.9, -2.3]]) lathe(g, [[0.034, 0], [0.036, 0.004], [0.034, 0.008], [0.034, 0.092], [0.036, 0.096], [0.034, 0.1], [0.031, 0.1], [0.031, 0.03]], MAT.metal, x, 0, z, 9); for (let i = 0; i < 7; i++) box(g, 0.15, 0.003, 0.21, i % 3 ? MAT.paper : MAT.white, 11.7 + rnd() * 0.45, 0.003 + i * 0.002, -1 + rnd() * 1).rotation.y = rnd() * 6;
+  // Bicycle under the painted nine, a wheel from the lift shaft, leaflets
+  buildBicycle(g, 12.043, 0.55); block(11.82, -0.3, 12.4, 1.36);
+  buildPulley(group(g, 10.85, 0, 2.33, Math.PI)); block(10.6, 2.2, 11.1, 2.5);
+  for (let i = 0; i < 7; i++) box(g, 0.15, 0.003, 0.21, i % 3 ? MAT.paper : MAT.white, 11.7 + rnd() * 0.45, 0.003 + i * 0.002, -1 + rnd() * 1).rotation.y = rnd() * 6;
   cobweb(g, 12.36, 2.5, -2.46, -2.4, 0.5);
-  const gr = picture(g, 0.9, 0.45, makeTexture(180, 90, c => { c.fillStyle = c.strokeStyle = '#201a18'; c.font = '44px "Bad Script", cursive'; c.fillText('бях тук', 10, 58); c.lineWidth = 5; c.beginPath(); c.moveTo(8, 78); c.lineTo(168, 70); c.stroke(); }, 0.9 * DETAIL, 0.45 * DETAIL), 12.388, 1.7, -1.75, { transparent: true }); gr.rotation.y = FACE.west;
+  // Somebody has drawn him with a burnt stick: the man with the cage, taller than the three beside him
+  picture(g, 0.52, 0.78, makeTexture(208, 312, drawCageMan, 0.52 * DETAIL, 0.78 * DETAIL), 12.03, 1.42, -2.494, { transparent: true });
   // Lift cabin: handrail, worn floor, sticker
   const c = W.lift; rod(c, 0.018, MAT.chrome, [9.35, 0.92, -4.34], [10.65, 0.92, -4.34], 6); box(c, 0.9, 0.004, 0.8, MAT.dark, 10, 0.001, -3.4); for (const x of [9.45, 10.55]) box(c, 0.025, 0.05, 0.06, MAT.chrome, x, 0.895, -4.37);
 }

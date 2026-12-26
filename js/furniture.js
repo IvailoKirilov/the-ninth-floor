@@ -44,7 +44,8 @@ function buildTV(s) {
   const geo = new THREE.PlaneGeometry(0.52, 0.44, 6, 6), q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const a = q.getX(i) / 0.26, b = q.getY(i) / 0.22; q.setXYZ(i, q.getX(i) * (1 - 0.035 * b * b), q.getY(i) * (1 - 0.035 * a * a), 0.02 * (1 - (a * a + b * b) / 2)); }
   mesh(s, geo, material({ map: W.tvTexture, color: 0x000000, emissive: 0xffffff, emissiveMap: W.tvTexture, emissiveIntensity: 1.1 }), -0.08, 0.31, 0.213);
   grille(s, 6, 0.1, 0.017, 0.3, 0.07, 0.213); chunk(s, 0.12, 0.016, 0.008, MAT.brass, -0.08, 0.021, 0.212, 0.002);
-  for (const a of [-1, 1]) chunk(s, 0.05, 0.03, 0.36, MAT.black, a * 0.33, -0.015, 0, 0.008);
+  // It stands on four legs of its own, with the video recorder between them (the top of the cabinet is 0.16 lower)
+  for (const z of [-0.13, 0.13]) chunk(s, 0.74, 0.024, 0.034, MAT.wood, 0, -0.02, z, 0.006); for (const a of [-1, 1]) for (const z of [-0.13, 0.13]) skin(s, [[0.011, -0.16, 0.38, 0.185], [0.014, -0.152, 0.378, 0.184], [0.022, -0.01, 0.335, 0.13]].map(([r, h, lx, lz]) => Array.from({ length: 7 }, (_, k) => { const q = k / 7 * 6.283; return [a * lx + Math.cos(q) * r, h, Math.sign(z) * lz + Math.sin(q) * r]; })), MAT.wood, 0, 0, 0);
   lathe(s, [[0.05, 0], [0.045, 0.015], [0.018, 0.03]], MAT.black, 0, 0.618, -0.05, 9); for (const a of [-1, 1]) { rod(s, 0.005, MAT.chrome, [a * 0.012, 0.64, -0.05], [a * 0.25, 1.07, -0.05], 5); ball(s, 0.011, MAT.chrome, a * 0.25, 1.07, -0.05, 6); }
 }
 function buildTVStand(t) {
@@ -74,9 +75,32 @@ function buildSlipper(p, mat, x, z, turn) {
   const s = group(p, x, 0, z, turn); loft(s, [[0.088, 0.25, 0, OVAL], [0.094, 0.26, 0.008, OVAL], [0.09, 0.255, 0.018, OVAL], [0.07, 0.23, 0.014, OVAL]], MAT.tan, 0, 0, 0);
   loft(s, [[0.098, 0.17, 0, OVAL, 0, 0.048], [0.098, 0.165, 0.02, OVAL, 0, 0.046], [0.084, 0.13, 0.042, OVAL, 0, 0.034], [0.05, 0.08, 0.055, OVAL, 0, 0.018]], mat, 0, 0.014, 0); ball(s, 0.012, MAT.bone, 0, 0.066, 0.035, 6);
 }
-function buildBoot(p, x, z, turn, lean = 0) {
-  const s = group(p, x, 0, z, turn); s.rotation.z = lean; loft(s, [[0.1, 0.27, 0, 0.045], [0.1, 0.27, 0.018, 0.045]], MAT.dark, 0, 0, 0.02);
-  loft(s, [[0.092, 0.26, 0, 0.045, 0, 0.02], [0.094, 0.255, 0.035, 0.045, 0, 0.018], [0.088, 0.2, 0.07, 0.04, 0, -0.006], [0.082, 0.13, 0.1, 0.04, 0, -0.04], [0.088, 0.125, 0.2, 0.04, 0, -0.045], [0.094, 0.135, 0.235, 0.045, 0, -0.045], [0.076, 0.115, 0.235, 0.04, 0, -0.045], [0.07, 0.1, 0.12, 0.04, 0, -0.04]], MAT.black, 0, 0.018, 0); for (let i = 0; i < 4; i++) box(s, 0.05, 0.005, 0.006, MAT.lightwood, 0, 0.105 + i * 0.03, 0.028 - i * 0.003).rotation.y = i % 2 ? 0.25 : -0.25;
+/* Boot: heel and sole, a welt around them, the leather in one piece, toe cap, tongue, crossed laces, a loop to pull it on */
+function buildBoot(p, x, z, turn) {
+  const s = group(p, x, 0, z, turn), strap = (r, mat, points) => tube(s, r, mat, points, 4, 1);
+  loft(s, [[0.074, 0.075, 0, 0.025], [0.08, 0.082, 0.026, 0.025]], MAT.dark, 0, 0, -0.083); loft(s, [[0.096, 0.16, 0, 0.045], [0.1, 0.165, 0.026, 0.045]], MAT.dark, 0, 0, 0.07); loft(s, [[0.102, 0.29, 0, 0.048], [0.106, 0.294, 0.006, 0.048], [0.102, 0.29, 0.012, 0.048]], MAT.tan, 0, 0.022, 0.012);
+  loft(s, [[0.092, 0.272, 0, 0.045, 0, 0.012], [0.096, 0.268, 0.024, 0.046, 0, 0.01], [0.09, 0.236, 0.048, 0.044, 0, -0.006], [0.08, 0.176, 0.072, 0.038, 0, -0.034], [0.076, 0.13, 0.102, 0.036, 0, -0.056], [0.082, 0.122, 0.17, 0.038, 0, -0.06], [0.094, 0.134, 0.236, 0.044, 0, -0.062], [0.098, 0.138, 0.248, 0.046, 0, -0.062], [0.082, 0.12, 0.248, 0.04, 0, -0.062], [0.068, 0.096, 0.12, 0.034, 0, -0.058]], MAT.leather, 0, 0.032, 0);
+  loft(s, [[0.1, 0.096, 0, 0.046], [0.103, 0.096, 0.026, 0.046], [0.094, 0.086, 0.05, 0.042, 0, -0.008]], MAT.soot, 0, 0.034, 0.107);
+  const tongue = chunk(s, 0.046, 0.12, 0.01, MAT.soot, 0, 0.17, 0.004, 0.004); tongue.rotation.x = 0.12;
+  for (let i = 0; i < 5; i++) { const y = 0.125 + i * 0.03, q = [0.034, 0.013, 0.007, 0.009, 0.013][i], q2 = [0.013, 0.007, 0.009, 0.013, 0.016][i]; for (const e of [-1, 1]) { rod(s, 0.0028, MAT.lightwood, [e * 0.022, y, q], [-e * 0.022, y + 0.026, q2], 4); box(s, 0.007, 0.007, 0.004, MAT.brass, e * 0.024, y - 0.003, q - 0.003); } }
+  strap(0.003, MAT.lightwood, [[-0.02, 0.27, 0.018], [-0.045, 0.24, 0.03], [-0.03, 0.2, 0.026]]); strap(0.003, MAT.lightwood, [[0.02, 0.27, 0.018], [0.04, 0.22, 0.034], [0.05, 0.17, 0.024]]);
+  strap(0.004, MAT.tan, [[-0.012, 0.262, -0.13], [-0.01, 0.3, -0.136], [0.01, 0.3, -0.136], [0.012, 0.262, -0.13]]);
+}
+/* Long winter coat on a hook (x, y = the hook). The cloth is one skin: narrow at the neck, wide shoulders, soft folds at the hem. */
+function buildCoat(p, x, y, z) {
+  const c = group(p, x, y, z), n = 20;
+  const cloth = (rows, mat) => skin(c, rows.map(([h, w, d, fold = 0, ox = 0, oz = 0]) => Array.from({ length: n }, (_, k) => { const a = k / n * Math.PI * 2, r = 1 + (k % 2 ? -fold : fold); return [ox + Math.cos(a) * w * r, h, oz + Math.sin(a) * d * r]; })), mat, 0, 0, 0);
+  cloth([[-1.12, 0.225, 0.085, 0.11], [-1.1, 0.23, 0.088, 0.11], [-0.78, 0.2, 0.08, 0.07], [-0.46, 0.178, 0.074, 0.02], [-0.24, 0.188, 0.078], [-0.14, 0.19, 0.07], [-0.09, 0.15, 0.058], [-0.055, 0.075, 0.05]], MAT.felt);
+  for (const s of [-1, 1]) {                             // sleeves hang a little forward, with a wide cuff and a button
+    cloth([[-0.8, 0.044, 0.05, 0, s * 0.262, 0.03], [-0.62, 0.05, 0.056, 0.05, s * 0.256, 0.022], [-0.46, 0.053, 0.058, 0.07, s * 0.243, 0.01], [-0.26, 0.058, 0.064, 0, s * 0.212], [-0.15, 0.052, 0.058, 0, s * 0.178], [-0.1, 0.03, 0.04, 0, s * 0.14]], MAT.felt);
+    cloth([[-0.8, 0.052, 0.058, 0, s * 0.262, 0.03], [-0.7, 0.056, 0.062, 0, s * 0.259, 0.026]], MAT.dark); knobAt(c, 0.009, 0.006, MAT.brass, s * 0.262, -0.76, 0.088, 6);
+    const mirror = points => points.map(([a, b]) => [a * s, b]), flap = (points, y0, z0, lean) => { cut(group(c, 0, y0, z0), mirror(points), 0.012, MAT.dark, 0, 0, 0, 0.003).rotation.x = lean; };
+    flap([[0.004, -0.34], [0.03, -0.32], [0.105, -0.1], [0.075, -0.075], [0.095, -0.045], [0.05, 0], [0.03, -0.01]], -0.05, 0.063, -0.06);            // lapel with its notch
+    flap([[0.075, 0], [0.165, 0.015], [0.165, -0.035], [0.075, -0.05]], -0.6, 0.079, -0.04);                                                                // pocket
+    for (let i = 0; i < 3; i++) knobAt(c, 0.0125, 0.008, MAT.brass, s * 0.042, -0.43 - i * 0.12, 0.081 + i * 0.003, 7);
+  }
+  loft(c, [[0.15, 0.11, 0, OVAL], [0.18, 0.135, 0.01, OVAL], [0.15, 0.11, 0.055, OVAL], [0.12, 0.08, 0.055, OVAL], [0.1, 0.06, 0.015, OVAL]], MAT.dark, 0, -0.08, 0);      // collar
+  box(c, 0.006, 0.66, 0.006, MAT.black, 0.004, -1.1, 0.088).rotation.x = -0.02; tube(c, 0.004, MAT.black, [[-0.014, -0.035, -0.02], [-0.008, 0.01, -0.012], [0.008, 0.01, -0.012], [0.014, -0.035, -0.02]], 4, 1);
 }
 /* Cardboard box that somebody has already opened */
 function buildCarton(p, w, h, d, x, y, z, turn, open) {

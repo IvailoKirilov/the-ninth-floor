@@ -23,6 +23,7 @@ const ACTIONS = {
     drawer1: () => { slideDrawer('drawer1'); say('s_drawer1'); setTimeout(readNote('photo'), 500); },
     drawer2: () => { if (isSolved('drawer')) return slideDrawer('drawer2'); Sound.locked(); jiggle(W.drawer2); say('s_drawer2'); },      // empty now, but it still opens
     drawer3: () => { slideDrawer('drawer3'); say('s_drawer3'); setTimeout(readNote('torn'), 600); },
+    cabdoors: () => { Sound.locked(); jiggle(W.cabDoors); say('s_cabdoors'); },
     books: () => say('s_books'), ...forOtherBooks(() => { Sound.paper(); say('s_book1'); }),
     redbook: () => { if (!isSolved('book')) { Sound.click(); say('s_book1'); } },
     radio: () => { Sound.static(); Sound.voice(); say('s_radio'); },
@@ -400,7 +401,7 @@ function knockBricks() {
 }
 /* ---------- OPTIONAL: the call (mousedown on the receiver, hold it, mouseup too early cuts the line) ---------- */
 const CALL = { seconds: 8, lines: [[0.6, 'call1'], [4.6, 'call2']] };
-function ringPhone(vol) { const at = W.phone38.getWorldPosition(new THREE.Vector3()); for (let i = 0; i < 12; i++) Sound.play('pop', { vol: vol * (i % 2 ? 0.7 : 1), rate: i % 2 ? 2.6 : 3.1, delay: i * 0.07 + (i > 5 ? 0.35 : 0), vary: 0, at }); tween(1.1, k => { if (!game.call) W.receiver.rotation.z = Math.sin(k * 60) * 0.05 * (1 - k); }); }
+function ringPhone(vol) { const at = W.phone38.getWorldPosition(new THREE.Vector3()); Sound.ring(vol, at); tween(1.1, k => { if (!game.call) W.receiver.rotation.z = Math.sin(k * 60) * 0.05 * (1 - k); }); }
 function pickUp() {
   if (!canSolve('call38')) return;
   game.call = { time: 0, line: 0 }; player.lookLocked = true; player.keys.clear(); Sound.click(); W.receiver.position.y = 0.3; W.receiver.rotation.z = 0.5;
