@@ -58,7 +58,7 @@ function updateRide(dt) {
     const facing = camera.getWorldDirection(new THREE.Vector3()).dot(new THREE.Vector3(9.21 - RIDE.x, 1.5 - EYE, -3.55 - RIDE.z).normalize());
     if (facing > 0.86) r.looked += dt; else if (r.looked > 0.5) r.looked = 9;
     if (r.looked < 1.7 && r.time < 8) return;
-    flicker(() => { r.guests = false; Sound.thud(); }); r.seen = r.looked > 0; next('alone');
+    flicker(() => { r.guests = false; }); r.seen = r.looked > 0; next('alone');
   } else if (r.step === 'alone' && r.time > 1.5) { say(r.seen ? 'r_gone' : 'r_nobody'); next('eight'); }
   else if (r.step === 'eight' && r.floor === 7 && r.time > 2.4) { floor(8); say('r_eight'); }
   else if (r.step === 'eight' && r.time > 5.6) { game.quake = 0.8; game.blackout = 0.5; Sound.play('metal', { vol: 0.5 }); next('past'); }
@@ -69,7 +69,7 @@ function updateRide(dt) {
 
 /* Used at the end of the ride and by the key E. */
 function endRide() {
-  const r = game.ride; if (!r) return; game.ride = null; game.busy = true; game.mode = 'play'; Sound.play('thud', { vol: 0.5 });
+  const r = game.ride; if (!r) return; game.ride = null; game.busy = true; game.mode = 'play';
   $('dark').classList.add('on'); $('ridekeys').hidden = true; $('say').classList.remove('on');
   doorsAt(0); drawFloor('-'); game.cabinOn = false; game.quake = game.blackout = 0; game.flick = null; W.living.visible = true; for (const o of r.hidden) o.visible = true;
   W.selfParts.head.visible = true; W.faceHead.visible = false; drawPass(null);

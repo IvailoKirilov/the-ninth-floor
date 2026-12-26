@@ -46,9 +46,9 @@ const ACTIONS = {
     fdoor: () => { if (isSolved('frontdoor')) swingDoor('fdoor'); else if (!solve('frontdoor')) { Sound.locked(); say('s_fdoor'); } },
     mail: () => openMail(),
     crankbox: placeCrank,
-    rings: () => (isSolved('crank') ? openRings() : (Sound.thud(), say('s_ringsOff'))),
+    rings: () => (isSolved('crank') ? openRings() : (Sound.dull(), say('s_ringsOff'))),
     liftdoor: () => { if (!isSolved('rings')) { Sound.metal(); say('s_liftShut'); } },
-    gate: () => { if (isSolved('stairs')) return swingDoor('gate'); if (solve('stairs')) return; Sound.play('gate', { vol: 0.35 }); say('s_gate'); },
+    gate: () => { if (isSolved('stairs')) return swingDoor('gate'); if (solve('stairs')) return; Sound.locked(); say('s_gate'); },
     bricks: knockBricks, receiver: () => { if (isSolved('call38')) say('s_called'); },
     mirror: () => { inspect('mirror'); if (!once('s_three')) say('b_cabin'); addNote('cabin'); },
     // Hiding places. In two of them there is a memory (hunt.js).
@@ -332,7 +332,7 @@ function swingDoor(id) {
   const d = W.doors[id], wasShut = game.shut.includes(id), to = wasShut ? d.open : d.shut;
   if (Math.abs(d.leaf.rotation.y - (wasShut ? d.shut : d.open)) > 0.01) return;                 // it is still moving
   game.shut = wasShut ? game.shut.filter(x => x !== id) : [...game.shut, id]; save();
-  if (id === 'gate') Sound.play('gate', { vol: 0.5 }); else if (wasShut) Sound.door(); else { Sound.creak(); Sound.play('thud', { vol: 0.5, rate: 1.2, delay: 0.75 }); }
+  Sound.hinge(!wasShut, id === 'gate');
   move(d.leaf.rotation, 'y', to, 0.9);
 }
 
@@ -393,8 +393,8 @@ function pullLever() {
 
 /* ---------- OPTIONAL: the bricks in front of flat 38 (three knocks, one for every neighbour) ---------- */
 function knockBricks() {
-  if (!allMemories()) { Sound.thud(); return say('s_wall'); }
-  if (!canSolve('wall38')) { Sound.thud(); return say('s_wallLater'); }
+  if (!allMemories()) { Sound.dull(); return say('s_wall'); }
+  if (!canSolve('wall38')) { Sound.dull(); return say('s_wallLater'); }
   Sound.play('knock', { vol: 0.8 }); say(t('n_' + ANSWERS.boarding[game.wallKnocks]) + '…', true);                  // looking away starts the count again (mouseout)
   if (++game.wallKnocks === ANSWERS.boarding.length) solve('wall38');
 }

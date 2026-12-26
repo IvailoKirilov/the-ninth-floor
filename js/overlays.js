@@ -285,7 +285,7 @@ function openRings() {
   function play() {
     if (playing) return; 
     setTimeout(() => {
-      const soft = muffled; muffled = false; if (soft) setTimeout(() => Sound.thud(), wave.length * 260);
+      const soft = muffled; muffled = false; if (soft) setTimeout(() => Sound.dull(), wave.length * 260);
       if (!wave.length) return; const heard = wave; wave = []; busy(true); showOrder(null); mine.played.push(heard); save();
       heard.forEach((n, i) => setTimeout(() => { Sound.chime(n); const r = rings[n - 1]; r.classList.add('lit'); setTimeout(() => r.classList.remove('lit'), 420); }, i * 260));
       setTimeout(() => {

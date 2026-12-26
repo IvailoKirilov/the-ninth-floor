@@ -92,7 +92,10 @@ const Sound = {
   locked() { this.play('locked', { vol: 0.6 }); },
   drawer() { this.play('drawer', { vol: 0.7 }); },
   creak() { this.play('creak', { vol: 0.6 }); },
-  door() { this.play('doorOpen', { vol: 0.6 }); this.play('creak', { vol: 0.5, delay: 0.4, rate: 0.8 }); },
+  door() { this.play('doorOpen', { vol: 0.6 }); this.play('creak', { vol: 0.5, delay: 0.4, rate: 0.8 }); },      // only when a door opens for the first time
+  /* A door you open and close yourself: hinges, and a small click of the latch when it shuts. No slam. */
+  hinge(shuts, iron) { this.play(iron ? 'squeak' : 'creak', { vol: iron ? 0.3 : 0.4, vary: 0.12 }); if (shuts) this.play('key', { vol: 0.3, rate: 0.7, delay: 0.85 }); },
+  dull() { this.play('place', { vol: 0.22, rate: 0.6 }); },
   metal() { this.play('metal', { vol: 0.5 }); },
   paper() { this.play('paper', { vol: 0.6 }); },
   place() { this.play('place', { vol: 0.7 }); },
