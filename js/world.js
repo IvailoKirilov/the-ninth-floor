@@ -489,7 +489,7 @@ function buildLanding() {
   for (let i = 1; i <= 4; i++) {
     const m = material({ color: 0x7a5f30, emissive: 0xffa030, emissiveIntensity: 0, shiny: 0.5 }), r = 0.29 - i * 0.058, up = 0.008 + i * 0.011; W.ringMeshes.push(m);
     if (i === 4) lathe(rs, [[0.044, 0], [0.044, up], [0.034, up + 0.012], [0.012, up + 0.02]], m, 0, 0.42, 0.053, 12, { lie: true });
-    else lathe(rs, [[r - 0.02, 0], [r - 0.02, up], [r - 0.012, up + 0.01], [r + 0.008, up + 0.008], [r + 0.017, up - 0.004], [r + 0.017, 0]], m, 0, 0.42, 0.053, 24, { lie: true });
+    else lathe(rs, [[r + 0.017, 0], [r + 0.017, up - 0.004], [r + 0.008, up + 0.008], [r - 0.012, up + 0.01], [r - 0.02, up], [r - 0.02, 0]], m, 0, 0.42, 0.053, 24, { lie: true, caps: false });      // open at the back, or four discs would lie in one plane
   }
   for (let i = 0; i < 3; i++) box(rs, 0.15, 0.007, 0.005, MAT.black, -0.17, 0.045 + i * 0.022, 0.05); for (const x of [0.06, 0.13, 0.2]) { lathe(rs, [[0.024, 0], [0.024, 0.006], [0.017, 0.01], [0.015, 0.026], [0.01, 0.028]], MAT.black, x, 0.067, 0.049, 8, { lie: true }); box(rs, 0.004, 0.014, 0.003, MAT.bone, x, 0.066, 0.078); }
   for (const x of [-0.2, 0, 0.2]) { lathe(rs, [[0.032, 0], [0.036, 0.008], [0.022, 0.018], [0.034, 0.028], [0.034, 0.036], [0.02, 0.046], [0.028, 0.056], [0.028, 0.064], [0.01, 0.074]], MAT.bone, x, 0.738, 0, 8); tube(rs, 0.008, MAT.black, [[x, 0.8, 0], [x, 0.9, -0.01], [x * 0.4, 1.02, -0.03], [x * 0.4, 1.32, -0.03]], 5, 2); }
