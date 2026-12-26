@@ -116,7 +116,7 @@ function material(options = {}) {
 const MAT = {};
 function createMaterials() {
   const add = (name, map, extra) => { MAT[name] = material({ map: TX[map], ...extra }); };
-  add('wallpaper', 'wallpaper'); add('parquet', 'parquet', { shiny: 0.13 }); add('ceiling', 'ceiling'); add('concrete', 'concrete');
+  add('wallpaper', 'wallpaper'); add('parquet', 'parquet', { shiny: 0.13 }); add('ceiling', 'ceiling'); add('ceilLiving', 'ceilLiving'); add('ceilKitchen', 'ceilKitchen', { shiny: 0.16 }); add('ceilBath', 'ceilBath'); add('ceilLanding', 'ceilLanding'); add('floorBath', 'floorBath', { shiny: 0.3 }); add('floorLanding', 'floorLanding', { shiny: 0.2 }); add('concrete', 'concrete');
   add('wood', 'wood', { shiny: 0.14 }); add('lightwood', 'lightwood', { shiny: 0.06 }); add('door', 'doorpaint', { shiny: 0.1 });
   add('tiles', 'tiles', { shiny: 0.28 }); add('lino', 'lino', { shiny: 0.12 }); add('landing', 'landing', { shiny: 0.12 }); add('terrazzo', 'terrazzo', { shiny: 0.15 });
   add('cabin', 'cabin', { shiny: 0.16 }); add('liftDoor', 'liftDoor', { shiny: 0.3 }); add('cabinTop', 'cabinTop', { shiny: 0.1 });
@@ -219,7 +219,7 @@ function showNeighbour(x, z, lookX, lookZ) { const n = W.neighbour; game.ghostSe
 
 /* ---------- LIVING ROOM ---------- */
 function buildLiving() {
-  const g = room('living', -3, -2.5, 3, 2.5, { floor: MAT.parquet, ceiling: MAT.ceiling, wall: MAT.wallpaper, skirting: MAT.wood }, { e: [[0.95, 1.85, 2.1]], w: [[-0.1, 1.1, 2.1, 0.95]] });
+  const g = room('living', -3, -2.5, 3, 2.5, { floor: MAT.parquet, ceiling: MAT.ceilLiving, wall: MAT.wallpaper, skirting: MAT.wood }, { e: [[0.95, 1.85, 2.1]], w: [[-0.1, 1.1, 2.1, 0.95]] });
   const R = 'room-living';
   const rug = picture(g, 1.7, 2.3, TX.rug, 0, 0.012, 0.1); rug.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
 
@@ -278,7 +278,7 @@ function buildLiving() {
 
   // Portrait and wall rug above the sofa
   const pic = group(g, 0, 1.3, 2.488, FACE.north); interactive('painting', R, pic, { reach: 4 });
-  W.portrait = makeTexture(256, 320, (c, w, h) => drawPortrait(c, w, h, false), 0.72 * PAINTED * 1.25, 0.9 * PAINTED * 1.25);
+  W.portrait = makeTexture(256, 320, (c, w, h) => drawPortrait(c, w, h, false), 0.72 * PAINTED, 0.9 * PAINTED);
   W.look = { painting: null }; W.look.painting = picture(pic, 0.72, 0.9, W.portrait, 0, 0.45, 0.02); moulding(pic, 0.72, 0.9, 0.065, MAT.wood, 0, 0, -0.008, 0.055); moulding(pic, 0.7, 0.88, 0.028, MAT.gilt, 0, 0.01, 0.0, 0.036);
   buildTapestry(g, -1.85, 2.2, 2.49);
 
@@ -313,7 +313,7 @@ function buildLiving() {
 }
 /* ---------- KITCHEN ---------- */
 function buildKitchen() {
-  const g = room('kitchen', 3.2, -2.5, 7.2, 2.5, { floor: MAT.lino, ceiling: MAT.ceiling, wall: MAT.tiles, skirting: MAT.dark }, { w: [[0.95, 1.85, 2.1]], e: [[0.95, 1.85, 2.1]], s: [[5.95, 6.85, 2.1]] });
+  const g = room('kitchen', 3.2, -2.5, 7.2, 2.5, { floor: MAT.lino, ceiling: MAT.ceilKitchen, wall: MAT.tiles, skirting: MAT.dark }, { w: [[0.95, 1.85, 2.1]], e: [[0.95, 1.85, 2.1]], s: [[5.95, 6.85, 2.1]] });
   const R = 'room-kitchen';
   // Fridge
   const fr = group(g, 3.6, 0, -2.14); interactive('fridge', R, fr, { power: true }); block(3.2, -2.5, 3.95, -1.8);
@@ -419,7 +419,7 @@ function buildCrank(g) { box(g, 0.24, 0.025, 0.03, MAT.chrome, 0, 0, 0); const a
 /* ---------- BATHROOM ---------- */
 function buildBath() {
   const old = material({ map: TX.tiles, color: 0xe0b3a0, shiny: 0.25 });
-  const g = room('bath', 4.6, 2.7, 7.2, 5.3, { floor: MAT.terrazzo, ceiling: MAT.ceiling, wall: old }, { n: [[5.95, 6.85, 2.1]] });
+  const g = room('bath', 4.6, 2.7, 7.2, 5.3, { floor: MAT.floorBath, ceiling: MAT.ceilBath, wall: old }, { n: [[5.95, 6.85, 2.1]] });
   const R = 'room-bath';
   // Bathtub full of black water
   const tub = group(g, 4.98, 0, 4.3); interactive('tub', R, tub); block(4.6, 3.4, 5.36, 5.2);
@@ -451,7 +451,7 @@ function buildBath() {
 /* ---------- LANDING + LIFT ---------- */
 const drawWallChalk = (c, w, h) => drawChalk(c, w, h, false);            // it has letters and a word, so main.js draws it again when the language changes
 function buildLanding() {
-  const g = room('landing', 7.4, -2.5, 12.4, 2.5, { floor: MAT.terrazzo, ceiling: MAT.concrete, wall: MAT.landing }, { w: [[0.95, 1.85, 2.1]], n: [[9.5, 10.5, 2.05]], s: [[11.2, 12.2, 2.2]] });
+  const g = room('landing', 7.4, -2.5, 12.4, 2.5, { floor: MAT.floorLanding, ceiling: MAT.ceilLanding, wall: MAT.landing }, { w: [[0.95, 1.85, 2.1]], n: [[9.5, 10.5, 2.05]], s: [[11.2, 12.2, 2.2]] });
   const R = 'room-landing';
   const sign = (text, size, color, px = 28) => makeTexture(128, 128, c => { c.font = `${size}px "Oranienbaum", serif`; c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 64, 66); }, px, px);
   const nine = picture(g, 0.9, 0.9, sign('9', 120, '#6d1a12', 0.9 * SURFACE), 12.39, 1.75, 1.45, { transparent: true }); nine.rotation.y = FACE.west;

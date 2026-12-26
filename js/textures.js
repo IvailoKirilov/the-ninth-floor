@@ -214,6 +214,8 @@ function createTextures() {
   const was = seed; seed = 1710905256;
   TX.pipe = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#68706c'); stains(g, w, h, 7, '90,46,18', 0.36, 0.16); carve(g, 0.004); drips(g, w, h, 8, '92,44,14'); grain(g, w, h, 20); });
   seed = was;
+  /* A ceiling of its own for every room. (The same seed trick, so nothing else in the game moves.) */
+  { const keep = seed; seed = 4711; paintCeilings(); seed = keep; }
   TX.safe = surface(1, 128, 128, (g, w, h) => { steel(g, w, h, '#33443f', '128,150,138', 4); for (let i = 0; i < 260; i++) { g.fillStyle = rnd() > 0.5 ? 'rgba(130,152,140,.13)' : 'rgba(0,0,0,.16)'; g.fillRect(rnd() * w, rnd() * h, 2, 2); } });      // hammered paint
   // The same wood as TX.wood, but the grain runs up: for doors and posts
   TX.woodUp = surface(1, 128, 128, (g, w, h) => {
@@ -286,6 +288,61 @@ function createTextures() {
   TX.plain = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#d6d6d6'); stains(g, w, h, 9, '60,50,40', 0.3, 0.16); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,255,255' : '30,25,20'},.22)`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 10, 2); } grain(g, w, h, 60); });
   TX.gingham = surface(0.4, 64, 64, (g, w, h) => { fill(g, w, h, '#c9c0a6'); g.fillStyle = 'rgba(122,30,22,.42)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 16, 0, 8, h); g.fillRect(0, i * 16, w, 8); } stains(g, w, h, 5, '60,40,20', 0.3); grain(g, w, h, 24); });
   TX.cloth = surface(0.5, 64, 64, (g, w, h) => { fill(g, w, h, '#c8c8c8'); for (let y = 0; y < h; y += 4) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, w, 2); } carve(g, 0.005); stains(g, w, h, 4, '20,15,10', 0.4); grain(g, w, h, 60); });
+}
+
+/* Living room: old plaster with a painted square and a border. Kitchen: varnished boards. Bathroom: paint that peels off above the steam.
+   Landing: slabs of raw concrete, with the marks of the planks they were poured on. */
+function paintCeilings() {
+  const crack = (g, r, x, y, dir, n) => { for (let i = 0; i < n; i++) { const X = x + Math.cos(dir) * 11, Y = y + Math.sin(dir) * 11; for (const [c, color, wide] of [[g, 'rgba(34,26,16,.75)', 1.6], [r, '#202020', 3]]) { c.strokeStyle = color; c.lineWidth = wide; c.beginPath(); c.moveTo(x, y); c.lineTo(X, Y); c.stroke(); } x = X; y = Y; dir += (rnd() - 0.5) * 1.1; } };
+  const blob = (c, x, y, size, color) => { c.fillStyle = color; c.beginPath(); for (let k = 0; k < 11; k++) { const a = k / 11 * 6.283, q = size * (0.55 + rnd() * 0.6); c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); };
+  /* A picture that must fit one room: the texture starts at x = 0, z = 0 of the building, so the drawing is moved to where the room is. */
+  const moveTo = (dx, dy, ...list) => { for (const { canvas: c } of list) { const copy = document.createElement('canvas'), q = c.getContext('2d'); copy.width = c.width; copy.height = c.height; copy.getContext('2d').drawImage(c, 0, 0); for (const x of [dx - c.width, dx]) for (const y of [dy - c.height, dy]) q.drawImage(copy, x, y); } };
+  // One picture for the whole ceiling, 6 x 5 metres: the frame follows the walls, the rose sits above the lamp
+  TX.ceilLiving = surface(6, 768, 768, (g, w, H6) => {
+    const h = 640, top = 64; fill(g, w, H6, '#857a5e'); g.save(); g.translate(0, top); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '150,138,108' : '92,80,56'},.14)`; g.fillRect(rnd() * w, rnd() * h, 10 + rnd() * 40, 4 + rnd() * 9); }
+    const r = carve(g, 0.03, '#9a9a9a'); r.save(); r.translate(0, top); const rail = (d, t, light, high) => { g.lineWidth = t; r.lineWidth = t; g.strokeStyle = light; r.strokeStyle = high; for (const c of [g, r]) c.strokeRect(d, d, w - 2 * d, h - 2 * d); };
+    rail(52, 22, '#6a4a30', '#8a8a8a'); rail(70, 10, '#a89a72', '#ffffff'); rail(76, 3, '#4a3d28', '#404040'); rail(36, 6, '#a89a72', '#ffffff');
+    for (const [x, y] of [[70, 70], [w - 70, 70], [70, h - 70], [w - 70, h - 70]]) { blob(g, x, y, 1, '#a89a72'); for (const [c, color] of [[g, '#a89a72'], [r, '#ffffff']]) { c.fillStyle = color; c.beginPath(); c.moveTo(x - 22, y); c.lineTo(x, y - 22); c.lineTo(x + 22, y); c.lineTo(x, y + 22); c.fill(); } }
+    for (let k = 0; k < 12; k++) for (const [c, color, dark] of [[g, '#a89a72', '#5c4e33'], [r, '#ffffff', '#505050']]) { c.save(); c.translate(w / 2, h / 2); c.rotate(k * Math.PI / 6); c.fillStyle = dark; c.beginPath(); c.ellipse(52, 0, 28, 14, 0, 0, 7); c.fill(); c.fillStyle = color; c.beginPath(); c.ellipse(50, 0, 24, 10, 0, 0, 7); c.fill(); c.restore(); }
+    for (const [c, color] of [[g, '#a89a72'], [r, '#ffffff']]) { c.strokeStyle = color; c.lineWidth = 9; c.beginPath(); c.arc(w / 2, h / 2, 92, 0, 7); c.stroke(); }
+    for (let i = 0; i < 5; i++) crack(g, r, w * (0.15 + rnd() * 0.7), h * (0.15 + rnd() * 0.7), rnd() * 6, 8); stains(g, w, h, 6, '70,46,16', 0.3); g.restore(); r.restore(); moveTo(w / 2, H6 / 2, g, r); grain(g, w, H6, 14);
+  });
+  TX.ceilKitchen = surface(1.6, 256, 256, (g, w, h) => {
+    const r = carve(g, 0.016, '#000000');
+    for (let i = 0; i < 16; i++) { const x = i * 16, v = rnd() * 16; g.fillStyle = `rgb(${124 + v},${118 + v},${92 + v})`; g.fillRect(x, 0, 16, h); g.fillStyle = '#3a3424'; g.fillRect(x, 0, 3, h); r.fillStyle = '#e8e8e8'; r.fillRect(x + 3, 0, 13, h); for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(70,54,24,.3)'; g.fillRect(x + 4 + rnd() * 10, rnd() * h, 1.5, 20 + rnd() * 70); } const y = (i * 97) % h; g.fillStyle = '#3a3424'; g.fillRect(x, y, 16, 3); r.fillStyle = '#000'; r.fillRect(x, y, 16, 3); }
+    stains(g, w, h, 6, '74,48,12', 0.32); grain(g, w, h, 12);
+  });
+  TX.ceilBath = surface(2.6, 384, 384, (g, w, h) => {
+    fill(g, w, h, '#93998a'); stains(g, w, h, 5, '60,66,40', 0.25); const r = carve(g, 0.018, '#f0f0f0');
+    for (let i = 0; i < 9; i++) { const x = 40 + rnd() * (w - 80), y = 40 + rnd() * (h - 80), size = 16 + rnd() * 34; seed += 1; const s = seed; blob(g, x + 2, y + 3, size * 1.12, '#b7bba8'); seed = s; blob(g, x, y, size, '#565248'); seed = s; blob(r, x, y, size, '#303030'); }      // peeled off: light rim, grey plaster under it
+    for (let i = 0; i < 340; i++) { const corner = i % 4, far = Math.pow(rnd(), 2) * 130, a = rnd() * 1.57, x = Math.cos(a) * far, y = Math.sin(a) * far; g.fillStyle = `rgba(22,28,16,${0.25 + rnd() * 0.4})`; g.fillRect(corner % 2 ? w - x : x, corner > 1 ? h - y : y, 3 + rnd() * 5, 3 + rnd() * 5); }      // mould grows from the corners
+    for (let i = 0; i < 3; i++) crack(g, r, rnd() * w, rnd() * h, rnd() * 6, 7); moveTo(w * 0.769, h * 0.962, g, r); grain(g, w, h, 14);
+  });
+  TX.ceilLanding = surface(2.5, 384, 384, (g, w, h) => {
+    fill(g, w, h, '#5f5d56'); const r = carve(g, 0.022, '#b0b0b0');
+    for (let i = 0; i < 12; i++) { const v = Math.floor(rnd() * 26); g.fillStyle = `rgba(${70 + v},${68 + v},${60 + v},.75)`; g.fillRect(0, i * 32, w, 30); r.fillStyle = `rgb(${165 + v * 2},${165 + v * 2},${165 + v * 2})`; r.fillRect(0, i * 32, w, 30); g.fillStyle = 'rgba(20,18,14,.4)'; g.fillRect(0, i * 32 + 30, w, 2); }      // planks
+    for (const c of [g, r]) { c.fillStyle = c === g ? '#1c1a16' : '#000'; c.fillRect(0, 0, 7, h); c.fillRect(0, 0, w, 7); } g.fillStyle = 'rgba(150,146,130,.4)'; g.fillRect(7, 0, 3, h); g.fillRect(0, 7, w, 3);                            // joint between two slabs
+    for (let i = 0; i < 46; i++) { const x = rnd() * w, y = rnd() * h, q = 2 + rnd() * 6; r.fillStyle = '#202020'; r.fillRect(x, y, q, q); g.fillStyle = 'rgba(20,18,14,.6)'; g.fillRect(x, y, q, q); }
+    for (const [x, y] of [[90, 250], [270, 120]]) { blob(g, x, y, 34, '#38332b'); blob(r, x, y, 30, '#000'); for (let k = -1; k < 2; k++) { g.fillStyle = '#6b3a1c'; g.fillRect(x - 28, y + k * 12, 56, 3); r.fillStyle = '#909090'; r.fillRect(x - 28, y + k * 12, 56, 4); } }                                               // iron bars show where the concrete fell off
+    stains(g, w, h, 7, '20,18,12', 0.3); grain(g, w, h, 20);
+  });
+  // Floors. Bathroom: light eight-sided tiles with small dark squares between their corners. Landing: slabs of terrazzo between strips of brass
+  TX.floorBath = surface(1.5, 384, 384, (g, w, h) => {
+    fill(g, w, h, '#2b2c28'); const r = carve(g, 0.008, '#000000');
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const X = x * 48, Y = y * 48, v = rnd() * 22, c = 14, tone = rnd() > 0.93 ? `rgb(${70 + v},${72 + v},${64 + v})` : `rgb(${110 + v},${115 + v},${102 + v})`;
+      for (const [q, color] of [[g, tone], [r, '#e0e0e0']]) { q.fillStyle = color; q.beginPath(); for (const [a, b] of [[c, 2], [46 - c, 2], [46, c], [46, 46 - c], [46 - c, 46], [c, 46], [2, 46 - c], [2, c]]) q.lineTo(X + a, Y + b); q.fill(); }
+    }
+    for (let y = 0; y <= 8; y++) for (let x = 0; x <= 8; x++) for (const [q, color] of [[g, '#5b2a22'], [r, '#c8c8c8']]) { q.fillStyle = color; q.beginPath(); q.moveTo(x * 48 - 10, y * 48); q.lineTo(x * 48, y * 48 - 10); q.lineTo(x * 48 + 10, y * 48); q.lineTo(x * 48, y * 48 + 10); q.fill(); }
+    stains(g, w, h, 7, '40,30,14', 0.34); grain(g, w, h, 12);
+  });
+  TX.floorLanding = surface(2, 512, 512, (g, w, h) => {
+    const field = (x, y, color) => { g.save(); g.beginPath(); g.rect(x, y, 256, 256); g.clip(); g.fillStyle = color; g.fillRect(x, y, 256, 256); for (let i = 0; i < 620; i++) { const a = x + rnd() * 256, b = y + rnd() * 256, q = 3 + rnd() * 6; g.fillStyle = ['#857f6d', '#2f2c27', '#9a917c', '#6b3f30', '#4c5a50'][i % 5]; g.beginPath(); g.moveTo(a, b); g.lineTo(a + q, b + q * 0.3); g.lineTo(a + q * 0.7, b + q); g.lineTo(a - q * 0.2, b + q * 0.7); g.fill(); } g.restore(); };
+    field(0, 0, '#5a564b'); field(256, 256, '#5a564b'); field(256, 0, '#4a3b34'); field(0, 256, '#4a3b34');
+    const r = carve(g, 0.009, '#d8d8d8'); for (const at of [0, 256]) for (const [c, dark, light] of [[g, '#1f1b14', '#8a6f38'], [r, '#000000', '#ffffff']]) { c.fillStyle = dark; c.fillRect(at, 0, 14, h); c.fillRect(0, at, w, 14); c.fillStyle = light; c.fillRect(at + 4, 0, 7, h); c.fillRect(0, at + 4, w, 7); }
+    crack(g, r, 60, 40, 0.7, 13); crack(g, r, 330, 480, -1.2, 10); for (const [x, y, z] of [[262, 250, 26], [120, 170, 15], [420, 340, 19]]) { blob(g, x, y, z, '#2a251d'); blob(r, x, y, z * 0.9, '#000'); }      // broken places
+    stains(g, w, h, 8, '14,11,7', 0.36); grain(g, w, h, 10);
+  });
 }
 
 /* ---- Pictures that depend on CONFIG (these are the clues) ---- */
