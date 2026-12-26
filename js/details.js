@@ -58,17 +58,17 @@ function buildLocker(parent, roomId, x, z, ry) {
   box(c, w - 0.04, 0.07, 0.012, MAT.black, 0, 0.012, f + 0.004);                                     // dark gap under the doors
   for (const s of [-1, 1]) {
     const cx = s * w / 4; for (const [y, tall] of [[0.52, 0.4], [1, 0]]) if (tall) loft(group(c, cx, y + tall / 2, f + 0.014), [[0.3, tall, 0, 0.02], [0.27, tall - 0.03, 0.012, 0.02]], mat, 0, 0, 0, { round: 2, lie: true });      // pressed panel
-    for (let i = 0; i < 4; i++) { const y = 0.19 + i * 0.062; prism(c, [[0, 0], [0.02, 0.004], [0.02, 0.012], [0, 0.034]], 0.22, mat, cx, y, f + 0.014); box(c, 0.21, 0.006, 0.004, MAT.black, cx, y - 0.005, f + 0.015); }      // louvres
+    for (let i = 0; i < 3; i++) { const y = 0.2 + i * 0.078; prism(c, [[0, 0], [0.02, 0.004], [0.02, 0.012], [0, 0.034]], 0.22, mat, cx, y, f + 0.014); box(c, 0.21, 0.006, 0.004, MAT.black, cx, y - 0.005, f + 0.015); }      // louvres
     border(c, 0.36, 0.64, 0.018, mat, cx, 1.18, f + 0.018, 0.012);
-    for (const y of [0.24, 1, 1.66]) { cyl(c, 0.011, 0.011, 0.1, MAT.chrome, s * (w / 2 + 0.003), y, f + 0.02, 6); }
+    for (const y of [0.24, 1, 1.66]) { cyl(c, 0.011, 0.011, 0.1, MAT.chrome, s * (w / 2 + 0.003), y, f + 0.02, 5); }
   }
   // Card holder, handle, hasp and padlock
   box(c, 0.12, 0.062, 0.004, MAT.black, -0.2, 1.05, f + 0.017); box(c, 0.105, 0.046, 0.004, MAT.paper, -0.2, 1.058, f + 0.02);
-  chunk(c, 0.045, 0.15, 0.008, MAT.black, 0.085, 0.86, f + 0.019, 0.003); tube(c, 0.009, MAT.chrome, [[0.085, 0.885, f + 0.02], [0.085, 0.9, f + 0.05], [0.085, 0.97, f + 0.05], [0.085, 0.985, f + 0.02]], 5, 1);
-  for (const k of [-0.1, 0.07]) chunk(c, 0.055, 0.07, 0.008, MAT.chrome, k, 1.065, f + 0.02, 0.003); chunk(c, 0.17, 0.04, 0.008, MAT.chrome, -0.02, 1.08, f + 0.03, 0.003); for (const [bx, by] of [[-0.115, 1.075], [-0.115, 1.122], [0.085, 1.075], [0.085, 1.122]]) knobAt(c, 0.006, 0.006, MAT.black, bx, by, f + 0.026, 5);
-  tube(c, 0.006, MAT.chrome, [[0.045, 1.115, f + 0.03], [0.045, 1.115, f + 0.055], [0.045, 1.085, f + 0.055], [0.045, 1.085, f + 0.03]], 5, 1);      // the staple the lock hangs on
-  const lock = group(c, 0.045, 0.965, f + 0.05); lock.rotation.z = -0.16; loft(lock, [[0.09, 0.034, 0, 0.012], [0.1, 0.042, 0.012, 0.014], [0.1, 0.042, 0.066, 0.014], [0.086, 0.034, 0.078, 0.012]], MAT.brass, 0.012, 0, 0); knobAt(lock, 0.009, 0.004, MAT.black, 0.012, 0.03, 0.022, 7); box(lock, 0.005, 0.016, 0.004, MAT.black, 0.012, 0.01, 0.022);
-  tube(lock, 0.0085, MAT.chrome, [[0.042, 0.07, 0], [0.042, 0.135, 0], [0.012, 0.165, 0], [-0.02, 0.135, 0], [-0.02, 0.105, 0]], 6, 2);                // open: one leg is out of the body
+  chunk(c, 0.045, 0.15, 0.008, MAT.black, 0.085, 0.86, f + 0.019, 0.003); tube(c, 0.009, MAT.chrome, [[0.085, 0.885, f + 0.02], [0.085, 0.9, f + 0.05], [0.085, 0.97, f + 0.05], [0.085, 0.985, f + 0.02]], 4, 1);
+  for (const k of [-0.1, 0.07]) chunk(c, 0.055, 0.07, 0.008, MAT.chrome, k, 1.065, f + 0.02, 0.003); chunk(c, 0.17, 0.04, 0.008, MAT.chrome, -0.02, 1.08, f + 0.03, 0.003); for (const bx of [-0.115, 0.085]) box(c, 0.01, 0.01, 0.004, MAT.black, bx, 1.094, f + 0.026);
+  tube(c, 0.006, MAT.chrome, [[0.045, 1.115, f + 0.03], [0.045, 1.115, f + 0.055], [0.045, 1.085, f + 0.055], [0.045, 1.085, f + 0.03]], 4, 1);      // the staple the lock hangs on
+  const lock = group(c, 0.045, 0.965, f + 0.05); lock.rotation.z = -0.16; loft(lock, [[0.09, 0.034, 0, 0.012], [0.1, 0.042, 0.012, 0.014], [0.1, 0.042, 0.066, 0.014], [0.086, 0.034, 0.078, 0.012]], MAT.brass, 0.012, 0, 0, { round: 2 }); knobAt(lock, 0.009, 0.004, MAT.black, 0.012, 0.03, 0.022, 6); box(lock, 0.005, 0.016, 0.004, MAT.black, 0.012, 0.01, 0.022);
+  tube(lock, 0.0085, MAT.chrome, [[0.042, 0.07, 0], [0.042, 0.135, 0], [0.012, 0.165, 0], [-0.02, 0.135, 0], [-0.02, 0.105, 0]], 5, 1);                // open: one leg is out of the body
   return c;
 }
 /* Cloth that hangs in folds: a zigzag of narrow strips from a to b (along z when side = 'z'). */
@@ -197,10 +197,10 @@ function detailLanding() {
   // An open steel box with a rolled canvas hose on a reel, brass nozzle, valve and a glass door; the lever is under the glass
   const fh = group(g, 9.868, 1.02, 2.44, FACE.north); interactive('firebox', R, fh); box(fh, 0.5, 0.62, 0.012, MAT.dark, 0, 0, -0.048); for (const s of [-1, 1]) { box(fh, 0.018, 0.62, 0.14, MAT.red, s * 0.25, 0, 0.018); box(fh, 0.5, 0.018, 0.14, MAT.red, 0, s > 0 ? 0.602 : 0, 0.018); }
   const door = [[-0.265, -0.008], [0.265, -0.008], [0.265, 0.628], [-0.265, 0.628]]; cut(fh, door, 0.022, MAT.red, 0, 0, 0.099, 0.006, [[[-0.205, 0.165], [-0.205, 0.575], [0.205, 0.575], [0.205, 0.165]]]); box(fh, 0.415, 0.415, 0.004, MAT.glass, 0, 0.162, 0.095);
-  for (const [r, z] of [[0.165, 0], [0.128, 0.006], [0.092, 0.012]]) mesh(fh, new THREE.TorusGeometry(r, 0.021, 6, 14), MAT.canvas, -0.015, 0.365, z); lathe(fh, [[0.075, 0], [0.075, 0.01], [0.03, 0.02], [0.022, 0.05], [0.012, 0.054]], MAT.red, -0.015, 0.365, 0.01, 9, { lie: true }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; tube(fh, 0.006, MAT.chrome, [[-0.015, 0.365, 0.04], [-0.015 + Math.cos(a) * 0.185, 0.365 + Math.sin(a) * 0.185, 0.034]], 4, 1); }
-  tube(fh, 0.019, MAT.canvas, [[0.15, 0.36, 0.022], [0.165, 0.29, 0.04], [0.155, 0.24, 0.046]], 6, 2); lathe(fh, [[0.012, 0], [0.013, 0.012], [0.017, 0.05], [0.024, 0.056], [0.024, 0.075], [0.019, 0.08]], MAT.brass, 0.152, 0.17, 0.046, 8);      // the end of the hose with its nozzle
-  cyl(fh, 0.017, 0.017, 0.12, MAT.metal, 0.17, 0.5, 0, 7); lathe(fh, [[0.01, 0], [0.01, 0.03], [0.036, 0.032], [0.038, 0.042], [0.03, 0.046]], MAT.red, 0.17, 0.52, 0.012, 7, { lie: true });      // valve
-  chunk(fh, 0.022, 0.07, 0.022, MAT.chrome, 0.235, 0.34, 0.118, 0.005); for (const y of [0.08, 0.48]) cyl(fh, 0.011, 0.011, 0.07, MAT.chrome, -0.268, y, 0.1, 6);
+  for (const [r, z] of [[0.165, 0], [0.128, 0.006], [0.092, 0.012]]) mesh(fh, new THREE.TorusGeometry(r, 0.021, 4, 10), MAT.canvas, -0.015, 0.365, z); lathe(fh, [[0.075, 0], [0.075, 0.01], [0.03, 0.02], [0.022, 0.05], [0.012, 0.054]], MAT.red, -0.015, 0.365, 0.01, 7, { lie: true }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; rod(fh, 0.006, MAT.chrome, [-0.015, 0.365, 0.04], [-0.015 + Math.cos(a) * 0.185, 0.365 + Math.sin(a) * 0.185, 0.034], 4); }
+  tube(fh, 0.019, MAT.canvas, [[0.15, 0.36, 0.022], [0.165, 0.29, 0.04], [0.155, 0.24, 0.046]], 5, 1); lathe(fh, [[0.012, 0], [0.017, 0.05], [0.024, 0.056], [0.024, 0.08]], MAT.brass, 0.152, 0.17, 0.046, 6);      // the end of the hose with its nozzle
+  cyl(fh, 0.017, 0.017, 0.12, MAT.metal, 0.17, 0.5, 0, 6); lathe(fh, [[0.01, 0], [0.01, 0.03], [0.037, 0.034], [0.03, 0.046]], MAT.red, 0.17, 0.52, 0.012, 6, { lie: true });      // valve
+  chunk(fh, 0.022, 0.07, 0.022, MAT.chrome, 0.235, 0.34, 0.118, 0.005); for (const y of [0.08, 0.48]) cyl(fh, 0.011, 0.011, 0.07, MAT.chrome, -0.268, y, 0.1, 5);
   picture(fh, 0.16, 0.08, makeTexture(128, 64, c => { fill(c, 128, 64, '#d8d0b4'); c.strokeStyle = c.fillStyle = '#8d2018'; c.lineWidth = 6; c.strokeRect(3, 3, 122, 58); c.font = 'bold 44px "PT Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ПК', 64, 35); }, 0.16 * TINY, 0.08 * TINY), -0.1, 0.082, 0.1108);
   W.request = box(fh, 0.17, 0.2, 0.004, MAT.paper, -0.06, 0.02, 0.02); W.request.visible = false; W.fireLever = group(fh, 0.13, 0.05, 0.112); chunk(W.fireLever, 0.034, 0.09, 0.022, MAT.bone, 0, 0, 0.016, 0.006); chunk(fh, 0.07, 0.03, 0.02, MAT.black, 0.13, 0.036, 0.114, 0.005);
   // Pipes and cables under the ceiling, meters
