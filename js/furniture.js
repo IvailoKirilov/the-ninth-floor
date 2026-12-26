@@ -67,9 +67,10 @@ function buildCup(p, mat, x, y, z, turn = 0.6, k = 1) { const c = group(p, x, y,
 const buildGoblet = (p, mat, x, y, z) => lathe(p, [[0.028, 0], [0.026, 0.004], [0.005, 0.012], [0.005, 0.05], [0.022, 0.064], [0.032, 0.09], [0.03, 0.128], [0.027, 0.128], [0.027, 0.092], [0.01, 0.07]], mat, x, y, z, 9);
 const buildGlass = (p, mat, x, y, z) => lathe(p, [[0.026, 0], [0.028, 0.005], [0.035, 0.095], [0.032, 0.095], [0.025, 0.01]], mat, x, y, z, 9);
 const buildVase = (p, mat, x, y, z, k = 1) => lathe(p, [[0.045, 0], [0.05, 0.012], [0.04, 0.03], [0.075, 0.09], [0.08, 0.13], [0.05, 0.185], [0.03, 0.215], [0.034, 0.24], [0.052, 0.262], [0.044, 0.262], [0.024, 0.225]].map(([r, h]) => [r * k, h * k]), mat, x, y, z, 10);
-function buildPlant(p) {
+/* room(angle) = how far a leaf may reach in that direction */
+function buildPlant(p, room = () => 1) {
   lathe(p, [[0.085, 0], [0.1, 0.01], [0.135, 0.22], [0.16, 0.225], [0.162, 0.28], [0.142, 0.28], [0.134, 0.25]], MAT.enamel, 0, 0, 0, 10); lathe(p, [[0.13, 0], [0.09, 0.018], [0.04, 0.022]], MAT.dark, 0, 0.25, 0, 9); lathe(p, [[0.15, 0], [0.18, 0.02], [0.17, 0.02], [0.14, 0.008]], MAT.red, 0, 0, 0, 10);
-  const stems = group(p, 0, 0.265, 0); for (let i = 0; i < 11; i++) leaf(stems, 0.46 + rnd() * 0.36, 0.075 + rnd() * 0.02, 0.25 + rnd() * 0.75, MAT.leaf, i * 2.4);
+  const stems = group(p, 0, 0.265, 0); for (let i = 0; i < 11; i++) { const long = 0.46 + rnd() * 0.36, wide = 0.075 + rnd() * 0.02, fall = 0.25 + rnd() * 0.75, a = i * 2.4; leaf(stems, long, wide, Math.min(fall, (room(a) - 0.05) / (long * 0.62)), MAT.leaf, a); }
 }
 function buildSlipper(p, mat, x, z, turn) {
   const s = group(p, x, 0, z, turn); loft(s, [[0.088, 0.25, 0, OVAL], [0.094, 0.26, 0.008, OVAL], [0.09, 0.255, 0.018, OVAL], [0.07, 0.23, 0.014, OVAL]], MAT.tan, 0, 0, 0);
@@ -186,9 +187,36 @@ function buildBathSink(s) {
   tube(s, 0.012, MAT.chrome, [[0, 0.87, -0.15], [0, 0.95, -0.148], [0, 0.99, -0.11], [0, 0.985, -0.03], [0, 0.95, 0.03]], 7, 3); lathe(s, [[0.0145, 0], [0.0155, 0.018]], MAT.chrome, 0, 0.932, 0.032, 7);
   loft(s, [[0.07, 0.05, 0, 0.02], [0.085, 0.062, 0.012, 0.025], [0.07, 0.05, 0.012, 0.02], [0.06, 0.04, 0.006, 0.02]], MAT.chrome, 0.215, 0.857, -0.16); loft(s, [[0.044, 0.026, 0, 0.012], [0.052, 0.032, 0.009, 0.014], [0.04, 0.022, 0.02, 0.01]], MAT.white, 0.215, 0.864, -0.16);
 }
-/* Water from the bathroom tap: from the mouth of the spout down to the drain, and the ring where it lands */
+/* Water from the bathroom tap. The jet is a tube of 9 rings that is bent again in every frame (moveStream):
+   it is wide at the spout, thinner further down, and small waves run along it. Where it lands: waves in the basin and drops. */
+const JET = { top: 0.936, bottom: 0.755, rings: 9, sides: 6 };
 function buildStream(s) {
-  const w = group(s, 0, 0, 0); lathe(w, [[0.0115, 0], [0.008, 0.03], [0.0065, 0.1], [0.009, 0.183]], MAT.water, 0, 0.752, 0.032, 6); lathe(w, [[0.05, 0], [0.034, 0.006], [0.028, 0.002], [0.014, 0.012]], MAT.water, 0, 0.75, 0.04, 9); return w;
+  const w = group(s, 0, 0, 0), index = []; for (let j = 0; j + 1 < JET.rings; j++) for (let i = 0; i < JET.sides; i++) { const a = j * JET.sides + i, b = j * JET.sides + (i + 1) % JET.sides; index.push(a, a + JET.sides, b, b, a + JET.sides, b + JET.sides); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(JET.rings * JET.sides * 3), 3)); geo.setIndex(index); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.85, 0), 0.3);
+  const jet = mesh(w, geo, material({ color: 0xc4d2cc, transparent: true, opacity: 0.72, shiny: 0.9, side: THREE.DoubleSide }), 0, 0, 0);
+  const film = lathe(w, [[0.075, 0], [0.05, 0.004], [0.02, 0.005]], MAT.water, 0, 0.7495, 0.05, 10), waves = [0, 1, 2].map(() => lathe(w, [[0.05, 0], [0.047, 0.0045], [0.042, 0]], MAT.water, 0, 0.754, 0.046, 12, { caps: false })), drops = Array.from({ length: 10 }, () => ball(w, 0.0042, jet.material, 0, 0, 0, 5));
+  w.traverse(m => { m.raycast = () => {}; }); w.userData = { jet, film, waves, drops, from: 0, to: 0, wide: 0 }; return w;
+}
+/* from – to = which part of the way down has water now. The first water falls down; when the tap shuts, the jet gets thin and its end falls after it. */
+function moveStream(dt, time, now) {
+  const s = W.stream.userData, open = game.hot; if (now) { s.from = 0; s.to = s.wide = open ? 1 : 0; } if (!open && !s.to) { W.stream.visible = false; return; } W.stream.visible = true;
+  s.wide = THREE.MathUtils.clamp(s.wide + (open ? dt / 0.7 : -dt / 0.5), 0.3, 1);
+  if (open) { s.from = 0; s.to = Math.min(1, s.to + dt * (1.2 + s.to * 5)); } else if (s.wide <= 0.3) { s.from += dt * (1.2 + s.from * 5); if (s.from >= 1) s.from = s.to = 0; }
+  const p = s.jet.geometry.attributes.position, at = (t, k) => Math.sin(t * 34 - time * 31 + k) * 0.14 + Math.sin(t * 57 - time * 43 + k * 2) * 0.09;
+  for (let j = 0; j < JET.rings; j++) { const t = s.from + (s.to - s.from) * j / (JET.rings - 1), y = JET.top + (JET.bottom - JET.top) * t, r = s.wide * (0.0115 - 0.0045 * Math.sqrt(t)), sway = t * 0.0022; for (let i = 0; i < JET.sides; i++) { const a = i / JET.sides * 6.283, q = r * (1 + at(t, i % 2)); p.setXYZ(j * JET.sides + i, Math.cos(a) * q + Math.sin(time * 23 + t * 9) * sway, y, 0.032 + t * 0.012 + Math.sin(a) * q + Math.cos(time * 19 + t * 7) * sway); } }
+  p.needsUpdate = true; s.jet.geometry.computeVertexNormals();
+  const lands = s.to === 1 && s.from < 1; s.film.visible = lands; s.film.scale.setScalar(s.wide * (1 + Math.sin(time * 17) * 0.05));
+  s.waves.forEach((m, i) => { const k = (time * 1.9 + i / 3) % 1; m.visible = lands; m.scale.set(0.3 + k * 1.15, 1.3 - k, 0.3 + k * 1.15); });
+  s.drops.forEach((m, i) => { const life = time * 3.4 + i * 0.37, k = life % 1, a = Math.floor(life) * 2.4 + i * 1.9, far = 0.022 + (i * 7 % 10) * 0.005; m.visible = lands && s.wide > 0.5; m.position.set(Math.cos(a) * far * k * 1.6, 0.757 + 4 * k * (1 - k) * (0.016 + (i * 3 % 10) * 0.0025), 0.044 + Math.sin(a) * far * k * 1.6); });
+}
+/* What is left in the fridge: jars, milk, a pot nobody has opened for a long time, sausage, eggs, a lemon with mould */
+function fillFridge(fr) {
+  buildJar(group(fr, -0.2, 0.59, 0.03), MAT.red); buildJar(group(fr, -0.06, 0.59, -0.1), MAT.brine); const pot = group(fr, 0.15, 0.59, -0.02, 0.4); pot.scale.setScalar(1.05); buildPot(pot);
+  for (const [x, z, m] of [[-0.23, -0.05, 'white'], [-0.13, 0.03, 'white'], [-0.22, 0.12, 'green']]) bottle(fr, x, 0.08, z, MAT[m], 1.25);
+  loft(fr, [[0.1, 0.1, 0, OVAL], [0.2, 0.19, 0.045, OVAL], [0.22, 0.21, 0.1, OVAL], [0.17, 0.16, 0.16, OVAL], [0.06, 0.06, 0.185, OVAL]], MAT.moss, 0.13, 0.08, 0.02); for (let i = 0; i < 5; i++) { const l = leaf(fr, 0.2, 0.15, 0.35, MAT.leaf, i * 1.26); l.position.set(0.13, 0.085, 0.02); }      // cabbage
+  // Upper shelf, behind the crank: a carton of eggs with two missing, a sausage on a plate, a lemon
+  const eggs = group(fr, 0.17, 1.14, -0.14, 0.1); loft(eggs, [[0.19, 0.13, 0, 0.01], [0.21, 0.15, 0.032, 0.01], [0.2, 0.14, 0.032, 0.01], [0.18, 0.12, 0.016, 0.01]], MAT.card, 0, 0, 0); for (let i = 0; i < 6; i++) if (i % 5) lathe(eggs, [[0.012, 0], [0.022, 0.014], [0.021, 0.03], [0.01, 0.046]], MAT.bone, -0.06 + (i % 3) * 0.06, 0.016, i < 3 ? -0.032 : 0.032, 8);
+  lathe(fr, [[0.05, 0], [0.095, 0.01], [0.1, 0.016], [0.09, 0.013], [0.05, 0.005]], MAT.white, -0.17, 1.14, -0.13, 12); tube(fr, 0.021, MAT.wine, [[-0.24, 1.17, -0.13], [-0.19, 1.172, -0.105], [-0.13, 1.17, -0.115], [-0.1, 1.168, -0.16]], 7, 2); loft(fr, [[0.012, 0.012, 0, OVAL], [0.044, 0.04, 0.012, OVAL], [0.046, 0.042, 0.028, OVAL], [0.014, 0.014, 0.042, OVAL]], MAT.brine, -0.21, 1.153, -0.19);
 }
 function buildToilet(w) {
   loft(w, [[0.26, 0.36, 0, OVAL], [0.25, 0.35, 0.03, OVAL], [0.18, 0.27, 0.09, OVAL], [0.19, 0.28, 0.17, OVAL, 0, 0.005], [0.3, 0.38, 0.28, OVAL, 0, 0.02], [0.36, 0.45, 0.35, OVAL, 0, 0.03], [0.365, 0.455, 0.375, OVAL, 0, 0.03], [0.27, 0.35, 0.375, OVAL, 0, 0.035], [0.24, 0.31, 0.33, OVAL, 0, 0.03], [0.13, 0.18, 0.23, OVAL, 0, 0.02]], MAT.enamel, 0, 0, 0.1);

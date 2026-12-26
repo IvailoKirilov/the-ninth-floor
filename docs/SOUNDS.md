@@ -34,6 +34,7 @@
 | `ratchet` | MultiWind2.wav | BMacZero | https://freesound.org/s/96148/ |
 | `room` | Backrooms Ambience | Resaural | https://freesound.org/s/626096/ |
 | `scare` | scary hit | tamerursavas | https://freesound.org/s/192672/ |
+| `tap` | Bathroom Tap.mp3 | Caitlin_100 | https://freesound.org/s/365479/ |
 | `ring` | old phone ringtone Poland.wav | blukotek | https://freesound.org/s/245445/ |
 | `spark` | Electric Sparks.wav | kev_durr | https://freesound.org/s/396470/ |
 | `squeak` | Valve squeaking noise | NightDrawr | https://freesound.org/s/865132/ |

@@ -115,7 +115,7 @@ const Sound = {
 };
 /* How much echo every room has: soft furniture swallows it, bare tiles and concrete throw it back. */
 const ECHO = { living: 0.12, kitchen: 0.3, flat38: 0.25, lift: 0.4, bath: 0.8, landing: 0.9, stairs: 1.3 };
-/* Background loops and their starting strength. hum = kitchen lamp, static = television. */
-const LOOPS = { room: 0, drone: 0.06, hum: 0, static: 0 };
+/* Background loops and their starting strength. hum = kitchen lamp, static = television, tap = running water. */
+const LOOPS = { room: 0, drone: 0.06, hum: 0, static: 0, tap: 0 }, TAP_VOLUME = 0.3;
 /* Slower = lower. 'below' removes everything above that frequency (the hiss of the ventilation). */
 const LOOP_TONE = { room: { rate: 0.5, below: 170 }, drone: { rate: 0.75, below: 240 }, hum: { below: 900 } };

@@ -11,7 +11,7 @@
 const HIDING = {
   wardrobe:   { cam: [1.65, 1.5, -2.24],  yaw: Math.PI,      from: [2.85, 1.4],  at: [1.7, -1.0],   out: [1.86, -1.5] },
   undertable: { cam: [5.35, 0.42, -0.12], yaw: Math.PI,      from: [3.6, 1.45],  at: [5.35, 1.12],  out: [5.35, 0.62] },
-  curtain:    { cam: [5.07, 1.55, 4.72],  yaw: -Math.PI / 2, from: [6.4, 3.05],  at: [6.12, 4.5],   out: [5.75, 4.3] },
+  curtain:    { cam: [5.06, 1.55, 4.42],  yaw: -Math.PI / 2 + 0.4, from: [6.4, 3.05],  at: [6.1, 4.0],   out: [5.75, 4.3] },
   locker:     { cam: [7.62, 1.5, -0.5],   yaw: -Math.PI / 2, from: [11.7, 2.1],  at: [8.8, -0.52],  out: [8.35, -0.7] },
 };
 

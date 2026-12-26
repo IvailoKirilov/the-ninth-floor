@@ -148,7 +148,7 @@ function featuresBath() {
   const sh = group(tub, 0.1, 0, -0.045); box(sh, 0.06, 0.03, 0.09, MAT.chrome, -0.18, 0.9, -0.78); lathe(sh, [[0.05, 0], [0.052, 0.006], [0.02, 0.03], [0.016, 0.045]], MAT.chrome, -0.18, 0.86, -0.74, 9);
   let p = [-0.3, 0.64, -0.8]; for (let i = 1; i <= 8; i++) { const k = i / 8, q = [-0.3 + Math.sin(k * 3.14) * 0.1 + k * 0.12, 0.64 + k * 0.27 - Math.sin(k * 3.14) * 0.12, -0.78]; rod(sh, 0.007, MAT.chrome, p, q, 5); p = q; }
   // Curtain rings
-  for (const z of [3.54, 3.62, 3.7, 4.47, 4.62, 4.77, 4.92, 5.07, 5.22]) { mesh(g, new THREE.TorusGeometry(0.024, 0.004, 4, 8), MAT.chrome, 5.38, 2.088, z); }
+  for (let i = 0; i < 10; i++) mesh(g, new THREE.TorusGeometry(0.024, 0.004, 4, 8), MAT.chrome, 5.38, 2.088, 4.31 + i * 0.097);
   // Toilet: chain
   const wc = partOf('cistern'); rod(wc, 0.004, MAT.chrome, [0.18, 0.9, -0.05], [0.18, 0.6, -0.05], 4); cyl(wc, 0.012, 0.016, 0.06, MAT.wood, 0.18, 0.55, -0.05, 6);
   // Boiler: straps, thermometer
@@ -200,16 +200,17 @@ function updateShaft(time) {
 const GATE_OPEN = Math.PI / 2 + 0.06;
 function buildStairs(landing) {
   // The gate turns around its right side, so its group stands at the hinge.
-  const gt = W.gate = group(landing, 12.21, 0, 2.55, FACE.north); interactive('gate', 'room-landing', gt); const bars = group(gt, 0.51, 0, 0);
+  const gt = W.gate = group(landing, 12.175, 0, 2.52, FACE.north); interactive('gate', 'room-landing', gt); const bars = group(gt, 0.475, 0, 0);
   // The leaf: a welded steel frame with thin bars inside it
-  for (const x of [-0.492, 0.492]) box(bars, 0.036, 2.15, 0.036, MAT.black, x, 0.02, 0); for (const y of [0.02, 1.03, 2.134]) box(bars, 0.95, 0.036, 0.034, MAT.black, 0, y, 0); for (let i = 0; i < 7; i++) cyl(bars, 0.011, 0.011, 2.1, MAT.black, -0.369 + i * 0.123, 0.04, 0, 5);
-  chunk(bars, 0.11, 0.2, 0.05, MAT.metal, 0.42, 0.95, 0, 0.008); box(bars, 1, 2.2, 0.03, MAT.hidden, 0, 0, 0);
-  // The frame it hangs in: two posts and a beam that cover the edge of the opening, a sill, plates with bolts, two hinges
-  for (const x of [11.15, 12.27]) { chunk(landing, 0.075, 2.29, 0.15, MAT.metal, x, 0, 2.53, 0.008); for (const y of [0.3, 1.15, 2]) lathe(landing, [[0.014, 0], [0.014, 0.006], [0.007, 0.01]], MAT.black, x, y, 2.455, 6, { lie: true }).rotation.y = Math.PI; }
-  chunk(landing, 1.195, 0.08, 0.15, MAT.metal, 11.71, 2.21, 2.53, 0.008); loft(landing, [[1.05, 0.17, 0, 0], [1.05, 0.17, 0.004, 0], [1.05, 0.12, 0.014, 0]], MAT.metal, 11.71, 0, 2.53, { round: 2 });
-  for (const y of [0.35, 1.75]) cyl(gt, 0.018, 0.018, 0.12, MAT.metal, -0.004, y, 0.012, 7);
-  const lock = W.padlock = group(bars, 0.42, 0.87, 0.045); loft(lock, [[0.075, 0.03, 0, 0.012], [0.085, 0.036, 0.012, 0.014], [0.085, 0.036, 0.06, 0.014], [0.07, 0.03, 0.072, 0.012]], MAT.brass, 0, 0, 0); tube(lock, 0.007, MAT.chrome, [[-0.024, 0.065, 0], [-0.024, 0.11, 0], [0, 0.13, 0], [0.024, 0.11, 0], [0.024, 0.065, 0]], 5, 2); box(lock, 0.01, 0.022, 0.003, MAT.black, 0, 0.024, 0.018);
-  W.doors.gate = { leaf: W.gate, x: 12.21, z: 2.55, turn: Math.PI / 2, long: 1.02, shut: FACE.north, open: GATE_OPEN };
+  for (const x of [-0.452, 0.452]) box(bars, 0.036, 2.125, 0.036, MAT.black, x, 0.025, 0); for (const y of [0.025, 1.03, 2.114]) box(bars, 0.87, 0.036, 0.034, MAT.black, 0, y, 0); for (let i = 0; i < 7; i++) cyl(bars, 0.011, 0.011, 2.08, MAT.black, -0.339 + i * 0.113, 0.04, 0, 5);
+  chunk(bars, 0.11, 0.2, 0.05, MAT.metal, 0.39, 0.95, 0, 0.008); box(bars, 0.94, 2.15, 0.03, MAT.hidden, 0, 0, 0);
+  // The frame it hangs in goes all around the opening (x 11.2 – 12.2, 2.2 m high): a flat steel strip lies on the wall, and behind it a second one lines the edge.
+  // Between frame and gate there is one finger of air on every side.
+  for (const [x, s] of [[11.2, -1], [12.2, 1]]) { box(landing, 0.085, 2.27, 0.012, MAT.metal, x + s * 0.0275, 0, 2.494); box(landing, 0.012, 2.185, 0.2, MAT.metal, x - s * 0.006, 0, 2.6); for (const y of [0.25, 0.85, 1.45, 2.05]) lathe(landing, [[0.013, 0], [0.013, 0.005], [0.007, 0.009]], MAT.black, x + s * 0.045, y, 2.488, 6, { lie: true }).rotation.y = Math.PI; }
+  box(landing, 0.97, 0.085, 0.012, MAT.metal, 11.7, 2.185, 2.494); box(landing, 0.976, 0.012, 0.2, MAT.metal, 11.7, 2.185, 2.6); loft(landing, [[0.976, 0.2, 0, 0], [0.976, 0.2, 0.004, 0], [0.976, 0.15, 0.014, 0]], MAT.metal, 11.7, 0, 2.6, { round: 2 }); box(landing, 0.03, 0.16, 0.03, MAT.metal, 11.227, 0.97, 2.55);      // the last one: the plate the lock closes against
+  for (const y of [0.35, 1.75]) { cyl(gt, 0.014, 0.014, 0.12, MAT.metal, -0.002, y, 0.016, 7); }
+  const lock = W.padlock = group(bars, 0.39, 0.87, 0.045); loft(lock, [[0.075, 0.03, 0, 0.012], [0.085, 0.036, 0.012, 0.014], [0.085, 0.036, 0.06, 0.014], [0.07, 0.03, 0.072, 0.012]], MAT.brass, 0, 0, 0); tube(lock, 0.007, MAT.chrome, [[-0.024, 0.065, 0], [-0.024, 0.11, 0], [0, 0.13, 0], [0.024, 0.11, 0], [0.024, 0.065, 0]], 5, 2); box(lock, 0.01, 0.022, 0.003, MAT.black, 0, 0.024, 0.018);
+  W.doors.gate = { leaf: W.gate, x: 12.175, z: 2.52, turn: Math.PI / 2, long: 0.95, shut: FACE.north, open: GATE_OPEN };
   const g = W.stairs = new THREE.Group(); scene.add(g);
   const brick = material({ map: TX.brick, emissive: 0x6a4a38, emissiveMap: TX.brick }), n = 9, rise = 0.17, run = 0.28, z0 = 2.72, top = n * rise, zt = z0 + n * run, end = zt + 0.95;
   box(g, 1.3, 0.1, 0.27, MAT.terrazzo, 11.7, -0.1, 2.735, true);

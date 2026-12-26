@@ -79,8 +79,11 @@ function moulding(parent, w, h, t, mat, x, y, z, deep = 0.045) {
 }
 /* Head of a screw or a bolt that points up */
 const screwHead = (p, x, y, z) => lathe(p, [[0.01, 0], [0.01, 0.002], [0.006, 0.004]], MAT.black, x, y, z, 6);
-/* Cloth that hangs in folds: a thin sheet, bent like a zigzag. rows = [[height, from x, to x, depth of the folds], …] from the bottom up */
-function drape(parent, rows, folds, mat, x, y, z) {
+/* Cloth that hangs in folds: a thin sheet, bent like a zigzag. rows = [[height, from x, to x, depth of the folds], …] from the bottom up
+   bend(k, row) = how much lower or higher the cloth is at k (0 = one side, 1 = the other): a torn edge, a missing ring. */
+function drape(parent, rows, folds, mat, x, y, z, bend = () => 0) {
   const n = folds * 2, front = (h, a, b, deep) => Array.from({ length: n + 1 }, (_, i) => [a + (b - a) * i / n, h, i % 2 ? deep : 0]);
-  return skin(parent, rows.map(r => { const f = front(...r); return [...f, ...f.map(([a, b, c]) => [a, b, c - 0.01]).reverse()].reverse(); }), mat, x, y, z);
+  const m = skin(parent, rows.map((r, k) => { const f = front(...r).map(([a, b, c], i) => [a, b + bend(i / n, k), c]); return [...f, ...f.map(([a, b, c]) => [a, b, c - 0.01]).reverse()].reverse(); }), mat, x, y, z);
+  const p = m.geometry.attributes.position, uv = m.geometry.attributes.uv, tile = mat.userData.tile; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 1.3 / tile, p.getY(i) / tile);      // the pattern runs across the cloth, not into every fold
+  return m;
 }

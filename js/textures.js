@@ -226,6 +226,25 @@ function createTextures() {
   TX.enamel = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#b4ad95'); stains(g, w, h, 5, '110,70,24', 0.25, 0.18); drips(g, w, h, 9, '100,60,22'); grain(g, w, h, 12); });
   TX.fabric = surface(0.5, 64, 64, (g, w, h) => { fill(g, w, h, '#5f3327'); for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) if ((x + y) % 8) { g.fillStyle = 'rgba(22,9,6,.4)'; g.fillRect(x, y, 3, 3); } carve(g, 0.008); stains(g, w, h, 4, '15,6,3', 0.35); grain(g, w, h, 20); });
   TX.curtain = surface(0.75, 64, 64, (g, w, h) => { for (let x = 0; x < w; x++) { const v = 0.55 + Math.sin(x / 64 * Math.PI * 8) * 0.35; g.fillStyle = `rgb(${120 * v},${104 * v},${70 * v})`; g.fillRect(x, 0, 1, h); } grain(g, w, h, 18); });
+  // Old window curtain: bleached by the light, moth holes, a stained and frayed lower edge (one tile = the whole curtain)
+  TX.rag = surface(1.9, 512, 512, (g, w, h) => {
+    for (let x = 0; x < w; x += 2) { const v = 0.6 + Math.sin(x / w * Math.PI * 34) * 0.2 + Math.sin(x * 0.021) * 0.12; g.fillStyle = `rgb(${158 * v},${134 * v},${94 * v})`; g.fillRect(x, 0, 2, h); }
+    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(205,190,150,${0.05 + rnd() * 0.1})`; g.fillRect(rnd() * w, h * 0.25, 6 + rnd() * 26, h); }
+    stains(g, w, h, 9, '34,22,10', 0.4, 0.12); const wet = g.createLinearGradient(0, h * 0.02, 0, h * 0.25); wet.addColorStop(0, 'rgba(24,17,9,0)'); wet.addColorStop(1, 'rgba(24,17,9,.75)'); g.fillStyle = wet; g.fillRect(0, h * 0.02, w, h * 0.23);
+    grain(g, w, h, 16);
+    for (let i = 0; i < 30; i++) {
+      const x = rnd() * w, y = rnd() * h, q = 5 + rnd() ** 2 * 17, edge = Array.from({ length: 9 }, (_, k) => [Math.cos(k * 0.7), Math.sin(k * 0.7), 0.55 + rnd() * 0.6]);
+      for (const [mode, color, size] of [['source-atop', 'rgba(196,178,132,.55)', q + 5], ['destination-out', '#000', q]]) { g.globalCompositeOperation = mode; g.fillStyle = color; g.beginPath(); for (const [a, b, d] of edge) g.lineTo(x + a * d * size * 0.7, y + b * d * size); g.fill(); }      // a pale frayed rim, then the hole
+    }
+    g.globalCompositeOperation = 'source-over';
+  });
+  // Shower curtain: yellowed plastic with mould that climbs up from the hem (one tile = the whole curtain)
+  TX.shower = surface(2.2, 512, 512, (g, w, h) => {
+    fill(g, w, h, '#8f8a6d'); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '178,172,140' : '88,80,54'},.12)`; g.fillRect(rnd() * w, 0, 2 + rnd() * 9, h); }
+    const wet = g.createLinearGradient(0, h, 0, h * 0.45); wet.addColorStop(0, 'rgba(38,36,20,.8)'); wet.addColorStop(1, 'rgba(38,36,20,0)'); g.fillStyle = wet; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { const y = h * (0.88 - rnd() ** 2 * 0.55); g.fillStyle = `rgba(20,24,14,${0.2 + rnd() * 0.45})`; g.beginPath(); g.arc(rnd() * w, y, 1 + rnd() * 4, 0, 7); g.fill(); } stains(g, w, h, 7, '96,58,20', 0.25, 0.1); grain(g, w, h, 10);
+  });
+  TX.cork = surface(0.4, 256, 256, (g, w, h) => { fill(g, w, h, '#86603a'); for (let i = 0; i < 900; i++) { g.fillStyle = ['#5c3d22', '#a57a4c', '#6f4c2c', '#94693f'][i % 4]; const q = 2 + rnd() * 5; g.fillRect(rnd() * w, rnd() * h, q, q * 0.7); } stains(g, w, h, 4, '30,16,6', 0.35); });
   TX.laminate = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#5b2f1c'); for (let i = 0; i < 50; i++) { g.fillStyle = `rgba(20,6,2,${rnd() * 0.24})`; g.fillRect(rnd() * w, 0, 1 + rnd() * 3, h); } for (let i = 0; i < 14; i++) { g.strokeStyle = 'rgba(205,170,120,.32)'; g.beginPath(); const x = rnd() * w, y = rnd() * h; g.moveTo(x, y); g.lineTo(x + rnd() * 26 - 13, y + rnd() * 34); g.stroke(); } grain(g, w, h, 14); });
   // Lift cabin: steel kick plate, walnut boards, steel strip, yellowed plastic above. One tile = the whole wall.
   TX.cabin = surface(2.3, 512, 512, (g, w, h) => {
@@ -340,8 +359,8 @@ function paintCeilings() {
     const field = (x, y, color) => { g.save(); g.beginPath(); g.rect(x, y, 256, 256); g.clip(); g.fillStyle = color; g.fillRect(x, y, 256, 256); for (let i = 0; i < 620; i++) { const a = x + rnd() * 256, b = y + rnd() * 256, q = 3 + rnd() * 6; g.fillStyle = ['#857f6d', '#2f2c27', '#9a917c', '#6b3f30', '#4c5a50'][i % 5]; g.beginPath(); g.moveTo(a, b); g.lineTo(a + q, b + q * 0.3); g.lineTo(a + q * 0.7, b + q); g.lineTo(a - q * 0.2, b + q * 0.7); g.fill(); } g.restore(); };
     field(0, 0, '#5a564b'); field(256, 256, '#5a564b'); field(256, 0, '#4a3b34'); field(0, 256, '#4a3b34');
     const r = carve(g, 0.009, '#d8d8d8'); for (const at of [0, 256]) for (const [c, dark, light] of [[g, '#1f1b14', '#8a6f38'], [r, '#000000', '#ffffff']]) { c.fillStyle = dark; c.fillRect(at, 0, 14, h); c.fillRect(0, at, w, 14); c.fillStyle = light; c.fillRect(at + 4, 0, 7, h); c.fillRect(0, at + 4, w, 7); }
-    crack(g, r, 60, 40, 0.7, 13); crack(g, r, 330, 480, -1.2, 10); for (const [x, y, z] of [[262, 250, 26], [120, 170, 15], [420, 340, 19]]) { blob(g, x, y, z, '#2a251d'); blob(r, x, y, z * 0.9, '#000'); }      // broken places
-    stains(g, w, h, 8, '14,11,7', 0.36); grain(g, w, h, 10);
+    crack(g, r, 60, 40, 0.7, 13); crack(g, r, 330, 480, -1.2, 10); for (const [x, y, z] of [[262, 250, 26], [120, 170, 15], [420, 340, 19]]) { blob(g, x, y, z, '#5d5546'); blob(r, x, y, z * 0.9, '#666'); }      // broken places
+    stains(g, w, h, 8, '30,24,15', 0.17); grain(g, w, h, 10);
   });
 }
 

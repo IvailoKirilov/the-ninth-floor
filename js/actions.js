@@ -350,16 +350,16 @@ function toggleBoiler() {
 }
 function openHotTap() {
   Sound.play('squeak', { vol: 0.5 }); tween(0.5, k => { W.taphot.rotation.y = k * 2.4 * (game.hot ? 1 : -1); });
-  if (game.hot) { game.hot = false; W.stream.visible = false; return say('s_tapShut'); }
+  if (game.hot) { game.hot = false; Sound.fade('tap', 0); Sound.play('drip', { delay: 1.1, vol: 0.4 }); return say('s_tapShut'); }
   if (game.heat < 1) { Sound.play('drip', { delay: 0.4 }); return say(game.boiler ? 's_warming' : 's_noHot'); }
-  game.hot = true; W.stream.visible = true; Sound.play('drain', { vol: 0.35, rate: 1.25 }); say('s_hot');
+  game.hot = true; Sound.fade('tap', TAP_VOLUME); say('s_hot');
 }
 function updateWater(dt, time) {
   const was = game.heat; if (game.boiler) game.heat = Math.min(1, game.heat + dt / CONFIG.boilerSeconds);
   if (was < 1 && game.heat === 1 && currentRoom() !== 'living') Sound.switch();                   // the thermostat clicks
   W.switchLamp.material.emissiveIntensity = game.boiler ? 1.6 : 0; W.boilerLamp.material.emissiveIntensity = game.boiler && game.heat < 1 ? 1.6 : 0;
   game.steam = THREE.MathUtils.clamp(game.steam + (game.hot ? dt / CONFIG.steamSeconds : -dt / 90), 0, 1);
-  updateSteam(dt, time); updateMirror(dt);                            // mirror.js
+  moveStream(dt, time); updateSteam(dt, time); updateMirror(dt);                            // mirror.js
 }
 
 /* ---------- red herrings: always an answer, never a punishment ---------- */

@@ -138,6 +138,16 @@ Decisions:
 8. **Sounds.** A real telephone bell, a drawer that shuts, and a locked cupboard that rattles.
 9. **Resonator window.** Round discs, letters on one line, three numbered steps on one dark plate. All its rules are now in one place at the end of style.css.
 
+## After your ninth test: closer to the walls
+1. **Kitchen.** The electrical panel hangs on the opposite wall, beside the digits that shine in the dark (they stand closer together). Its card is nailed through cracked tiles. There is food in the fridge.
+2. **Water in the bathroom.** The jet is a tube that is bent again in every frame (`moveStream` in furniture.js). It falls when you open the tap, runs with small waves, rings and drops, and stops from the top. The sound is a recording of a real tap that repeats without a gap and gets quieter as you walk away.
+3. **Curtains.** `drape` now makes the shower curtain too: one piece instead of three. The window curtains have holes, stains and a torn hem, and one of them lost three rings.
+4. **Cables.** `wire` runs along a wall with a clamp every few centimetres and hangs a little between them; `flex` lies loose on the floor. Sockets have plugs.
+5. **Landing.** The frame of the gate goes around the edge of the opening with one finger of air. The wheel touches the floor and the wall. The mat has a dark red edge and lies away from the threshold. Dark spots on the floor are lighter. Cigarette ends, a packet, a tin, paper and a bottle lie around.
+6. **Boards.** The notice hangs on cork in a wooden frame, the report on a board with steel corners.
+7. **Living room.** Narrow digits on the clock with equal space between them. The leaves of the plant stop before the walls.
+8. `tests/world.js` measures all these distances and checks the water.
+
 ## How to test
 
 Open `index.html` from the branch `night`. To jump ahead, open the game, press F12, choose Console, paste one of these lines and press Enter. The page reloads; click "Continue". It replaces the save in this browser.

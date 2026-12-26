@@ -120,13 +120,13 @@ function createMaterials() {
   add('wood', 'wood', { shiny: 0.14 }); add('lightwood', 'lightwood', { shiny: 0.06 }); add('door', 'doorpaint', { shiny: 0.1 });
   add('tiles', 'tiles', { shiny: 0.28 }); add('lino', 'lino', { shiny: 0.12 }); add('landing', 'landing', { shiny: 0.12 }); add('terrazzo', 'terrazzo', { shiny: 0.15 });
   add('cabin', 'cabin', { shiny: 0.16 }); add('liftDoor', 'liftDoor', { shiny: 0.3 }); add('cabinTop', 'cabinTop', { shiny: 0.1 });
-  add('brick', 'brick', { color: 0xa89c90 }); add('metal', 'metal', { shiny: 0.3 }); add('pipe', 'pipe', { shiny: 0.3 }); add('enamel', 'enamel', { shiny: 0.35 }); add('fabric', 'fabric'); add('curtain', 'curtain', { side: THREE.DoubleSide }); add('laminate', 'laminate', { shiny: 0.2 });
+  add('brick', 'brick', { color: 0xa89c90 }); add('metal', 'metal', { shiny: 0.3 }); add('pipe', 'pipe', { shiny: 0.3 }); add('enamel', 'enamel', { shiny: 0.35 }); add('fabric', 'fabric'); add('curtain', 'curtain', { side: THREE.DoubleSide }); add('laminate', 'laminate', { shiny: 0.2 }); add('rag', 'rag', { side: THREE.DoubleSide, alphaTest: 0.5 }); add('shower', 'shower', { side: THREE.DoubleSide, shiny: 0.25 }); add('cork', 'cork'); add('hem', 'plain', { color: 0x5a1a14 });
   const tint = (name, color, extra) => { const m = MAT[name] = material({ color, ...extra }); if (!extra || Object.keys(extra).join() === 'shiny') m.userData.tint = extra?.shiny || 0; };      // plain colours can share one material
   MAT.mixed = material({ vertexColors: true, mixed: true });
   tint('black', 0x1b1916, { shiny: 0.3 }); tint('dark', 0x2c251f); tint('brass', 0xb58a3c, { shiny: 0.6 }); tint('chrome', 0xa9aeab, { shiny: 0.8 }); tint('bone', 0xe6dab5, { shiny: 0.2 });
   tint('white', 0xd2ccb6, { shiny: 0.25 }); tint('red', 0x97241c, { shiny: 0.25 }); tint('paper', 0xd6c89f); tint('green', 0x3c5542); tint('coat', 0x2b2620, { map: TX.cloth }); tint('skin', 0x94806a);
   tint('water', 0xa8b8b0, { transparent: true, opacity: 0.6, shiny: 0.8 }); tint('wine', 0x6b221b); tint('moss', 0x39492f); tint('tan', 0x6a4a2b); tint('ink', 0x323c47); tint('card', 0x8b6c48); tint('tape', 0xb3a26a); tint('soot', 0x100f0e, { shiny: 0 }); tint('tie', 0x4a0d0a, { shiny: 0 }); tint('felt', 0x37312b); tint('leather', 0x2c211a, { shiny: 0 }); tint('riderEye', 0xb01e10, { emissive: 0x8a1408 }); tint('gilt', 0x6e5a34, { shiny: 0.3 });      // book covers, old gold
-  tint('canvas', 0xa08c68); MAT.safe = material({ map: TX.safe, shiny: 0.3 }); MAT.woodUp = material({ map: TX.woodUp, shiny: 0.14 }); MAT.locker = material({ map: TX.metal, color: 0xb4cad6, shiny: 0.25 });
+  tint('canvas', 0xa08c68); tint('rust', 0x4a2412); MAT.safe = material({ map: TX.safe, shiny: 0.3 }); MAT.woodUp = material({ map: TX.woodUp, shiny: 0.14 }); MAT.locker = material({ map: TX.metal, color: 0xb4cad6, shiny: 0.25 });
   tint('leaf', 0x3a4d25, { side: THREE.DoubleSide }); tint('glass', 0x9db0a4, { transparent: true, opacity: 0.16, shiny: 0.9 });
   tint('brine', 0x7d8238, { transparent: true, opacity: 0.6, shiny: 0.6 }); tint('hidden', 0, { visible: false });
 }
@@ -295,7 +295,7 @@ function buildLiving() {
   const face = makeTexture(256, 256, (c, w) => {
     fill(c, w, w, '#c9bb8d'); const glow = c.createRadialGradient(128, 128, 60, 128, 128, 128); glow.addColorStop(0, 'rgba(110,70,20,0)'); glow.addColorStop(1, 'rgba(110,70,20,.4)'); c.fillStyle = glow; c.fillRect(0, 0, w, w); c.strokeStyle = c.fillStyle = '#17120c'; c.lineWidth = 3; c.beginPath(); c.arc(128, 128, 108, 0, 7); c.stroke();
     for (let i = 0; i < 60; i++) { c.save(); c.translate(128, 128); c.rotate(i * Math.PI / 30); c.fillRect(i % 5 ? -1.5 : -3.5, -120, i % 5 ? 3 : 7, 12); c.restore(); }
-    c.font = 'bold 36px "PT Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 1; i <= 12; i++) c.fillText(i, 128 + Math.sin(i * Math.PI / 6) * 86, 131 - Math.cos(i * Math.PI / 6) * 86);
+    c.font = '38px "Oranienbaum", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 1.4; for (let i = 1; i <= 12; i++) { const x = 128 + Math.sin(i * Math.PI / 6) * 84, y = 131 - Math.cos(i * Math.PI / 6) * 84; c.fillText(i, x, y); c.strokeText(i, x, y); }      // narrow digits: 10, 11 and 12 have as much air as the others
     c.strokeStyle = '#7d5a24'; c.lineWidth = 3; c.beginPath(); c.arc(128, 128, 46, 0, 7); c.stroke(); c.font = '26px "PT Mono", monospace'; c.fillStyle = '#7d1610'; c.fillText('R', 128, 180); stains(c, w, w, 4);
   }, 0.31 * TINY, 0.31 * TINY);
   mesh(cl, new THREE.CircleGeometry(0.155, 20), material({ map: face, emissive: 0x4a4128, emissiveMap: face }), 0, 0.33, 0.071); lathe(cl, [[0.172, 0], [0.172, 0.012], [0.164, 0.026], [0.156, 0.024], [0.15, 0.006]], MAT.brass, 0, 0.33, 0.064, 18, { lie: true, caps: false });
@@ -311,8 +311,11 @@ function buildLiving() {
   rod(win, 0.012, MAT.brass, [-0.95, 1.36, 0.12], [0.95, 1.36, 0.12], 7);
   for (const s of [-1, 1]) {
     lathe(win, [[0.034, 0], [0.034, 0.008], [0.02, 0.014], [0.009, 0.018], [0.009, 0.13]], MAT.brass, s * 0.91, 1.336, -0.02, 8, { lie: true }); tube(win, 0.007, MAT.brass, [[s * 0.91, 1.345, 0.09], [s * 0.91, 1.335, 0.12], [s * 0.91, 1.352, 0.138]], 5, 2); lathe(win, [[0.012, 0], [0.026, 0.02], [0.02, 0.042], [0.006, 0.056]], MAT.brass, s * 0.95, 1.36, 0.12, 8).rotation.z = -s * Math.PI / 2;
-    drape(win, [[-0.42, 0.5, 0.87, 0.06], [-0.4, 0.5, 0.87, 0.06], [0, 0.56, 0.865, 0.045], [0.22, 0.655, 0.86, 0.03], [0.3, 0.69, 0.86, 0.025], [0.38, 0.655, 0.86, 0.03], [0.6, 0.55, 0.865, 0.045], [1, 0.45, 0.87, 0.05], [1.3, 0.42, 0.875, 0.05], [1.33, 0.42, 0.875, 0.04]].map(([h, a, b, d]) => (s > 0 ? [h, a, b, d] : [h, -b, -a, d])), 7, MAT.curtain, 0, 0, 0.09);
-    loft(win, [[0.185, 0.05, 0, OVAL], [0.195, 0.056, 0.015, OVAL], [0.185, 0.05, 0.03, OVAL]], MAT.gilt, s * 0.775, 0.285, 0.1); tube(win, 0.006, MAT.gilt, [[s * 0.865, 0.3, 0.09], [s * 0.9, 0.31, 0.03], [s * 0.905, 0.32, -0.015]], 5, 2);
+    // Nobody has washed them for years. One is still tied, with a torn hem; the other lost its cord and three rings.
+    const rag = i => (Math.sin(i * 91.7 + s * 5) * 437.5 % 1 + 1) % 1 * 0.055;
+    if (s < 0) drape(win, [[-0.4, -0.87, -0.5, 0.06], [-0.36, -0.87, -0.5, 0.06], [0, -0.865, -0.56, 0.045], [0.22, -0.86, -0.655, 0.03], [0.3, -0.86, -0.69, 0.025], [0.38, -0.86, -0.655, 0.03], [0.6, -0.865, -0.55, 0.045], [1, -0.87, -0.45, 0.05], [1.3, -0.875, -0.42, 0.05], [1.33, -0.875, -0.42, 0.04]], 7, MAT.rag, 0, 0, 0.09, (k, row) => (row === 0 ? -rag(k) + (Math.abs(k - 0.72) < 0.08 ? 0.16 : 0) : row === 1 && Math.abs(k - 0.72) < 0.08 ? 0.14 : 0));
+    else drape(win, [[-0.43, 0.4, 0.88, 0.065], [-0.38, 0.4, 0.88, 0.065], [0, 0.375, 0.87, 0.055], [0.5, 0.36, 0.865, 0.06], [1, 0.38, 0.87, 0.05], [1.3, 0.42, 0.875, 0.05], [1.33, 0.42, 0.875, 0.04]], 7, MAT.rag, 0, 0, 0.09, (k, row) => (row === 0 ? -rag(k) : row > 3 ? -Math.max(0, 0.36 - k) * [0.25, 0.5, 0.52][row - 4] : 0));
+    if (s < 0) { loft(win, [[0.185, 0.05, 0, OVAL], [0.195, 0.056, 0.015, OVAL], [0.185, 0.05, 0.03, OVAL]], MAT.gilt, s * 0.775, 0.285, 0.1); tube(win, 0.006, MAT.gilt, [[s * 0.865, 0.3, 0.09], [s * 0.9, 0.31, 0.03], [s * 0.905, 0.32, -0.015]], 5, 2); } else tube(win, 0.006, MAT.gilt, [[0.92, 0.33, -0.01], [0.925, 0.3, 0.012], [0.92, 0.12, 0.008], [0.93, 0.02, 0.012]], 5, 2);
     for (let i = 0; i < 7; i++) mesh(win, new THREE.TorusGeometry(0.02, 0.0035, 4, 8), MAT.brass, s * (0.45 + i * 0.066), 1.35, 0.12).rotation.y = Math.PI / 2;
   }
   buildRadiator(win, 9); block(-3, 0, -2.84, 1);
@@ -324,7 +327,7 @@ function buildLiving() {
   // Floor lamp, ceiling lamp, plant
   const lamp = group(g, -2.6, 0, -2.1); lathe(lamp, [[0.16, 0], [0.165, 0.01], [0.15, 0.024], [0.07, 0.036], [0.03, 0.06], [0.02, 0.1], [0.013, 0.13], [0.013, 0.6], [0.024, 0.62], [0.024, 0.65], [0.012, 0.67], [0.012, 1.5]], MAT.brass, 0, 0, 0, 10); const shade = cyl(lamp, 0.13, 0.24, 0.27, material({ color: 0xb58a4a, emissive: 0xe08a2e, emissiveIntensity: 0.75, side: THREE.DoubleSide }), 0, 1.42, 0, 10); shade.castShadow = false; block(-2.8, -2.3, -2.4, -1.9); W.shade = shade.material;
   cyl(g, 0.006, 0.006, 0.45, MAT.black, 0, 2.15, 0, 4); lathe(g, [[0.008, 0], [0.02, 0.02], [0.012, 0.035], [0.055, 0.07], [0.065, 0.1], [0.045, 0.135], [0.02, 0.15], [0.012, 0.19]], MAT.brass, 0, 2.06, 0, 9);
-  const plant = group(g, 2.68, 0, 2.2); buildPlant(plant); block(2.5, 2.02, 3, 2.5);
+  const plant = group(g, 2.66, 0, 2.18); buildPlant(plant, a => Math.min(0.27 / Math.max(0.01, Math.sin(a)), 0.25 / Math.max(0.01, Math.cos(a)))); block(2.46, 1.98, 3, 2.5);      // the leaves stop before the two walls
 
   // Clutter: newspapers, slippers, boxes, a fallen chair cushion
   for (const [z, turn] of [[1.66, 1.25], [1.83, 1.5]]) buildSlipper(g, MAT.fabric, 1.33, z, turn);
@@ -338,7 +341,8 @@ function buildKitchen() {
   // Fridge
   const fr = group(g, 3.6, 0, -2.14); interactive('fridge', R, fr, { power: true }); block(3.2, -2.5, 3.95, -1.8);
   box(fr, 0.68, 1.62, 0.04, MAT.enamel, 0, 0.04, -0.3); for (const s of [-1, 1]) box(fr, 0.04, 1.62, 0.62, MAT.enamel, s * 0.318, 0.04, 0); for (const y of [0.04, 0.55, 1.1, 1.62]) box(fr, 0.66, 0.04, 0.6, MAT.enamel, 0, y, 0);
-  W.crankMesh = group(fr, 0, 1.14, 0.05); buildCrank(W.crankMesh); W.crankMesh.scale.setScalar(1.1);
+  fillFridge(fr);
+  W.crankMesh = group(fr, 0, 1.14, 0.12); buildCrank(W.crankMesh); W.crankMesh.scale.setScalar(1.1);
   W.fridgeDoor = group(fr, -0.33, 0, 0.32); loft(W.fridgeDoor, [[0.68, 1.6, 0, 0.03], [0.68, 1.6, 0.045, 0.03], [0.66, 1.58, 0.063, 0.035], [0.62, 1.54, 0.07, 0.04]], MAT.enamel, 0.33, 0.85, -0.035, { lie: true });
   tube(W.fridgeDoor, 0.011, MAT.chrome, [[0.6, 0.98, 0.03], [0.6, 0.99, 0.07], [0.6, 1.06, 0.08], [0.6, 1.24, 0.08], [0.6, 1.31, 0.07], [0.6, 1.32, 0.03]], 6, 2);
   const arrows = makeTexture(64, 96, (c, w, h) => { fill(c, w, h, '#b4ad95'); c.fillStyle = '#8d1b13'; c.beginPath(); c.moveTo(32, 6); c.lineTo(56, 40); c.lineTo(8, 40); c.fill(); c.fillStyle = '#1b2a33'; c.beginPath(); c.moveTo(32, 90); c.lineTo(56, 56); c.lineTo(8, 56); c.fill(); }, 0.2 * DETAIL, 0.3 * DETAIL); picture(W.fridgeDoor, 0.2, 0.3, arrows, 0.33, 1.18, 0.04);
@@ -407,8 +411,8 @@ function buildKitchen() {
   // Bathroom door (hinges on the left, opens inwards)
   const frame = group(g, 5, 0, 2.6, Math.PI / 2); doorway(frame, 0, MAT.door, MAT.metal); W.bdoor = doorLeaf(frame, 0, MAT.door); interactive('bdoor', R, W.bdoor); W.doors.bdoor = { leaf: W.bdoor, x: 5.955, z: 2.6, turn: Math.PI / 2, long: 0.89, shut: 0, open: -1.7 };
 
-  // Fuse box on the west wall
-  const fb = group(g, 3.22, 1.25, -0.56, FACE.east); interactive('fusebox', R, fb); chunk(fb, 0.54, 0.64, 0.08, MAT.metal, 0, 0, 0, 0.012); box(fb, 0.46, 0.56, 0.02, MAT.black, 0, 0.04, 0.035); border(fb, 0.48, 0.58, 0.016, MAT.metal, 0, 0.03, 0.05, 0.022);
+  // Fuse box on the east wall, beside the digits that shine in the dark
+  const fb = group(g, 7.18, 1.25, -0.05, FACE.west); interactive('fusebox', R, fb); chunk(fb, 0.54, 0.64, 0.08, MAT.metal, 0, 0, 0, 0.012); box(fb, 0.46, 0.56, 0.02, MAT.black, 0, 0.04, 0.035); border(fb, 0.48, 0.58, 0.016, MAT.metal, 0, 0.03, 0.05, 0.022);
   for (const y of [0.12, 0.5]) { cyl(fb, 0.011, 0.011, 0.06, MAT.chrome, 0.272, y - 0.03, 0.044, 6); chunk(fb, 0.03, 0.05, 0.008, MAT.metal, 0.255, y - 0.025, 0.043, 0.002); }      // hinges of a door that somebody took off
   // Three porcelain fuses in brass sockets, wires to the switches, a copper rail under them
   for (let i = 0; i < 3; i++) { const x = -0.1 + i * 0.1; lathe(fb, [[0.042, 0], [0.042, 0.01], [0.034, 0.016], [0.026, 0.016], [0.024, 0.004]], MAT.brass, x, 0.525, 0.044, 10, { lie: true }); const c = lathe(fb, [[0.026, 0], [0.034, 0.012], [0.036, 0.026], [0.03, 0.032], [0.027, 0.046], [0.016, 0.05]], MAT.white, x, 0.525, 0.05, 10, { lie: true }); if (i === 1) { c.visible = false; W.fuseSlot = c; }
@@ -424,21 +428,21 @@ function buildKitchen() {
     const key = group(b, 0, 0.067, 0.012); box(key, 0.022, 0.02, 0.05, MAT.white, 0, -0.01, 0.02); box(key, 0.028, 0.026, 0.012, MAT.white, 0, -0.013, 0.046); key.rotation.x = 0.8; return key;
   });
   const ml = group(fb, 0, 0.09, 0.045); interactive('mainlever', 'o-fusebox', ml); chunk(ml, 0.3, 0.09, 0.02, MAT.metal, 0, 0, 0, 0.006); for (const s of [-1, 1]) { box(ml, 0.026, 0.07, 0.004, MAT.black, s * 0.08, 0.01, 0.011); knobAt(ml, 0.007, 0.004, MAT.chrome, s * 0.135, 0.045, 0.012, 6); } W.mainLever = group(ml, 0, 0.045, 0.03); loft(group(W.mainLever, 0, 0, 0.022, Math.PI / 2), [[0.022, 0.022, -0.105, OVAL], [0.032, 0.032, -0.095, OVAL], [0.028, 0.028, 0, OVAL], [0.032, 0.032, 0.095, OVAL], [0.022, 0.022, 0.105, OVAL]], MAT.red, 0, 0, 0, { lie: true }); for (const s of [-1, 1]) chunk(W.mainLever, 0.014, 0.022, 0.046, MAT.chrome, s * 0.08, -0.011, -0.004, 0.003); box(ml, 0.3, 0.12, 0.08, MAT.hidden, 0, -0.01, 0.02);
-  const card = group(g, 3.205, 1.4, -1.005, FACE.east); interactive('loadcard', R, card); hangPaper(card, 0.24, 0.32, drawNote('loadcard'), 0, -0.02, 0.004); pushPin(card, 0, 0.29, 0.006);
-  for (let i = 0; i < 2; i++) { cyl(g, 0.012, 0.012, 0.72, MAT.black, 3.22, 1.9, -0.62 + i * 0.1, 5); lathe(g, [[0.026, 0], [0.026, 0.014], [0.018, 0.018], [0.018, 0.034], [0.013, 0.04]], MAT.black, 3.22, 1.888, -0.62 + i * 0.1, 6); }
+  const card = group(g, 7.195, 1.4, 0.45, FACE.west); interactive('loadcard', R, card); hangPaper(card, 0.24, 0.32, drawNote('loadcard'), 0, -0.02, 0.004); for (const s of [-1, 1]) { nail(card, s * 0.108, 0.288, 0.005, s * 0.3); tileCrack(card, s * 0.108, 0.288, -0.004, s); }      // a pin does not go into a tile
 
   // Digits painted with phosphor: visible only in full darkness
   W.glow = [];
   CONFIG.wallOrder.forEach((symbol, i) => {
     const digit = CONFIG.safeCode[CONFIG.safeSymbols.indexOf(symbol)];
     const tex = makeTexture(64, 128, c => { c.font = '66px "Oranienbaum", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#9dffc0'; c.fillText(digit, 32, 38); icon(c, symbol, 32, 98, 46, '#4fae78'); }, 0.36 * DETAIL, 0.72 * DETAIL);
-    const p = mesh(g, new THREE.PlaneGeometry(0.36, 0.72), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, fog: false, depthWrite: false }), 7.19, 1.65 - (i % 2) * 0.25, -1.45 + i * 0.52); p.rotation.y = FACE.west; W.glow.push(p.material);
+    const p = mesh(g, new THREE.PlaneGeometry(0.36, 0.72), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, fog: false, depthWrite: false }), 7.19, 1.65 - (i % 2) * 0.25, -1.62 + i * 0.36); p.rotation.y = FACE.west; W.glow.push(p.material);
   });
   // Ceiling tube
   W.tube = material({ color: 0x777770, emissive: 0xdfe8d0, emissiveIntensity: 0 }); box(g, 1.1, 0.05, 0.12, MAT.white, 5.2, 2.55, 0.2); box(g, 1, 0.04, 0.05, W.tube, 5.2, 2.51, 0.2);
   doorway(g, 7.3, MAT.door, MAT.metal); W.fdoor = doorLeaf(g, 7.3, MAT.laminate); interactive('fdoor', R, W.fdoor); W.doors.fdoor = { leaf: W.fdoor, x: 7.3, z: 0.955, turn: 0, long: 0.89, shut: 0, open: 1.75 };
   box(W.fdoor, 0.02, 0.1, 0.2, MAT.brass, 0.03, 1.55, 0.445);
 }
+const MAT_X = 7.62, MAT_MOVED = 8.02;                                  // where the doormat lies, and where you push it to
 function buildCrank(g) { box(g, 0.24, 0.025, 0.03, MAT.chrome, 0, 0, 0); const a = cyl(g, 0.014, 0.014, 0.08, MAT.chrome, -0.11, -0.028, -0.032, 6); a.rotation.x = Math.PI / 2; const b = cyl(g, 0.02, 0.02, 0.1, MAT.wood, 0.11, -0.038, 0.06, 6); b.rotation.x = Math.PI / 2; }
 
 /* ---------- BATHROOM ---------- */
@@ -495,7 +499,7 @@ function buildLanding() {
   const cb = group(g, 8.55, 0.85, -2.4, 0); interactive('crankbox', R, cb); chunk(cb, 0.55, 0.65, 0.22, MAT.metal, 0, 0, 0, 0.016); box(cb, 0.4, 0.1, 0.006, MAT.black, 0, 0.5, 0.11); border(cb, 0.42, 0.12, 0.014, MAT.chrome, 0, 0.49, 0.114, 0.012); W.gauge = group(cb, -0.18, 0.525, 0.1145); box(W.gauge, 0.36, 0.05, 0.003, material({ color: 0x100a00, emissive: 0xffa21a, emissiveIntensity: 1.3 }), 0.18, 0, 0); W.gauge.visible = false;
   lathe(cb, [[0.075, 0], [0.075, 0.01], [0.062, 0.018], [0.04, 0.02], [0.034, 0.032], [0.022, 0.032], [0.02, 0.008]], MAT.brass, 0, 0.225, 0.108, 10, { lie: true }); box(cb, 0.034, 0.034, 0.004, MAT.black, 0, 0.208, 0.118);      // the socket: a brass ring with a square hole
   const qe = makeTexture(128, 32, (c, w, h) => { fill(c, w, h, '#68706c'); c.font = 'bold 26px "PT Mono", monospace'; c.fillStyle = '#1a0d08'; c.textAlign = 'center'; c.fillText('Q  ↻  E', 64, 25); }, 0.34 * TINY, 0.085 * TINY); picture(cb, 0.34, 0.085, qe, 0, 0.42, 0.112);
-  W.crankHandle = group(cb, 0, 0.225, 0.2); const h2 = group(W.crankHandle, 0.11, 0, 0); buildCrank(h2); W.crankHandle.visible = false; for (let i = 0; i < 3; i++) cyl(g, 0.015, 0.015, 1.1, MAT.black, 8.4 + i * 0.12, 1.5, -2.47, 5);
+  W.crankHandle = group(cb, 0, 0.225, 0.2); const h2 = group(W.crankHandle, 0.11, 0, 0); buildCrank(h2); W.crankHandle.visible = false;
   // Resonator (right)
   // A steel case with a deep round dish; the four rings climb towards the middle like the skin of a loudspeaker. Insulators and cables on top.
   const rs = group(g, 11.35, 1.1, -2.44, 0); interactive('rings', R, rs); chunk(rs, 0.62, 0.74, 0.1, MAT.metal, 0, 0, 0, 0.018); W.ringMeshes = [];
@@ -514,15 +518,15 @@ function buildLanding() {
   for (let i = 0; i < 9; i++) mailDoor(mb, i, -0.32 + (i % 3) * 0.32, 0.54 - Math.floor(i / 3) * 0.25, sign(String(i + 1), 110, i === 8 ? '#c33a26' : '#d8cda8'));
   // Drawings and notice on the south wall
   const ch = group(g, 8.75, 1.05, 2.497, FACE.north); interactive('chalk', R, ch); W.chalkTexture = makeTexture(900, 476, drawWallChalk, 1.7 * TINY, 0.9 * TINY); W.look.chalk = picture(ch, 1.7, 0.9, W.chalkTexture, 0, 0.335, 0.002, { transparent: true, emissive: 0x6a6656, emissiveMap: W.chalkTexture });
-  const no = group(g, 10.4, 1.25, 2.485, FACE.north); interactive('notice', R, no); hangPaper(no, 0.4, 0.54, drawNote('notice'), 0, 0, 0.007); for (const s of [-1, 1]) pushPin(no, s * 0.175, 0.518, 0.01); pushPin(no, -0.172, 0.022, 0.01, MAT.brass); box(no, 0.5, 0.64, 0.01, MAT.wood, 0, -0.05, -0.005);
+  const no = group(g, 10.4, 1.25, 2.485, FACE.north); interactive('notice', R, no); hangPaper(no, 0.4, 0.54, drawNote('notice'), 0, 0, 0.007); for (const s of [-1, 1]) pushPin(no, s * 0.175, 0.518, 0.01); pushPin(no, -0.172, 0.022, 0.01, MAT.brass); noticeBoard(no, 0.52, 0.66, -0.06);
   // Stairs behind a gate, and flat 38 (models.js)
   buildStairs(g);
   cyl(g, 0.01, 0.01, 0.3, MAT.black, 10, 2.3, 0.3, 4); W.bulb = material({ color: 0x665533, emissive: 0xffd9a0, emissiveIntensity: 1.2 }); ball(g, 0.05, W.bulb, 10, 2.27, 0.3, 7).castShadow = false;
   // Left behind by the lift technician: a drum of steel rope with a torn end, and a toolbox
   buildRopeDrum(group(g, 7.86, 0, -2.06, 0.5)); block(7.6, -2.3, 8.12, -1.8); buildToolbox(group(g, 8.42, 0, -2.3, 0.12)); block(8.16, -2.5, 8.7, -2.16);
-  // The mat lies a little crooked. A light woven edge separates it from the dark floor.
-  W.doormat = group(g, 7.63, 0.003, 1.4, 0.13); interactive('doormat', R, W.doormat); loft(W.doormat, [[0.46, 0.77, 0, 0.03], [0.46, 0.77, 0.013, 0.03], [0.44, 0.75, 0.018, 0.03]], MAT.canvas, 0.225, 0, 0); loft(W.doormat, [[0.385, 0.695, 0, 0.02], [0.385, 0.695, 0.008, 0.02], [0.365, 0.675, 0.012, 0.02]], MAT.fabric, 0.225, 0.013, 0);      // the long side lies along the door
-  W.wrongKey = group(g, 7.99, 0.006, 1.42, 0.5); box(W.wrongKey, 0.09, 0.006, 0.014, MAT.brass, 0, 0, 0); cyl(W.wrongKey, 0.022, 0.022, 0.006, MAT.brass, -0.055, 0, 0, 8); box(W.wrongKey, 0.016, 0.006, 0.026, MAT.brass, 0.034, 0, 0.012); W.wrongKey.visible = false;
+  // The mat lies a little crooked, a hand away from the threshold. A dark red edge goes around it.
+  W.doormat = group(g, MAT_X, 0.003, 1.4, 0.13); interactive('doormat', R, W.doormat); loft(W.doormat, [[0.46, 0.77, 0, 0.03], [0.46, 0.77, 0.013, 0.03], [0.44, 0.75, 0.018, 0.03]], MAT.hem, 0.225, 0, 0); loft(W.doormat, [[0.385, 0.695, 0, 0.02], [0.385, 0.695, 0.008, 0.02], [0.365, 0.675, 0.012, 0.02]], MAT.fabric, 0.225, 0.013, 0);      // the long side lies along the door
+  W.wrongKey = group(g, 7.82, 0.006, 1.42, 0.5); box(W.wrongKey, 0.09, 0.006, 0.014, MAT.brass, 0, 0, 0); cyl(W.wrongKey, 0.022, 0.022, 0.006, MAT.brass, -0.055, 0, 0, 8); box(W.wrongKey, 0.016, 0.006, 0.026, MAT.brass, 0.034, 0, 0.012); W.wrongKey.visible = false;
 
   // Cabin
   const c = W.lift = new THREE.Group(); scene.add(c); const L = 'room-lift', z0 = -4.4, z1 = -2.72;
@@ -535,7 +539,7 @@ function buildLanding() {
   const pan = group(c, 10.79, 0.95, -3.55, FACE.west); box(pan, 0.8, 0.75, 0.03, MAT.metal, 0, 0, 0); W.slots = [];
   const grin = makeTexture(128, 32, (q, w, h) => { fill(q, w, h, '#0a0605'); q.fillStyle = '#8d8a78'; for (let i = 0; i < 12; i++) q.fillRect(i * 11, i % 2 ? 3 : 7, 8, i % 2 ? 26 : 20); }, 0.6 * DETAIL, 0.15 * DETAIL); picture(pan, 0.6, 0.15, grin, 0, 0.6, 0.02);
   for (let i = 0; i < 5; i++) { const s = group(pan, -0.31 + i * 0.155, 0.2, 0.02); interactive('slot' + i, L, s); box(s, 0.135, 0.24, 0.02, MAT.dark, 0, 0, 0); box(s, 0.125, 0.012, 0.07, MAT.metal, 0, 0.04, 0.04); picture(s, 0.09, 0.09, sign(['I', 'II', 'III', 'IV', 'V'][i], 90, '#3a1a10'), 0, -0.07, -0.002, { transparent: true }); W.slots.push(s); }
-  const bd = group(c, 10, 1.05, -4.38, 0); interactive('board', L, bd); box(bd, 0.36, 0.5, 0.02, MAT.wood, 0, 0, 0); hangPaper(bd, 0.3, 0.42, drawBlank, 0, 0.03, 0.013); bulldogClip(bd, 0.11, 0, 0.432, 0.012);
+  const bd = group(c, 10, 1.05, -4.38, 0); interactive('board', L, bd); clipboard(bd, 0.36, 0.5); hangPaper(bd, 0.3, 0.42, drawBlank, 0, 0.03, 0.013); bulldogClip(bd, 0.11, 0, 0.432, 0.012);
   W.cabinLamp = material({ color: 0x555544, emissive: 0xffc878, emissiveIntensity: 0 }); box(c, 0.6, 0.03, 0.6, W.cabinLamp, 10, 2.21, -3.55);
 }
 /* Painted over the real reflection */

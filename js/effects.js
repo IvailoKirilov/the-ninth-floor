@@ -100,8 +100,8 @@ const EFFECTS = {
   report(now) { if (!now) startEnding(); },
   // ----- optional: the way to flat 38 -----
   mat38(now) {
-    take(W.wrongKey, now); W.doormat.position.x = 7.43; if (now) return; W.doormat.position.x = 7.63;
-    say('s_doormat'); Sound.paper(); tween(1, k => { W.doormat.rotation.z = Math.sin(k * Math.PI) * 0.35; W.doormat.position.x = 7.63 - 0.2 * ease(k); refreshShadows(); }, () => { W.doormat.rotation.z = 0; });
+    take(W.wrongKey, now); W.doormat.position.x = MAT_MOVED; if (now) return; W.doormat.position.x = MAT_X;
+    say('s_doormat'); Sound.paper(); tween(1, k => { W.doormat.rotation.z = Math.sin(k * Math.PI) * 0.35; W.doormat.position.x = MAT_X + (MAT_MOVED - MAT_X) * ease(k); refreshShadows(); }, () => { W.doormat.rotation.z = 0; });
   },
   stairs(now) {
     W.padlock.visible = false; move(W.gate.rotation, 'y', GATE_OPEN, 1.6, now);

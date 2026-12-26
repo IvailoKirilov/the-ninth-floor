@@ -82,3 +82,19 @@ function bulldogClip(parent, w, x, y, z) {
   const c = group(parent, x, y, z); prism(c, [[0, 0], [0.006, 0], [0.02, 0.03], [0.02, 0.036], [0.011, 0.046], [0, 0.046]], w, MAT.chrome); rod(c, 0.005, MAT.metal, [-w / 2 - 0.004, 0.044, 0.009], [w / 2 + 0.004, 0.044, 0.009], 6); chunk(c, w + 0.006, 0.006, 0.006, MAT.chrome, 0, 0, 0.007, 0.002);
   cut(c, [[-w * 0.24, 0], [w * 0.24, 0], [w * 0.17, 0.05], [w * 0.08, 0.062], [-w * 0.08, 0.062], [-w * 0.17, 0.05]], 0.004, MAT.chrome, 0, 0.046, 0.006, 0, [[[-0.007, 0.036], [-0.007, 0.05], [0.007, 0.05], [0.007, 0.036]]]); knobAt(c, 0.008, 0.012, MAT.black, 0, 0.093, 0.006, 6);
 }
+/* A nail: a flat steel head on a short shank, hit a little crooked, with rust that ran down from it. */
+function nail(parent, x, y, z, tilt = 0) { const n = group(parent, x, y, z); n.rotation.set(-0.12, tilt, 0); lathe(n, [[0.003, -0.012], [0.003, 0.007], [0.0115, 0.007], [0.0125, 0.0095], [0.011, 0.012], [0.004, 0.0128]], MAT.metal, 0, 0, 0, 8, { lie: true }); box(parent, 0.005, 0.014, 0.001, MAT.rust, x + 0.001, y - 0.022, z + 0.0005); }
+/* The tile broke when the nail went in: three thin cracks, side = where most of them go */
+function tileCrack(parent, x, y, z, side) { for (const [a, long] of [[1.57 - side * 0.35, 0.085], [1.57 - side * 1.25, 0.07], [1.57 + side * 0.3, 0.05]]) cut(parent, [[0, -0.0028], [long * 0.45, 0.004], [long, 0.001], [long * 0.5, 0.0075], [0, 0.0028]], 0.0015, MAT.dark, x, y, z).rotation.z = a; }
+/* Notice board: cork in a wooden frame with four screws, old holes, and corners of papers that somebody tore off. y = its lower edge. */
+function noticeBoard(p, w, h, y) {
+  box(p, w, h, 0.01, MAT.cork, 0, y, -0.006); moulding(p, w - 0.03, h - 0.03, 0.034, MAT.wood, 0, y + 0.015, -0.012, 0.034);
+  for (const a of [-1, 1]) for (const b of [0, 1]) knobAt(p, 0.007, 0.004, MAT.brass, a * (w / 2 + 0.002), y + 0.013 + b * (h - 0.026), 0.021, 6);
+  for (const [x, q] of [[-0.225, 0.1], [0.222, 0.33], [0.228, 0.05], [-0.23, 0.4], [-0.222, 0.27], [0.12, 0.565], [-0.05, 0.57]]) box(p, 0.006, 0.006, 0.001, MAT.black, x, q, -0.0008);
+  for (const [x, q, turn, m] of [[0.226, 0.44, 0.3, MAT.paper], [-0.226, 0.18, -0.5, MAT.white], [0.02, 0.568, 0.1, MAT.paper]]) { cut(p, [[-0.017, -0.012], [-0.004, -0.017], [0.008, -0.009], [0.018, -0.013], [0.017, 0.013], [-0.017, 0.013]], 0.001, m, x, q, -0.0002).rotation.z = turn; pushPin(p, x, q + 0.004, 0, x > 0.1 ? MAT.green : MAT.brass); }
+}
+/* The board of the report: a plank with round corners, steel on all four of them. y = 0 is its lower edge. */
+function clipboard(p, w, h) {
+  cut(p, outline(w, h, 0.02, 0.02, 2), 0.018, MAT.wood, 0, 0, 0.002, 0.004); box(p, w - 0.05, 0.012, 0.003, MAT.brass, 0, 0.012, 0.0115);
+  for (const a of [-1, 1]) for (const b of [0, 1]) { const c = group(p, a * w / 2, b * h, 0.0125); cut(c, [[-a * 0.055, 0], [0, 0], [0, (b ? -1 : 1) * 0.055]].map(([u, v]) => [u + a * 0.003, v + (b ? 0.003 : -0.003)]), 0.003, MAT.chrome, 0, 0, 0); knobAt(c, 0.0045, 0.003, MAT.black, -a * 0.013, b ? -0.013 : 0.013, 0.002, 6); }
+}
