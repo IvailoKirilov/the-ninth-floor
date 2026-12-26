@@ -223,7 +223,7 @@ function updateWorld(dt, time) {
   W.notebook.material.emissiveIntensity = state.told.includes('s_myBook') && !state.told.includes('book') ? 0.35 + 0.25 * Math.sin(time * 3) : 0;      // "look, here I am", until it is opened
   updateClock(dt); if (!isSolved('clock')) W.pendulum.rotation.z = Math.sin(time * 3.1) * 0.14;
   W.fuseSlot.visible = isSolved('fuse') || fuseIn();
-  const drip = (time * 0.6) % 1; W.drop.position.y = 0.205 - drip * drip * 0.32;                      // from the tap down into the basin
+  const drip = (time * 1.4) % 1, fall = Math.max(0, drip - 0.45) / 0.55; W.drop.scale.setScalar(Math.min(1, 0.3 + drip * 1.6)); W.drop.position.y = 0.205 - fall * fall * 0.32;      // it grows on the tap, then falls into the basin
   if (!isSolved('crank')) { game.charge = Math.max(0, game.charge - dt * 0.03); W.gauge.visible = game.charge > 0.02; W.gauge.scale.x = Math.max(0.02, game.charge); if (game.charge === 0 && game.ghost === 'crank') { hideNeighbour(); game.ghostSpot = 0; } }
   W.crankHandle.visible = isSolved('crank') || crankIn(); W.crankHandle.rotation.z += (game.crankAngle - W.crankHandle.rotation.z) * Math.min(1, dt * 14);
 
