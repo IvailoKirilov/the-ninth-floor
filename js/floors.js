@@ -73,6 +73,8 @@ function showFloor(n, evening = false) {
   refreshShadows();
 }
 
+/* ---------- the three neighbours: one clear sign for each ----------
+   They stay dark, but you can tell them apart by their outline. The same three signs are painted in the lift mirror (drawCabin). */
 function antlers(g, k) {                               // on a head at height 1.62; k = how big
   for (const s of [-1, 1]) {
     const p = (x, y, z = 0) => [s * x * k, 1.62 + y * k, z * k];
@@ -81,3 +83,19 @@ function antlers(g, k) {                               // on a head at height 1.
   }
 }
 function redCross(g, size) { box(g, size, size, 0.01, MAT.white, 0, -size / 2, 0); box(g, size * 0.7, size * 0.22, 0.02, MAT.red, 0, -size * 0.11, 0); box(g, size * 0.22, size * 0.7, 0.02, MAT.red, 0, -size * 0.35, 0); }
+const SIGNS = {
+  deer(g) { antlers(g, 1); },
+  bird(g) {                                            // folded wings and the cap of a nurse
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 6; i++) { const f = cut(g, [[0, 0], [0.05, -0.08], [0.045, -0.62 + i * 0.07], [0, -0.7 + i * 0.07], [-0.045, -0.6 + i * 0.07], [-0.05, -0.08]], 0.014, MAT.bone, s * (0.36 - i * 0.045), 1.44 - i * 0.012, -0.15 - i * 0.008); f.rotation.z = s * (0.16 - i * 0.02); }      // long feathers, side by side
+      tube(g, 0.045, MAT.bone, [[s * 0.1, 1.3, -0.14], [s * 0.2, 1.47, -0.15], [s * 0.32, 1.5, -0.15], [s * 0.39, 1.38, -0.15]], 6, 2);
+    }
+    loft(g, [[0.2, 0.2, 0, OVAL], [0.25, 0.21, 0.09, OVAL], [0.2, 0.16, 0.11, OVAL]], MAT.white, 0, 1.7, 0); box(g, 0.075, 0.024, 0.02, MAT.red, 0, 1.738, 0.105); box(g, 0.024, 0.075, 0.02, MAT.red, 0, 1.712, 0.105);
+  },
+  fish(g) {                                            // a hat, and the carp for Nikulden in his arms
+    lathe(g, [[0.21, 0], [0.215, 0.012], [0.12, 0.03], [0.115, 0.11], [0.09, 0.13]], MAT.tan, 0, 1.7, 0, 10);
+    const f = group(g, 0, 1.12, 0.24); f.rotation.z = 0.12; loft(f, [[0.02, 0.02, -0.27, OVAL], [0.1, 0.07, -0.17, OVAL], [0.17, 0.1, 0, OVAL], [0.13, 0.09, 0.16, OVAL], [0.05, 0.05, 0.26, OVAL]], MAT.chrome, 0, 0, 0).rotation.z = -Math.PI / 2;
+    cut(f, [[-0.25, 0], [-0.4, 0.12], [-0.36, 0], [-0.4, -0.12]], 0.02, MAT.chrome, 0, 0, 0); cut(f, [[-0.1, 0.07], [-0.02, 0.15], [0.1, 0.12], [0.1, 0.06]], 0.015, MAT.chrome, 0, 0, 0); ball(f, 0.013, MAT.black, 0.19, 0.02, 0.045, 6);
+    for (const s of [-1, 1]) tube(g, 0.045, MAT.black, [[s * 0.21, 1.33, 0], [s * 0.27, 1.12, 0.1], [s * 0.13, 1.04, 0.25]], 6, 2);
+  },
+};

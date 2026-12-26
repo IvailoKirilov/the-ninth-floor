@@ -82,7 +82,7 @@ const EFFECTS = {
     tween(4.5, k => { const n = Math.floor(k * 9); if (n !== f) { f = n; drawFloor(n); } }, () => { Sound.play('liftOpen', { vol: 0.7, at: new THREE.Vector3(10, 1, -2.6) }); open(); });
   },
   offerings(now) {
-    game.slots = [...ANSWERS.slots]; drawSlots();
+    game.slots = [...ANSWERS.slots]; drawSlots(); W.mirrorTexture.repaint(drawLiftMirror);      // now the mirror shows who is who
     if (!now) { game.quake = 1; success('s_slots', () => Sound.liftMove(2)); }
   },
   report(now) { if (!now) startEnding(); },
@@ -136,7 +136,7 @@ async function endInTheMorning() {
 }
 /* Ending 3: the three ride down with you. The lift stops where each of them lives. */
 async function endWithTheThree() {
-  const places = { bird: 9.55, deer: 10, fish: 10.45 }, home = who => CONFIG.tenants[who].floor;
+  const places = { bird: 9.55, fish: 10, deer: 10.45 }, home = who => CONFIG.tenants[who].floor;
   for (const who in places) { const r = W.rider[who]; r.position.set(places[who], 0, -2.95); r.rotation.y = Math.atan2(player.x - places[who], player.z + 2.95); }       // between you and the doors, facing you
   MAT.riderEye.color.set(0xf3dcae);                                                                                          // this time their eyes are not red
   game.blackout = 0.4; W.riders.visible = true; Sound.play('breath', { vol: 0.4, at: null }); await film(2);

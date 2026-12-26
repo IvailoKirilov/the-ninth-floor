@@ -340,6 +340,21 @@ function drawCalendar(g, w, h) {
   CONFIG.safeSymbols.forEach((s, i) => { const y = h * (0.27 + i * 0.2); g.fillStyle = 'rgba(42,26,14,.35)'; g.fillRect(w * 0.06, y + h * 0.095, w * 0.88, 3); g.fillStyle = '#2a1a0e'; g.font = `${h * 0.1}px "Oranienbaum", serif`; g.fillText(i + 1, w * 0.22, y + h * 0.045); icon(g, s, w * 0.62, y, h * 0.15, '#2a1a0e'); });
 }
 /* What the lift mirror shows: five places, three of them taken. Left and right are swapped. */
+/* The same three signs as in 3D (SIGNS in floors.js): antlers, wings with a cap, a hat with a carp. x = middle of the figure, h = height of the picture */
+const drawSign = {
+  deer(g, x, h) {
+    g.strokeStyle = '#d8c796'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath();
+    for (const s of [-1, 1]) for (const [a, b, c, d] of [[8, 0.2, 26, 0.15], [26, 0.15, 34, 0.05], [18, 0.17, 16, 0.08], [31, 0.09, 44, 0.05]]) { g.moveTo(x + s * a, h * b); g.lineTo(x + s * c, h * d); } g.stroke();
+  },
+  bird(g, x, h) {
+    g.fillStyle = '#cfcab6'; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + s * 28, h * 0.42); g.lineTo(x + s * (60 - i * 8), h * (0.42 + i * 0.03)); g.lineTo(x + s * (54 - i * 8), h * (0.76 - i * 0.07)); g.lineTo(x + s * 34, h * 0.6); g.fill(); }
+    g.fillRect(x - 24, h * 0.17, 48, h * 0.06); g.fillStyle = '#a8321f'; g.fillRect(x - 9, h * 0.193, 18, 5); g.fillRect(x - 3, h * 0.177, 6, h * 0.045);
+  },
+  fish(g, x, h) {
+    g.fillStyle = '#7c5a34'; g.fillRect(x - 46, h * 0.215, 92, 7); g.fillRect(x - 24, h * 0.15, 48, h * 0.07);
+    g.fillStyle = '#a9b0ac'; g.beginPath(); g.ellipse(x + 4, h * 0.6, 42, 15, -0.12, 0, 7); g.fill(); g.beginPath(); g.moveTo(x - 32, h * 0.61); g.lineTo(x - 60, h * 0.56); g.lineTo(x - 56, h * 0.67); g.fill(); g.fillStyle = '#111'; g.fillRect(x + 28, h * 0.575, 5, 5);
+  },
+};
 function drawCabin(g, w, h) {
   fill(g, w, h, '#2e2115'); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(10,6,2,${(i * 7 % 5) / 14})`; g.fillRect(i * w / 40, 0, w / 60, h); }
   g.fillStyle = '#15100c'; g.fillRect(0, h * 0.82, w, h * 0.18); g.fillStyle = 'rgba(255,200,120,.16)'; g.beginPath(); g.moveTo(w * 0.3, 0); g.lineTo(w * 0.7, 0); g.lineTo(w, h); g.lineTo(0, h); g.fill();
@@ -348,5 +363,6 @@ function drawCabin(g, w, h) {
     g.fillStyle = '#c9b88a'; g.beginPath(); g.ellipse(x, h * 0.9, w * 0.07, h * 0.03, 0, 0, 7); g.fill(); if (!taken) continue;
     g.fillStyle = '#0a0807'; g.beginPath(); g.moveTo(x - w * 0.075, h * 0.9); g.lineTo(x - w * 0.07, h * 0.42); g.quadraticCurveTo(x, h * 0.32, x + w * 0.07, h * 0.42); g.lineTo(x + w * 0.075, h * 0.9); g.fill(); g.beginPath(); g.ellipse(x, h * 0.28, w * 0.04, h * 0.085, 0, 0, 7); g.fill();
     g.fillStyle = 'rgba(160,20,10,.8)'; g.fillRect(x - w * 0.018, h * 0.27, w * 0.01, 4); g.fillRect(x + w * 0.01, h * 0.27, w * 0.01, 4);
+    if (isSolved('offerings')) drawSign[ANSWERS.slots[4 - i]](g, x, h);           // who is who is shown only after the puzzle: before, it would give the answer away
   }
 }

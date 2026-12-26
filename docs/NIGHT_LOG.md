@@ -74,7 +74,7 @@ Done.
 Decisions:
 - Condition: the truth ("No") and the call in flat 38 answered. The lie after the call is still ending 2.
 - The three are the same figures as in the first ride. Here their eyes are pale instead of red, because this is the kind ending. They look at you; the mirror does not show them.
-- Every floor uses the same landing, because all landings in a panel block look alike. The number over the doors and the name of the person who gets out tell you where you are.
+- ~~Every floor uses the same landing.~~ Changed after your test, see below: every floor in endings 1 and 3 has its own look.
 - At the end the light is orange (evening), not white (morning), and somebody knocks.
 
 ## After your test: five fixes
@@ -83,6 +83,11 @@ Decisions:
 3. **Lift mirror.** The three stand higher in the picture, with all five plates visible. You stand in front of them, lower. When you lean in, your reflection stays.
 4. **Journal.** "Notes" and "Memories" are on their own lines.
 5. **Back to the lift.** `saveBeforeReport()` in `js/state.js`. After closing the browser, the button is in the menu, in the place of "Continue". If the game already has the call in flat 38, "No" gives ending 3 again, not ending 1, because the call cannot be undone.
+
+## After your second test: three fixes
+1. **Windows in the lift doors.** They stood too low and off the middle, and looked like lamps. Now each door has one dark window in its middle, with a frame on both sides. During the ride a soft light slides through it (`drawPass` in `world.js`, `passLight` in `intro.js`).
+2. **Other floors.** New file `js/floors.js`. Ending 1 opens on the entrance hall in the morning. In ending 3 the lift stops at floor 7 (Mr. Carp), 4 (Mr. Stag) and 2 (Mrs. Dove). Each floor has other walls, another floor covering and a name on the door, and each of them goes in through that door. At 0 it is a winter evening.
+3. **The three figures.** Mr. Stag has antlers, Mrs. Dove has wings and a nurse's cap, Mr. Carp has a hat and carries a carp. You see this in the mirror of the first ride and in ending 3. The figures painted in the lift mirror get their signs only after the figures puzzle is solved. Before that they stay alike on purpose, or the mirror would give the answer away.
 
 ## How to test
 
