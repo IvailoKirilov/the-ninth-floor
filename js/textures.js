@@ -136,6 +136,13 @@ function createTextures() {
     for (let i = 0; i < 46; i++) { g.strokeStyle = `rgba(${rnd() > 0.5 ? '25,10,2' : '140,84,42'},${0.12 + rnd() * 0.25})`; g.lineWidth = 1 + rnd() * 2; const y = rnd() * h; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(40, y + rnd() * 9 - 4, 88, y + rnd() * 9 - 4, w, y); g.stroke(); }
     carve(g, 0.004); grain(g, w, h, 16);
   });
+  // Old grey boards, sawn roughly: long grain, a few knots and cracks
+  TX.board = surface(1, 128, 128, (g, w, h) => {
+    fill(g, w, h, '#6f6656');
+    for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${rnd() > 0.45 ? '30,24,18' : '160,148,124'},${0.1 + rnd() * 0.22})`; g.fillRect(rnd() * w - 20, Math.floor(rnd() * h), 20 + rnd() * 80, 1 + rnd() * 2); }
+    for (let i = 0; i < 6; i++) { const x = rnd() * w, y = rnd() * h; g.fillStyle = '#3a3025'; g.beginPath(); g.ellipse(x, y, 5, 2.5, 0, 0, 7); g.fill(); g.fillStyle = '#221a13'; g.fillRect(x - 1, y - 1, 3, 2); }
+    carve(g, 0.004); grain(g, w, h, 16);
+  });
   TX.lightwood = surface(1, 128, 128, (g, w, h) => {
     fill(g, w, h, '#8d6d43');
     for (let i = 0; i < 36; i++) { g.fillStyle = `rgba(60,34,12,${0.06 + rnd() * 0.16})`; g.fillRect(rnd() * w, 0, 1 + rnd() * 2, h); }
