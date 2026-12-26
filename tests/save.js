@@ -66,6 +66,12 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
   for (const last of ['painting', 'tv', 'fuse', 'bmirror', 'offerings']) { await load(last); ok(await js(() => state.solved.length > 0 && game.mode === 'play' && isOpen(currentRoom())), 'old save loads: ' + last); }
   await load('phone', { notes: ['letter', 'photo'], seconds: 300, hints: 2, events: 90, book: [{ text: 'mine', lines: [] }], pin: 0, seen: [], stolen: null }); ok(await p.isVisible('#pin') && await js(() => state.seconds >= 300 && bookPage(0).text === 'mine'), 'old notebook and time are still there');
   await load('painting', { at: [10, -3.5, 0, 0] }); ok(await js(() => currentRoom() === 'living'), 'an edited position cannot jump into the lift');
+  // ---- mistakes: a reload does not wash them away
+  await load('bmirror'); const strikes = () => js(() => game.strikes.mail || 0), wrongMail = () => js(() => wrong('mail', 's_mailBad'));
+  await wrongMail(); await reload(); ok(await strikes() === 1, 'one mistake after reload'); await wrongMail(); await reload(); ok(await strikes() === 2 && await js(() => !game.hunt), 'two mistakes after reload, he is not here yet');
+  await wrongMail(); ok(await js(() => !!game.hunt), 'the third one brings him'); await reload(); ok(await js(() => game.hunt?.phase === 'coming' && game.hunt.left > 5), 'a reload does not send him away');
+  await js(() => { game.hunt.left = 0.2; }); await p.waitForFunction(() => !game.hunt && !game.busy, null, { timeout: 20000 }); await reload(); ok(await strikes() === 0 && await js(() => !game.hunt), 'after the hunt you start from zero, also after a reload');
+  await wrongMail(); await load('mail', { wip: { strikes: { mail: 1 } } }); ok(await js(() => solve('crank') && game.strikes.crank === 0 && game.strikes.mail === 1), 'only the solved puzzle is cleared');
   }
   await finish();
 }).catch(e => { console.log('CRASH', e.stack.slice(0, 600)); process.exit(1); });

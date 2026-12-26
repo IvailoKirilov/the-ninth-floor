@@ -97,7 +97,9 @@ function startGame(saved) {
   [player.x, player.z, player.yaw, player.pitch] = at || [...spawn, -0.12];
   if (at && !isOpen(currentRoom())) [player.x, player.z] = spawn;                                         // only an edited save can stand behind a locked door
   player.y = floorAt(player.x, player.z); showPin(); showStolen(); showMenu(false); grabMouse(); updateHud(); refreshShadows();
-  if (saved) setTimeout(() => say('s_saved'), 700); else startRide();                       // a new game begins in the lift (intro.js)
+  if (!saved) return startRide();                                                                         // a new game begins in the lift (intro.js)
+  const unpaid = Object.keys(game.strikes).find(id => game.strikes[id] >= CONFIG.strikes);                // you reloaded while he was coming: he still is
+  if (unpaid) startHunt(unpaid); else setTimeout(() => say('s_saved'), 700);
 }
 const isOpen = room => ({ kitchen: isSolved('phone'), bath: game.bathOpen, landing: isSolved('frontdoor'), lift: isSolved('rings'), stairs: isSolved('stairs'), flat38: isSolved('wall38') })[room] ?? true;
 /* Draw everything that is half done: hands, knobs, switches, water, door, valves, figures. */

@@ -44,8 +44,9 @@ let state = freshState();
 
 /* Half-finished work. The rule: if you can see your progress on the object, it is kept. If you cannot see it, it resets.
    These parts of `game` are copied into state.wip with every save, and back into `game` by startGame() (main.js).
-   Not here, so they reset: the number on the phone, the code of the safe, the arrows of the fridge. */
-const WIP = ['minutes', 'tapeIn', 'tvKnobs', 'fuseIn', 'breakers', 'knobs', 'boiler', 'heat', 'hot', 'steam', 'bathOpen', 'turned', 'mail', 'rings', 'slots', 'report'];
+   Not here, so they reset: the number on the phone, the code of the safe, the arrows of the fridge.
+   The strikes are here so that a reload does not wash your mistakes away. */
+const WIP = ['minutes', 'tapeIn', 'tvKnobs', 'fuseIn', 'breakers', 'knobs', 'boiler', 'heat', 'hot', 'steam', 'bathOpen', 'turned', 'mail', 'rings', 'slots', 'report', 'strikes'];
 
 /* Five optional memories. They are ordinary notes; the journal counts them apart (0 / 5). */
 const MEMORIES = ['coat', 'fishcard', 'pills', 'request', 'jacket'];
@@ -75,13 +76,14 @@ function solve(id) {
 
 /* ---------- wrong answers ----------
    Guessing must cost something, more each time:
-   1st mistake: only a line.  2nd: the lights fail and he shows himself.  3rd: he comes for you. */
+   1st mistake: only a line.  2nd: the lights fail and he shows himself.  3rd: he comes for you.
+   The strikes are saved at once. The third one is paid only when the hunt is over (endHunt): if you reload before that, he comes again. */
 function wrong(id, line) {
-  const n = game.strikes[id] = (game.strikes[id] || 0) + 1; Sound.bad();
+  const n = game.strikes[id] = (game.strikes[id] || 0) + 1; save(); Sound.bad();
   if (n < CONFIG.strikes - 1) { say(line); return; }
   closeOverlay();
   if (n < CONFIG.strikes) { punish(); say('s_strike'); return; }
-  game.strikes[id] = 0; startHunt();
+  startHunt(id);
 }
 
 /* Every checked answer goes through here. Three cases:

@@ -14,11 +14,15 @@ const HIDING = {
   locker:     { cam: [7.62, 1.5, -0.5],   yaw: -Math.PI / 2, from: [11.7, 2.1],  at: [8.8, -0.52],  out: [8.35, -0.7] },
 };
 
-function startHunt() {
+/* id = the puzzle with the third mistake */
+function startHunt(id) {
   if (currentRoom() === 'flat38') return;                                 // he does not come here
-  hideNeighbour(); game.hunt = { phase: 'coming', left: CONFIG.hideSeconds, step: 0, stand: 0 };
+  hideNeighbour(); game.hunt = { id, phase: 'coming', left: CONFIG.hideSeconds, step: 0, stand: 0 };
   game.blackout = 1; Sound.scare(); Sound.voice(); say('s_hunt');
 }
+
+/* Survived or caught: the mistakes are paid for, counting starts again. */
+function endHunt() { if (game.hunt.id) game.strikes[game.hunt.id] = 0; game.hunt = null; save(); }
 
 /* A short blink while you climb in or out. */
 function blink() { $('dark').classList.add('on'); setTimeout(() => { if (!game.busy) $('dark').classList.remove('on'); }, 170); }
@@ -86,13 +90,13 @@ function updateHunt(dt) {
     h.stand += dt; if (h.stand > 1.8 && !game.breath) return caught();      // time to react
     if (h.stand > 3) { h.phase = 'leaving'; h.stand = 0; say('s_leaving'); } return;
   }
-  if ((h.stand += dt) > 0.75 || walkNeighbour(s.from, dt)) { hideNeighbour(); game.hunt = null; say('s_huntOver'); }
+  if ((h.stand += dt) > 0.75 || walkNeighbour(s.from, dt)) { hideNeighbour(); endHunt(); say('s_huntOver'); }
 }
 
 /* He found you. One thing you carry goes into his cage. */
 function caught() {
   if (game.hidden) leaveHiding();
-  game.hunt = null; game.busy = true; game.ghost = 'caught'; player.keys.clear();
+  endHunt(); game.busy = true; game.ghost = 'caught'; player.keys.clear();
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw); player.pitch = 0.02;
   showNeighbour(player.x + fx * 0.85, player.z + fz * 0.85, player.x, player.z); W.neighbour.position.y = player.y; Sound.scare(); player.lookLocked = true;
   setTimeout(() => { $('dark').classList.add('on'); }, 300);   // one look, then black
