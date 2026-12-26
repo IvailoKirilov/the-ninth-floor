@@ -10,7 +10,7 @@ const freshGame = () => ({
   strikes: {}, lockTime: 0, hunt: null, noiseIn: 0, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [],
   rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [], lied: false }, ending: 1, falling: false, flat37: false,
   quiet: 30, wallKnocks: 0, call: null, ringTime: 0, knockTime: 0, jarTime: 3,
-  ghost: null, ghostSpot: 0, ghostTime: 0, ghostSeen: 0, blackout: 0, quake: 0,
+  ghost: null, ghostSpot: 0, ghostTime: 0, ghostSeen: 0, blackout: 0, flick: null, quake: 0,
 });
 const game = freshGame();
 
@@ -203,8 +203,8 @@ function updateWorld(dt, time) {
   W.stairs.visible = isSolved('frontdoor') && !game.ride && !game.flat37; W.flat38.visible = isSolved('wall38') && W.stairs.visible;
   if (game.flat37) W.kitchen.visible = W.bath.visible = false;
 
-  game.blackout = Math.max(0, game.blackout - dt); const cut = game.blackout > 0 && Math.sin(time * 70) > -0.6 ? 0.06 : game.hunt ? 0.42 + 0.12 * Math.sin(time * 5) : 1;   // lights sink while he is here
-  const wave = 0.92 + Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.03, dip = Math.sin(time * 0.7) > 0.985 ? 0.35 : 1, near = (o, x, speed = 8) => { o.intensity += (x - o.intensity) * Math.min(1, dt * speed); };
+  game.blackout = Math.max(0, game.blackout - dt); const lamps = flickerLight(dt), cut = lamps * (game.blackout > 0 && Math.sin(time * 70) > -0.6 ? 0.06 : game.hunt ? 0.42 + 0.12 * Math.sin(time * 5) : 1);   // lights sink while he is here
+  const wave = 0.92 + Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.03, dip = Math.sin(time * 0.7) > 0.985 ? 0.35 : 1, near = (o, x, speed = 8) => { o.intensity += (x - o.intensity) * Math.min(1, dt * (game.flick ? 80 : speed)); };
   near(W.lampLight, 9 * wave * cut, 20); W.shade.emissiveIntensity = 0.75 * wave * cut;
   near(W.tvLight, (game.tapeIn ? 2.6 : 1.3) * (0.7 + Math.random() * 0.5) * cut, 14);
   near(W.kitchenLight, game.light ? 8.5 * (Math.sin(time * 1.3) > 0.97 ? 0.5 : 1) * cut : 0, 16); W.tube.emissiveIntensity = game.light ? 1.6 * cut : 0;
@@ -213,8 +213,8 @@ function updateWorld(dt, time) {
   near(W.bathLight, up ? (isSolved('wall38') ? 3 * cut : 0) : game.light && game.bathOpen ? 4.5 * (Math.sin(time * 1.9) > 0.93 ? 0.3 : 1) * cut : 0, 16); W.bathBulb.emissiveIntensity = game.light ? 1.3 * cut : 0;
   near(W.landingLight, game.ride ? 0 : (isSolved('crank') ? 9 : 5) * wave * dip * cut, 16); W.bulb.emissiveIntensity = 1.3 * wave * dip * cut;
   near(W.cabinLight, game.cabinOn ? 4.2 * wave * cut : 0, 10); W.cabinLamp.emissiveIntensity = game.cabinOn ? 1.2 * cut : 0;
-  near(W.flash, player.flashOn && game.mode !== 'menu' ? 13 * (game.hunt ? 0.8 : cut) * THREE.MathUtils.clamp((focusDistance / 2.6) ** 1.6, 0.1, 1) : 0, 14)   // dimmer up close, like an eye adapting;
-  near(W.ambient, kitchenIsDark() && r === 'kitchen' ? 0.08 : 0.34, 4);
+  near(W.flash, player.flashOn && game.mode !== 'menu' ? 13 * (game.hunt ? 0.8 * lamps : cut) * THREE.MathUtils.clamp((focusDistance / 2.6) ** 1.6, 0.1, 1) : 0, 14)   // dimmer up close, like an eye adapting;
+  near(W.ambient, kitchenIsDark() && r === 'kitchen' ? 0.08 : 0.34 * (0.25 + 0.75 * lamps), 4);
   const glow = kitchenIsDark() ? 0.95 : 0; for (const m of W.glow) m.opacity += (glow - m.opacity) * Math.min(1, dt * (glow ? 1.4 : 8));
 
   W.notebook.material.emissiveIntensity = state.told.includes('s_myBook') && !state.told.includes('book') ? 0.35 + 0.25 * Math.sin(time * 3) : 0;      // "look, here I am", until it is opened

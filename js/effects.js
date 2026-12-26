@@ -28,6 +28,16 @@ function slideDrawer(id, stay = 1600) {
 function take(o, now) { if (now) { o.visible = false; return; } o.visible = true; setTimeout(() => { o.visible = false; }, 1900); }
 function success(line, sound) { sound?.(); Sound.good(); say(line); }
 
+/* How every dark figure arrives: the lights go off, on, off, half on, and then it is dark for a third of a second.
+   In that dark show() is called, and when the light comes back, somebody is standing there. [until this second, how much light] */
+const FLICKER = [[0.08, 0.04], [0.2, 1], [0.28, 0.04], [0.42, 0.5], [0.72, 0.02], [0.8, 0.9], [0.87, 0.04], [1.05, 0.7]], ARRIVES = 0.56;
+function flicker(show) { game.flick = { time: 0, show }; Sound.play('spark', { vol: 0.3, vary: 0.12, shorten: 0.4, at: null }); }
+/* Called every frame; gives back the strength of all lights, 0 – 1. */
+function flickerLight(dt) {
+  const f = game.flick; if (!f) return 1;
+  f.time += dt; if (f.show && f.time > ARRIVES) { const show = f.show; f.show = null; show(); }
+  const now = FLICKER.find(([until]) => f.time < until); if (!now) { game.flick = null; return 1; } return now[1];
+}
 function hideNeighbour(scare = false) {
   if (!W.neighbour.visible) return;
   W.neighbour.visible = false; game.ghost = null; game.blackout = 0.25; if (scare) Sound.scare();
@@ -48,7 +58,7 @@ const EFFECTS = {
   phone(now) {
     move(W.kdoor.rotation, 'y', 1.75, 1.8, now); W.kdoorBlock.on = false;
     if (now) return;
-    success('s_phone', () => { Sound.voice(); Sound.door(); }); game.ghost = 'door'; showNeighbour(6.3, 1.45, -2, 1.45);
+    success('s_phone', () => { Sound.voice(); Sound.door(); }); flicker(() => { game.ghost = 'door'; showNeighbour(6.3, 1.45, -2, 1.45); });
   },
   book(now) { move(W.redbook.position, 'z', 0.1, 0.5, now); if (!now) success('s_book', () => Sound.place()); },
   jar(now) {
@@ -141,7 +151,7 @@ async function endWithTheThree() {
   const places = { bird: 9.55, fish: 10, deer: 10.45 }, home = who => CONFIG.tenants[who].floor;
   for (const who in places) { const r = W.rider[who]; r.position.set(places[who], 0, -2.95); r.rotation.y = Math.atan2(player.x - places[who], player.z + 2.95); }       // between you and the doors, facing you
   MAT.riderEye.color.set(0xf3dcae);                                                                                          // this time their eyes are not red
-  game.blackout = 0.4; W.riders.visible = true; Sound.play('breath', { vol: 0.4, at: null }); await film(2);
+  flicker(() => { W.riders.visible = true; Sound.play('breath', { vol: 0.4, at: null }); }); await film(2.4);
   let floor = 9;
   for (const who of Object.keys(places).sort((a, b) => home(b) - home(a))) {
     const down = []; while (floor > home(who)) down.push(--floor); await countFloors(down); showFloor(floor);

@@ -253,7 +253,7 @@ function toggleLight() {
   game.light = !game.light; W.switchKey.rotation.x = game.light ? 0 : 0.5;
   if (game.light) { if (game.ghost === 'dark') hideNeighbour(); return; }
   say(player.flashOn ? 's_flashGlow' : 's_lightOff');
-  if (!isSolved('safe')) { game.ghost = 'dark'; showNeighbour(6.75, -1.6, 4.5, 1.6); }
+  if (!isSolved('safe')) flicker(() => { if (game.light) return; game.ghost = 'dark'; showNeighbour(6.75, -1.6, 4.5, 1.6); });
 }
 const kitchenIsDark = () => isSolved('fuse') && !game.light && !player.flashOn;
 
@@ -268,7 +268,7 @@ function turnCrank(e) {
   if (game.charge >= 1) { solve('crank'); return; }
   const spots = [[0.75, 8.6, -0.35], [0.5, 8.5, 0.6], [0.25, 8, 1.4]];
   const spot = spots.find(s => game.charge >= s[0]);
-  if (spot && game.ghostSpot !== spot[0]) { game.ghostSpot = spot[0]; game.ghost = 'crank'; game.blackout = 0.35; showNeighbour(spot[1], spot[2], player.x, player.z); }
+  if (spot && game.ghostSpot !== spot[0]) { game.ghostSpot = spot[0]; flicker(() => { if (isSolved('crank')) return; game.ghost = 'crank'; showNeighbour(spot[1], spot[2], player.x, player.z); }); }
 }
 
 /* ---------- PUZZLE: three figures (number key FIRST, then click a hollow) ---------- */
@@ -372,7 +372,7 @@ function liftMat() {
 function pullLever() {
   if (game.lever || remembers('request')) { if (!remember('request')) say('s_firebox2'); return; }
   game.lever = true; W.request.visible = true; move(W.request.position, 'y', -0.13, 0.7); Sound.metal(); move(W.fireLever.rotation, 'x', 0.9, 0.3); [0, 0.35, 0.7, 1.05].forEach(d => Sound.play('buzz', { vol: 0.3, delay: d })); say('s_firebox');
-  if (!game.hunt) { game.blackout = 0.7; game.ghost = 'strike'; showNeighbour(11.7, 2.1, player.x, player.z); }
+  if (!game.hunt) flicker(() => { game.ghost = 'strike'; showNeighbour(11.7, 2.1, player.x, player.z); });
 }
 
 /* ---------- OPTIONAL: the bricks in front of flat 38 (three knocks, one for every neighbour) ---------- */
@@ -466,7 +466,7 @@ function knock(n) {
 function punish() {
   const spots = { living: [[2.3, 0.2], [-2.2, -0.6], [1.7, -1.6]], kitchen: [[6.6, 0.8], [3.9, 1.9], [6.6, -1.4]], bath: [[6.4, 3.1], [5.7, 4.6]], landing: [[8, 1.4], [11.6, 1.6], [9.5, -1.6]], lift: [[10, -1.2]] }[currentRoom()] || [[11.6, 1.6]];
   const far = s => Math.hypot(s[0] - player.x, s[1] - player.z), spot = spots.filter(s => far(s) > 1).sort((a, b) => far(a) - far(b))[0] || spots[0];
-  game.blackout = 0.9; game.ghost = 'strike'; showNeighbour(spot[0], spot[1], player.x, player.z); Sound.scare();
+  flicker(() => { game.ghost = 'strike'; showNeighbour(spot[0], spot[1], player.x, player.z); Sound.scare(); });
 }
 
 /* ---------- control prompts: [key, text] for objects that need more than a click ---------- */
