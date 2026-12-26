@@ -106,6 +106,16 @@ Decisions:
 3. **Text.** Lines write themselves letter by letter. The box has its full size from the start.
 4. **Dark figures.** The lights go off, on, off and half on, then it is dark for a third of a second. He, or the three, arrive in that dark.
 
+## After your sixth test: a list of small fixes and better models
+1. **Text box.** The frame and the background belong to the box itself now, not only to its "on" state, so box and text fade out together in one second.
+2. **Note on the table.** The real sentences are painted on the paper (`drawLetter`), in the chosen language.
+3. **Loose floorboard.** Two slats of the parquet with the same piece of texture as the floor. A dark gap and four small nails give them away.
+4. **Generator.** First a click puts the crank in, then Q and E turn it. The thing that stuck out was the axle of the crank: it stood 4 cm beside the arm.
+5. **Doors.** Kitchen, bathroom, front door and the gate: a click shuts them, a click opens them, and the save remembers it. A door is solid at every angle (`collideDoors`) and pushes you gently when it swings.
+6. **Kitchen.** Boards are nailed over the upper cupboard, the tablecloth is one piece, the sink drips faster, the safe has a new model and its own paint.
+7. **Landing.** New wall and steel textures, new resonator, locker (with an open padlock: you can hide in it), and fire hose. The door mat lies across the door.
+8. **Living room.** New wardrobe, simpler radio handle, quieter television.
+
 ## How to test
 
 Open `index.html` from the branch `night`. To jump ahead, open the game, press F12, choose Console, paste one of these lines and press Enter. The page reloads; click "Continue". It replaces the save in this browser.
@@ -130,7 +140,7 @@ Open `index.html` from the branch `night`. To jump ahead, open the game, press F
 6. **Ending 3.** Go on from 5 and send the report with **No**.
 7. **The stolen key.** Start with A, take key 38, make three mistakes at the mailboxes and let him catch you. If he took the key, it is in the birdcage in the living room.
 
-**Automatic tests:** `tests/run.sh` (needs Node.js and Playwright, takes about 15 minutes), or one group: `tests/run.sh stairs`. The groups are `texts`, `playthrough`, `save`, `story`, `fair`, `feel`, `endings`, `back`, `stairs`.
+**Automatic tests:** `tests/run.sh` (needs Node.js and Playwright, takes about 15 minutes), or one group: `tests/run.sh stairs`. The groups are `texts`, `playthrough`, `save`, `story`, `fair`, `feel`, `doors`, `endings`, `back`, `stairs`.
 
 ## Not sure
 - **How it feels.** The tests use real keys and a real mouse, but no person has played this version. Please walk the stairs yourself and see if the camera is pleasant.
