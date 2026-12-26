@@ -25,16 +25,51 @@ function photoFrame(g, x, y, z, ry, w, h, draw) { const f = group(g, x, y, z, ry
 const family = names => (c, w, h) => { fill(c, w, h, '#8f825f'); fill(c, w, h * 0.7, '#a89a72'); names.forEach((n, i) => { const x = w * (i + 1) / (names.length + 1); c.fillStyle = '#1c1712'; c.beginPath(); c.ellipse(x, h, w * 0.14, h * 0.45, 0, 0, 7); c.fill(); icon(c, n, x, h * 0.42, w * 0.32, '#1c1712'); }); stains(c, w, h, 3); };
 function wheel(g, x, y, z) { mesh(g, new THREE.TorusGeometry(0.31, 0.017, 4, 14), MAT.black, x, y, z); for (let i = 0; i < 4; i++) box(g, 0.6, 0.006, 0.006, MAT.chrome, x, y - 0.003, z).rotation.z = i * Math.PI / 4; }
 function bottle(g, x, y, z, mat, k = 1) { lathe(g, [[0.031, 0], [0.035, 0.006], [0.035, 0.14], [0.03, 0.16], [0.014, 0.19], [0.012, 0.232], [0.016, 0.234], [0.016, 0.25]].map(([r, h]) => [r * k, h * k]), mat, x, y, z, 8); }
-/* Wardrobe or metal locker. The slats are real gaps: from inside you look out between them. */
-function closet(parent, id, roomId, x, z, ry, w, h, d, mat, trim) {
+/* What the wardrobe and the locker share: a hollow body and two doors with real gaps to look out through, from y = 1.2 to 1.8.
+   front = where the doors are, tilt = how much the slats lean. */
+function closet(parent, id, roomId, x, z, ry, w, h, d, mat, tilt) {
   const c = group(parent, x, 0, z, ry), f = d / 2, y0 = 0.1, y1 = h - 0.02, a = 1.2, b = 1.8, leaf = w / 2 - 0.02, post = 0.055; interactive(id, roomId, c);
-  box(c, w, h, 0.03, mat, 0, 0, -f); for (const s of [-1, 1]) box(c, 0.03, h, d, mat, s * w / 2, 0, 0); loft(c, [[w, d, 0, 0.004], [w + 0.03, d + 0.03, 0.012, 0.004], [w + 0.07, d + 0.06, 0.036, 0.004], [w + 0.07, d + 0.06, 0.05, 0.004]], mat, 0, h, 0, { round: 2 }); box(c, w, 0.08, d, mat, 0, 0, 0);
+  box(c, w, h, 0.03, mat, 0, 0, -f); for (const s of [-1, 1]) box(c, 0.03, h, d, mat, s * w / 2, 0, 0); box(c, w, 0.03, d, mat, 0, h - 0.03, 0); box(c, w, 0.08, d, mat, 0, 0, 0);
   for (const s of [-1, 1]) {
     const cx = s * w / 4; box(c, leaf, a - y0, 0.03, mat, cx, y0, f); box(c, leaf, y1 - b, 0.03, mat, cx, b, f); for (const e of [-1, 1]) box(c, post, b - a, 0.03, mat, cx + e * (leaf - post) / 2, a, f);
-    for (let y = a + 0.045; y < b - 0.02; y += 0.085) box(c, leaf - post, 0.016, 0.034, mat, cx, y, f);
-    tube(c, 0.007, trim, [[s * 0.045, h * 0.45, f + 0.012], [s * 0.045, h * 0.45 + 0.015, f + 0.042], [s * 0.045, h * 0.45 + 0.07, f + 0.048], [s * 0.045, h * 0.45 + 0.125, f + 0.042], [s * 0.045, h * 0.45 + 0.14, f + 0.012]], 5, 2);
+    for (let y = a + 0.045; y < b - 0.02; y += 0.085) box(c, leaf - post * 1.4, 0.012, 0.036, mat, cx, y, f).rotation.x = tilt;
   }
   box(c, w, h, d, MAT.hidden, 0, 0, 0); return c;
+}
+/* Old wooden wardrobe: feet, plinth, turned columns, raised panels, a cornice with a carved crest. */
+function buildWardrobe(parent, roomId, x, z) {
+  const w = 0.92, h = 1.94, d = 0.54, f = d / 2, mat = MAT.woodUp, c = closet(parent, 'wardrobe', roomId, x, z, 0, w, h, d, mat, 0.5);
+  loft(c, [[w + 0.05, d + 0.05, 0, 0.01], [w + 0.05, d + 0.05, 0.07, 0.01], [w + 0.02, d + 0.02, 0.095, 0.01]], MAT.wood, 0, 0, 0, { round: 2 });
+  loft(c, [[w, d, 0, 0.004], [w + 0.03, d + 0.03, 0.015, 0.004], [w + 0.03, d + 0.03, 0.03, 0.004], [w + 0.1, d + 0.08, 0.075, 0.004], [w + 0.1, d + 0.08, 0.1, 0.004]], MAT.wood, 0, h, 0, { round: 2 });
+  const crest = [[-0.4, 0], [0.4, 0], [0.4, 0.035], [0.3, 0.05], [0.24, 0.03], [0.16, 0.065], [0.07, 0.115], [-0.07, 0.115], [-0.16, 0.065], [-0.24, 0.03], [-0.3, 0.05], [-0.4, 0.035]]; cut(c, crest, 0.03, MAT.wood, 0, h + 0.1, f + 0.015, 0.006); lathe(c, [[0.036, 0], [0.036, 0.006], [0.022, 0.014], [0.012, 0.018]], MAT.wood, 0, h + 0.158, f + 0.03, 8, { lie: true });
+  for (const s of [-1, 1]) {
+    lathe(c, [[0.03, 0.095], [0.03, 0.15], [0.018, 0.17], [0.022, 0.2], [0.02, 0.9], [0.028, 0.93], [0.028, 0.96], [0.02, 0.99], [0.018, 1.72], [0.028, 1.75], [0.03, 1.79], [0.03, h]], MAT.wood, s * (w / 2 - 0.002), 0, f + 0.012, 8);      // column on the corner
+    const cx = s * w / 4; loft(group(c, cx, 0.62, f + 0.014), [[0.33, 0.84, 0, 0.01], [0.33, 0.84, 0.008, 0.01], [0.29, 0.8, 0.012, 0.01], [0.27, 0.78, 0.004, 0.01], [0.25, 0.76, 0.004, 0.01], [0.2, 0.71, 0.016, 0.01]], mat, 0, 0, 0, { round: 2, lie: true });      // frame, groove, raised middle
+    border(c, 0.36, 0.64, 0.022, MAT.wood, cx, 1.18, f + 0.02, 0.014);
+    lathe(c, [[0.018, 0], [0.018, 0.004], [0.007, 0.008], [0.008, 0.02], [0.019, 0.028], [0.016, 0.038], [0.006, 0.042]], MAT.brass, s * 0.055, 1.1, f + 0.015, 8, { lie: true });
+  }
+  box(c, 0.022, h - 0.12, 0.012, MAT.wood, 0.004, 0.1, f + 0.02); cut(c, outline(0.024, 0.05, 0.012, 0.008, 1), 0.004, MAT.brass, 0.055, 1.01, f + 0.017); box(c, 0.005, 0.014, 0.004, MAT.black, 0.055, 1.022, f + 0.0185);
+  return c;
+}
+/* Steel locker: sloping top, pressed panels, louvres, hinges, and a hasp with a big padlock that somebody left open. */
+function buildLocker(parent, roomId, x, z, ry) {
+  const w = 0.8, h = 1.88, d = 0.5, f = d / 2, mat = MAT.locker, c = closet(parent, 'locker', roomId, x, z, ry, w, h, d, mat, 0.35);
+  prism(c, [[-f - 0.02, 0], [f + 0.03, 0], [f + 0.03, 0.03], [-f - 0.02, 0.11]], w + 0.05, mat, 0, h, 0);
+  box(c, w - 0.04, 0.07, 0.012, MAT.black, 0, 0.012, f + 0.004);                                     // dark gap under the doors
+  for (const s of [-1, 1]) {
+    const cx = s * w / 4; for (const [y, tall] of [[0.52, 0.4], [1, 0]]) if (tall) loft(group(c, cx, y + tall / 2, f + 0.014), [[0.3, tall, 0, 0.02], [0.27, tall - 0.03, 0.012, 0.02]], mat, 0, 0, 0, { round: 2, lie: true });      // pressed panel
+    for (let i = 0; i < 4; i++) { const y = 0.19 + i * 0.062; prism(c, [[0, 0], [0.02, 0.004], [0.02, 0.012], [0, 0.034]], 0.22, mat, cx, y, f + 0.014); box(c, 0.21, 0.006, 0.004, MAT.black, cx, y - 0.005, f + 0.015); }      // louvres
+    border(c, 0.36, 0.64, 0.018, mat, cx, 1.18, f + 0.018, 0.012);
+    for (const y of [0.24, 1, 1.66]) { cyl(c, 0.011, 0.011, 0.1, MAT.chrome, s * (w / 2 + 0.003), y, f + 0.02, 6); }
+  }
+  // Card holder, handle, hasp and padlock
+  box(c, 0.12, 0.062, 0.004, MAT.black, -0.2, 1.05, f + 0.017); box(c, 0.105, 0.046, 0.004, MAT.paper, -0.2, 1.058, f + 0.02);
+  chunk(c, 0.045, 0.15, 0.008, MAT.black, 0.085, 0.86, f + 0.019, 0.003); tube(c, 0.009, MAT.chrome, [[0.085, 0.885, f + 0.02], [0.085, 0.9, f + 0.05], [0.085, 0.97, f + 0.05], [0.085, 0.985, f + 0.02]], 5, 1);
+  for (const k of [-0.1, 0.07]) chunk(c, 0.055, 0.07, 0.008, MAT.chrome, k, 1.065, f + 0.02, 0.003); chunk(c, 0.17, 0.04, 0.008, MAT.chrome, -0.02, 1.08, f + 0.03, 0.003); for (const [bx, by] of [[-0.115, 1.075], [-0.115, 1.122], [0.085, 1.075], [0.085, 1.122]]) knobAt(c, 0.006, 0.006, MAT.black, bx, by, f + 0.026, 5);
+  tube(c, 0.006, MAT.chrome, [[0.045, 1.115, f + 0.03], [0.045, 1.115, f + 0.055], [0.045, 1.085, f + 0.055], [0.045, 1.085, f + 0.03]], 5, 1);      // the staple the lock hangs on
+  const lock = group(c, 0.045, 0.965, f + 0.05); lock.rotation.z = -0.16; loft(lock, [[0.09, 0.034, 0, 0.012], [0.1, 0.042, 0.012, 0.014], [0.1, 0.042, 0.066, 0.014], [0.086, 0.034, 0.078, 0.012]], MAT.brass, 0.012, 0, 0); knobAt(lock, 0.009, 0.004, MAT.black, 0.012, 0.03, 0.022, 7); box(lock, 0.005, 0.016, 0.004, MAT.black, 0.012, 0.01, 0.022);
+  tube(lock, 0.0085, MAT.chrome, [[0.042, 0.07, 0], [0.042, 0.135, 0], [0.012, 0.165, 0], [-0.02, 0.135, 0], [-0.02, 0.105, 0]], 6, 2);                // open: one leg is out of the body
+  return c;
 }
 /* Cloth that hangs in folds: a zigzag of narrow strips from a to b (along z when side = 'z'). */
 function folds(parent, mat, side, from, to, y, h, at, depth = 0.035) {
@@ -71,7 +106,7 @@ function birdcage(parent, x, y, z) {
 function detailLiving() {
   const g = W.living, R = 'room-living';
   cornice(g, -3, -2.5, 3, 2.5, MAT.plaster); cobweb(g, -2.99, 2.5, 2.48, Math.PI / 2 + 0.7, 0.5); cobweb(g, 2.95, 2.5, -2.45, -2.4, 0.45);
-  closet(g, 'wardrobe', R, 1.86, -2.2, 0, 0.92, 2, 0.54, MAT.wood, MAT.brass); block(1.38, -2.5, 2.34, -1.93); buildSuitcase(g, 0.56, 0.18, 0.4, 1.84, 2.05, -2.2); lathe(g, [[0.15, 0], [0.155, 0.004], [0.155, 0.1], [0.165, 0.1], [0.165, 0.14], [0.155, 0.148]], MAT.tan, 1.8, 2.23, -2.2, 12);
+  buildWardrobe(g, R, 1.86, -2.2); block(1.38, -2.5, 2.34, -1.93); buildSuitcase(g, 0.56, 0.18, 0.4, 1.84, 2.04, -2.23); lathe(g, [[0.15, 0], [0.155, 0.004], [0.155, 0.1], [0.165, 0.1], [0.165, 0.14], [0.155, 0.148]], MAT.tan, 1.8, 2.22, -2.23, 12);
   // Birdcage on a stand: usually empty
   const c = group(g, -2.68, 0, -0.48); interactive('cage', R, c); block(-2.9, -0.7, -2.46, -0.26); lathe(c, [[0.2, 0], [0.205, 0.012], [0.17, 0.028], [0.07, 0.045], [0.025, 0.08]], MAT.black, 0, 0, 0, 10); lathe(c, [[0.014, 0.06], [0.014, 0.52], [0.024, 0.54], [0.024, 0.57], [0.014, 0.59], [0.014, 1.06], [0.05, 1.12]], MAT.brass, 0, 0, 0, 7); W.stolen = group(birdcage(c, 0, 1.14, 0), 0, 0.03, 0, FACE.east); box(c, 0.36, 0.5, 0.36, MAT.hidden, 0, 1.08, 0);
   // Red herring: two loose slats of the parquet. They lie exactly on the pattern of the floor (one square = 0.375 m, one slat = 0.094 m), so only the dark gap around them gives them away.
@@ -157,9 +192,17 @@ function detailBath() {
 function detailLanding() {
   brickHole(W.landing, 9.55, 2.05, 2.496, FACE.north, 0.85, 0.42); brickHole(W.landing, 12.396, 2.15, -1.75, FACE.west, 0.7, 0.42);
   const g = W.landing, R = 'room-landing';
-  closet(g, 'locker', R, 7.67, -0.7, FACE.east, 0.8, 1.95, 0.5, MAT.metal, MAT.black); block(7.4, -1.12, 7.95, -0.28); box(g, 0.012, 0.16, 0.24, MAT.red, 7.94, 0.98, -0.52);
+  buildLocker(g, R, 7.67, -0.7, FACE.east); block(7.4, -1.12, 7.95, -0.28);
   // Fire-hose box (red herring)
-  const fh = group(g, 9.88, 1.05, 2.44, FACE.north); interactive('firebox', R, fh); chunk(fh, 0.42, 0.55, 0.1, MAT.red, 0, 0, 0, 0.014); box(fh, 0.33, 0.36, 0.01, MAT.black, 0, 0.13, 0.05); mesh(fh, new THREE.TorusGeometry(0.1, 0.03, 5, 9), MAT.lightwood, 0, 0.31, 0.05); W.request = box(fh, 0.17, 0.2, 0.004, MAT.paper, -0.06, 0.02, 0.02); W.request.visible = false; W.fireLever = box(fh, 0.05, 0.12, 0.03, MAT.white, 0.13, 0.02, 0.06);
+  // An open steel box with a rolled canvas hose on a reel, brass nozzle, valve and a glass door; the lever is under the glass
+  const fh = group(g, 9.868, 1.02, 2.44, FACE.north); interactive('firebox', R, fh); box(fh, 0.5, 0.62, 0.012, MAT.dark, 0, 0, -0.048); for (const s of [-1, 1]) { box(fh, 0.018, 0.62, 0.14, MAT.red, s * 0.25, 0, 0.018); box(fh, 0.5, 0.018, 0.14, MAT.red, 0, s > 0 ? 0.602 : 0, 0.018); }
+  const door = [[-0.265, -0.008], [0.265, -0.008], [0.265, 0.628], [-0.265, 0.628]]; cut(fh, door, 0.022, MAT.red, 0, 0, 0.099, 0.006, [[[-0.205, 0.165], [-0.205, 0.575], [0.205, 0.575], [0.205, 0.165]]]); box(fh, 0.415, 0.415, 0.004, MAT.glass, 0, 0.162, 0.095);
+  for (const [r, z] of [[0.165, 0], [0.128, 0.006], [0.092, 0.012]]) mesh(fh, new THREE.TorusGeometry(r, 0.021, 6, 14), MAT.canvas, -0.015, 0.365, z); lathe(fh, [[0.075, 0], [0.075, 0.01], [0.03, 0.02], [0.022, 0.05], [0.012, 0.054]], MAT.red, -0.015, 0.365, 0.01, 9, { lie: true }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; tube(fh, 0.006, MAT.chrome, [[-0.015, 0.365, 0.04], [-0.015 + Math.cos(a) * 0.185, 0.365 + Math.sin(a) * 0.185, 0.034]], 4, 1); }
+  tube(fh, 0.019, MAT.canvas, [[0.15, 0.36, 0.022], [0.165, 0.29, 0.04], [0.155, 0.24, 0.046]], 6, 2); lathe(fh, [[0.012, 0], [0.013, 0.012], [0.017, 0.05], [0.024, 0.056], [0.024, 0.075], [0.019, 0.08]], MAT.brass, 0.152, 0.17, 0.046, 8);      // the end of the hose with its nozzle
+  cyl(fh, 0.017, 0.017, 0.12, MAT.metal, 0.17, 0.5, 0, 7); lathe(fh, [[0.01, 0], [0.01, 0.03], [0.036, 0.032], [0.038, 0.042], [0.03, 0.046]], MAT.red, 0.17, 0.52, 0.012, 7, { lie: true });      // valve
+  chunk(fh, 0.022, 0.07, 0.022, MAT.chrome, 0.235, 0.34, 0.118, 0.005); for (const y of [0.08, 0.48]) cyl(fh, 0.011, 0.011, 0.07, MAT.chrome, -0.268, y, 0.1, 6);
+  picture(fh, 0.16, 0.08, makeTexture(128, 64, c => { fill(c, 128, 64, '#d8d0b4'); c.strokeStyle = c.fillStyle = '#8d2018'; c.lineWidth = 6; c.strokeRect(3, 3, 122, 58); c.font = 'bold 44px "PT Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ПК', 64, 35); }, 0.16 * TINY, 0.08 * TINY), -0.1, 0.082, 0.1108);
+  W.request = box(fh, 0.17, 0.2, 0.004, MAT.paper, -0.06, 0.02, 0.02); W.request.visible = false; W.fireLever = group(fh, 0.13, 0.05, 0.112); chunk(W.fireLever, 0.034, 0.09, 0.022, MAT.bone, 0, 0, 0.016, 0.006); chunk(fh, 0.07, 0.03, 0.02, MAT.black, 0.13, 0.036, 0.114, 0.005);
   // Pipes and cables under the ceiling, meters
   for (const [z, r, m] of [[2.38, 0.045, 'metal'], [2.25, 0.03, 'metal'], [-2.4, 0.03, 'red']]) rod(g, r, MAT[m], [7.42, 2.44, z], [12.38, 2.44, z], 6); for (const x of [8.2, 9.8, 11.4]) box(g, 0.03, 0.14, 0.26, MAT.black, x, 2.4, 2.32); rod(g, 0.045, MAT.metal, [7.46, 0, 2.4], [7.46, 2.44, 2.4], 6); for (const x of [7.6, 9.2, 10.9, 12.2]) box(g, 0.03, 0.075, 0.13, MAT.black, x, 2.4, -2.44); cable(g, MAT.black, [10, 2.55, 0.3], [9, 2.57, -1], [8.6, 2.57, -2.45]);
   const me = group(g, 9.13, 1.35, -2.46); box(me, 0.36, 0.5, 0.06, MAT.dark, 0, 0, 0); for (let i = 0; i < 2; i++) { box(me, 0.13, 0.2, 0.05, MAT.black, -0.08 + i * 0.16, 0.2, 0.04); cyl(me, 0.045, 0.045, 0.02, MAT.white, -0.08 + i * 0.16, 0.32, 0.07, 8).rotation.x = Math.PI / 2; box(me, 0.09, 0.025, 0.01, MAT.paper, -0.08 + i * 0.16, 0.22, 0.068); }

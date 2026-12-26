@@ -152,14 +152,13 @@ function featuresBath() {
 }
 function featuresLanding() {
   const g = W.landing;
-  bolts(partOf('rings'), 0.53, 0.62, 0.04, 0.052); bolts(partOf('crankbox'), 0.48, 0.58, 0.035, 0.112); grille(partOf('crankbox'), 4, 0.16, 0.02, 0.12, 0.05, 0.112);
+  bolts(partOf('rings'), 0.55, 0.67, 0.035, 0.052); bolts(partOf('crankbox'), 0.48, 0.58, 0.035, 0.112); grille(partOf('crankbox'), 4, 0.16, 0.02, 0.12, 0.05, 0.112);
   // Call button of the lift
   const cb = group(g, 10.77, 1.12, -2.485); box(cb, 0.11, 0.2, 0.02, MAT.chrome, 0, 0, 0); knobAt(cb, 0.026, 0.02, material({ color: 0x2a0503, emissive: 0xff3a14, emissiveIntensity: 0.7 }), 0, 0.12, 0.014, 9); box(cb, 0.05, 0.012, 0.004, MAT.black, 0, 0.045, 0.012); bolts(cb, 0.08, 0.17, 0.015, 0.01);
   // Front door: hinges, spy-hole, chain. Kitchen and bathroom doors: hinges, keyhole
   for (const d of [W.kdoor, W.bdoor, W.fdoor]) { for (const y of [0.25, 1.75]) cyl(d, 0.014, 0.014, 0.12, MAT.chrome, 0, y, -0.004, 6); for (const s of [-1, 1]) box(d, 0.004, 0.03, 0.012, MAT.black, s * 0.037, 0.965, 0.8); }
   const eye = cyl(W.fdoor, 0.016, 0.016, 0.07, MAT.brass, 0, 1.45, 0.445, 7); eye.rotation.z = Math.PI / 2; for (let i = 0; i < 7; i++) box(W.fdoor, 0.006, 0.022, 0.012, MAT.brass, -0.036, 1.28 - i * 0.02, 0.82 - Math.abs(i - 3) * 0.008).rotation.x = i % 2 ? 0.5 : -0.5;
-  // Locker: hasp. Fire box: diagonal label. Gate: chain and padlock
-  const lo = partOf('locker'); box(lo, 0.05, 0.06, 0.03, MAT.brass, 0, 1.2, 0.29); mesh(lo, new THREE.TorusGeometry(0.018, 0.005, 4, 8), MAT.chrome, 0, 1.265, 0.29);
+  // Gate: chain and padlock
   const gt = partOf('gate'); for (let i = 0; i < 9; i++) box(gt, 0.012, 0.03, 0.02, MAT.chrome, -0.32 + i * 0.022, 1.09 - Math.sin(i / 8 * 3.14) * 0.06, 0.03).rotation.z = i % 2 ? 0.9 : -0.6; box(gt, 0.07, 0.085, 0.03, MAT.brass, -0.23, 0.92, 0.035); mesh(gt, new THREE.TorusGeometry(0.024, 0.007, 4, 8), MAT.chrome, -0.23, 1.01, 0.035);
   // Bare bulb: socket and wire basket
   cyl(g, 0.024, 0.02, 0.05, MAT.black, 10, 2.305, 0.3, 7); for (let i = 0; i < 5; i++) { const a = i * 1.257, q = Math.cos(a) * 0.075, u = Math.sin(a) * 0.075; rod(g, 0.003, MAT.black, [10 + q * 0.3, 2.35, 0.3 + u * 0.3], [10 + q, 2.29, 0.3 + u], 4); rod(g, 0.003, MAT.black, [10 + q, 2.29, 0.3 + u], [10 + q, 2.21, 0.3 + u], 4); rod(g, 0.003, MAT.black, [10 + q, 2.21, 0.3 + u], [10, 2.15, 0.3], 4); } for (const y of [2.29, 2.21]) mesh(g, new THREE.TorusGeometry(0.075, 0.003, 4, 10), MAT.black, 10, y, 0.3).rotation.x = Math.PI / 2;
