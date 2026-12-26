@@ -210,6 +210,10 @@ function createTextures() {
     grain(g, w, h, 14);
   };
   TX.metal = surface(1, 128, 128, (g, w, h) => steel(g, w, h, '#69726e', '170,180,172', 7));
+  // The water pipes: plain old steel with soft rust stains and long drips. A fixed seed = always the same stains; afterwards the seed goes on as before
+  const was = seed; seed = 1710905256;
+  TX.pipe = surface(1, 128, 128, (g, w, h) => { fill(g, w, h, '#68706c'); stains(g, w, h, 7, '90,46,18', 0.36, 0.16); carve(g, 0.004); drips(g, w, h, 8, '92,44,14'); grain(g, w, h, 20); });
+  seed = was;
   TX.safe = surface(1, 128, 128, (g, w, h) => { steel(g, w, h, '#33443f', '128,150,138', 4); for (let i = 0; i < 260; i++) { g.fillStyle = rnd() > 0.5 ? 'rgba(130,152,140,.13)' : 'rgba(0,0,0,.16)'; g.fillRect(rnd() * w, rnd() * h, 2, 2); } });      // hammered paint
   // The same wood as TX.wood, but the grain runs up: for doors and posts
   TX.woodUp = surface(1, 128, 128, (g, w, h) => {

@@ -120,7 +120,7 @@ function createMaterials() {
   add('wood', 'wood', { shiny: 0.14 }); add('lightwood', 'lightwood', { shiny: 0.06 }); add('door', 'doorpaint', { shiny: 0.1 });
   add('tiles', 'tiles', { shiny: 0.28 }); add('lino', 'lino', { shiny: 0.12 }); add('landing', 'landing', { shiny: 0.12 }); add('terrazzo', 'terrazzo', { shiny: 0.15 });
   add('cabin', 'cabin', { shiny: 0.16 }); add('liftDoor', 'liftDoor', { shiny: 0.3 }); add('cabinTop', 'cabinTop', { shiny: 0.1 });
-  add('brick', 'brick', { color: 0xa89c90 }); add('metal', 'metal', { shiny: 0.3 }); add('enamel', 'enamel', { shiny: 0.35 }); add('fabric', 'fabric'); add('curtain', 'curtain', { side: THREE.DoubleSide }); add('laminate', 'laminate', { shiny: 0.2 });
+  add('brick', 'brick', { color: 0xa89c90 }); add('metal', 'metal', { shiny: 0.3 }); add('pipe', 'pipe', { shiny: 0.3 }); add('enamel', 'enamel', { shiny: 0.35 }); add('fabric', 'fabric'); add('curtain', 'curtain', { side: THREE.DoubleSide }); add('laminate', 'laminate', { shiny: 0.2 });
   const tint = (name, color, extra) => { const m = MAT[name] = material({ color, ...extra }); if (!extra || Object.keys(extra).join() === 'shiny') m.userData.tint = extra?.shiny || 0; };      // plain colours can share one material
   MAT.mixed = material({ vertexColors: true, mixed: true });
   tint('black', 0x1b1916, { shiny: 0.3 }); tint('dark', 0x2c251f); tint('brass', 0xb58a3c, { shiny: 0.6 }); tint('chrome', 0xa9aeab, { shiny: 0.8 }); tint('bone', 0xe6dab5, { shiny: 0.2 });
@@ -446,7 +446,7 @@ function buildBath() {
   // Four valves on four pipes
   W.valves = [];
   for (let i = 0; i < 4; i++) {
-    const v = group(g, 7.12, 1.05, 3.2 + i * 0.42, FACE.west); interactive('valve' + (i + 1), R, v); cyl(v, 0.03, 0.03, 2.6, MAT.metal, 0, -1.05, 0, 7); cyl(v, 0.045, 0.045, 0.09, MAT.metal, 0, -0.045, 0, 7);
+    const v = group(g, 7.12, 1.05, 3.2 + i * 0.42, FACE.west); interactive('valve' + (i + 1), R, v); cyl(v, 0.03, 0.03, 2.6, MAT.pipe, 0, -1.05, 0, 7); cyl(v, 0.045, 0.045, 0.09, MAT.pipe, 0, -0.045, 0, 7);
     const wheel = group(v, 0, 0, 0.09); mesh(wheel, new THREE.TorusGeometry(0.085, 0.014, 5, 10), MAT.red, 0, 0, 0); for (const a of [0, Math.PI / 2]) box(wheel, 0.16, 0.016, 0.012, MAT.red, 0, -0.008, 0).rotation.z = a; cyl(v, 0.014, 0.014, 0.1, MAT.metal, 0, -0.05, 0.05, 5).rotation.x = Math.PI / 2;
     const tex = makeTexture(96, 128, c => drawValvePlate(c, i + 1, 0), 0.15 * TINY, 0.2 * TINY); v.userData.plate = picture(v, 0.15, 0.2, tex, 0, 0.27, 0.0365, { emissive: 0, emissiveMap: tex }).material; box(v, 0.158, 0.208, 0.007, MAT.metal, 0, 0.166, 0.032); for (const y of [0.2, 0.31]) cyl(v, 0.036, 0.036, 0.03, MAT.black, 0, y, 0, 8); box(v, 0.3, 0.3, 0.12, MAT.hidden, 0, -0.15, 0.06);
     v.userData.wheel = wheel; v.userData.tex = tex; W.valves.push(v);
