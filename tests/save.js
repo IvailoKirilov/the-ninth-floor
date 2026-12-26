@@ -17,6 +17,8 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
   await p.click('.close'); await wait(300); ok(await js(() => W.notebook.material.emissiveIntensity === 0), 'no glow any more'); await shot('p3_hud');
   await js(() => solve('painting')); await p.waitForFunction(() => /write that down|запиша/.test($('say').textContent), null, { timeout: 20000 }).then(() => ok(true, 'after the portrait: write it down'), () => ok(false, 'after the portrait'));
   await js(() => { player.x = 1.4; player.z = 1.3; player.yaw = 1; player.pitch = 0.2; save(); }); await same('position', () => [player.x, player.z, player.yaw, player.pitch].map(v => v.toFixed(2)), false);
+  const turned = (ms, x, y) => js(([ms, x, y]) => { const was = [player.yaw, player.pitch], e = new MouseEvent('mousemove', { movementX: x, movementY: y }); Object.defineProperty(e, 'timeStamp', { value: game.lockTime + ms }); lookWithMouse(e); const did = player.yaw !== was[0] || player.pitch !== was[1]; [player.yaw, player.pitch] = was; return did; }, [ms, x, y]);
+  ok(!await turned(300, -124, -295) && await turned(300, 12, 5) && await turned(1500, -124, -295), 'the jump of the mouse after "Continue" does not turn the camera, your own movement does');
 
   const turn = ago => js(ago => { const yaw = player.yaw; game.lockTime = performance.now() - ago; canvas.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, movementX: 90, movementY: 0 })); return Math.abs(player.yaw - yaw) > 0.01; }, ago);
   ok(!await turn(0) && await turn(1000), 'the jump when the game catches the mouse does not turn the camera, your own hand does');
