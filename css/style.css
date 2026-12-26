@@ -18,7 +18,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 kbd{font:14px/1 var(--mono);display:inline-block;padding:5px 8px;background:var(--ink);color:var(--print);box-shadow:0 3px 0 #8f8463;white-space:nowrap}
 
 /* Enamel sign: used for every button and plate in the building */
-nav button,#again,.close,.btns button,.safe button,#deliver,.ghost,#strip button,#aim #label:not(:empty),#got div,#say.on{background:var(--enamel);color:var(--ink);border:2px solid var(--ink);box-shadow:0 0 0 4px var(--enamel)}
+nav button,#again,.close,.btns button,.safe button,#deliver,.ghost,#strip button,#aim #label:not(:empty),#got div{background:var(--enamel);color:var(--ink);border:2px solid var(--ink);box-shadow:0 0 0 4px var(--enamel)}
 nav button,#again,.close,.btns button,.safe button,#deliver,.ghost{min-height:46px;padding:8px 24px;font-size:17px;margin:4px}
 nav button:hover,#again:hover,.close:hover,.btns button:hover,.safe button:hover,#deliver:hover,.ghost:hover,#strip button:hover{background:var(--enamel2);box-shadow:0 0 0 4px var(--enamel2)}
 nav button:active,.close:active,#deliver:active,.btns button:active{transform:translateY(2px)}
@@ -35,7 +35,7 @@ nav button:active,.close:active,#deliver:active,.btns button:active{transform:tr
 #aim #label:not(:empty){padding:3px 14px;font-size:16px}
 #prompt{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font-size:15px;text-shadow:0 1px 2px #000,0 0 8px #000}#prompt span{display:flex;align-items:center;gap:8px}
 body[data-mode=overlay] :is(#cross,#gaze,#aim,#inv){display:none}
-#say{position:fixed;z-index:8;left:50%;bottom:112px;transform:translateX(-50%);width:max-content;max-width:min(680px,88vw);padding:10px 22px;text-align:center;font-size:18px;border:2px solid transparent;opacity:0;transition:opacity .3s;pointer-events:none}#say.on{opacity:1;background:var(--dark);border-color:transparent;box-shadow:none}
+#say{position:fixed;z-index:8;left:50%;bottom:112px;transform:translateX(-50%);width:max-content;max-width:min(680px,88vw);padding:10px 22px;text-align:center;font-size:18px;border:2px solid transparent;opacity:0;transition:opacity 1s ease-in-out;pointer-events:none}#say.on{opacity:1;transition-duration:.25s}
 body[data-mode=overlay] #say{bottom:74px}
 #got{position:absolute;right:28px;top:28px;display:grid;gap:18px;opacity:0;transform:translateX(24px);transition:.4s}#got.on{opacity:1;transform:none}
 #got div{display:flex;gap:14px;align-items:center;padding:10px 20px 10px 12px}#got b{display:block;font-weight:400;font-size:18px;color:var(--ink)}#got span{color:var(--dim);font-size:14px}
@@ -106,7 +106,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 :root{--cut:polygon(11px 0,calc(100% - 7px) 0,100% 13px,100% calc(100% - 8px),calc(100% - 14px) 100%,6px 100%,0 calc(100% - 12px),0 7px);
 --cutbig:polygon(26px 0,38% 5px,calc(100% - 16px) 0,100% 30px,calc(100% - 5px) 55%,100% calc(100% - 20px),calc(100% - 32px) 100%,45% calc(100% - 5px),18px 100%,0 calc(100% - 28px),5px 40%,0 18px);
 --bevel:inset 3px 3px 0 rgba(255,245,215,.28),inset -4px -4px 0 rgba(0,0,0,.42)}
-nav button,#again,.close,.btns button,.safe button,#deliver,.ghost,#aim #label:not(:empty),#got div,#say.on,#inv li,#strip button,#noteList button,kbd,#clickme,.env,.mbox,#waves span{clip-path:var(--cut);border:0!important;box-shadow:var(--bevel)!important;image-rendering:pixelated}
+nav button,#again,.close,.btns button,.safe button,#deliver,.ghost,#aim #label:not(:empty),#got div,#say,#inv li,#strip button,#noteList button,kbd,#clickme,.env,.mbox,#waves span{clip-path:var(--cut);border:0!important;box-shadow:var(--bevel)!important;image-rendering:pixelated}
 nav button,#again,.close,.btns button,.safe button,#deliver,.ghost,#aim #label:not(:empty),#got div,.mbox{background:var(--f-enamel) 0 0/440px}
 .btns [type=submit],#deliver,#clickme,nav button[data-do=resume],nav button[data-do=continue],nav button[data-do=continue][hidden]+button{background:var(--f-rust) 0 0/440px}
 #menu.paused nav button[data-do=new]{background:var(--f-enamel) 0 0/440px}
@@ -114,7 +114,7 @@ nav button:hover,#again:hover,.close:hover,.btns button:hover,.safe button:hover
 nav button:active,.close:active,#deliver:active,.btns button:active,.ghost:active{transform:translateY(2px);box-shadow:inset 4px 4px 0 rgba(0,0,0,.42)!important}
 :focus-visible{outline-offset:-6px}
 nav button,#again,.close,.btns button,.safe button,#deliver,.ghost{font-size:19px;padding:10px 26px}
-#say.on{background:var(--f-dark) 0 0/440px;font-size:20px}
+#say{background:var(--f-dark) 0 0/440px;font-size:20px}
 kbd{font:16px/1 var(--mono);padding:7px 10px 9px;background:#d8ccaa}.keysheet kbd{background:var(--print);color:var(--paper)}
 #say kbd{color:var(--print)}
 #inv li,#strip button,#noteList button,.env{background:var(--f-paper) 0 0/480px;color:var(--print)}#noteList button:hover{background:var(--f-paper) 0 0/480px}
@@ -152,13 +152,13 @@ input[type=range]::-moz-range-thumb{border:0;width:20px;height:30px;clip-path:po
 nav button,#again,.close,.btns button,.safe button,.ghost,#aim #label:not(:empty),#got div{background:var(--f-bone) 0 0/592px;color:var(--print)}
 .btns [type=submit],#deliver,#clickme,nav button[data-do=resume],nav button[data-do=continue],nav button[data-do=continue][hidden]+button{background:var(--f-rust) 0 0/592px;color:#efe6d0}
 #menu.paused nav button[data-do=new]{background:var(--f-bone) 0 0/592px;color:var(--print)}
-.mbox{background:var(--f-enamel) 0 0/592px}#say.on{background:var(--f-dark) 0 0/592px}#inv li,#strip button,#noteList button,.env,#noteList button:hover{background:var(--f-paper) 0 0/736px}#inv li.held{background:var(--f-rust) 0 0/592px}
+.mbox{background:var(--f-enamel) 0 0/592px}#say{background:var(--f-dark) 0 0/592px}#inv li,#strip button,#noteList button,.env,#noteList button:hover{background:var(--f-paper) 0 0/736px}#inv li.held{background:var(--f-rust) 0 0/592px}
 .note,.report,.journal,.sheet,#side,#controls{background:var(--f-paper) 0 0/736px}.safe,.rs,#boxes{background:var(--f-metal) 0 0/720px}.set{background:var(--f-wood) 0 0/672px}.safe.dark{background:var(--f-dark) 0 0/592px}#end{background:var(--scrawl) 50%/100% 100%,var(--f-paper) 0 0/736px}
-nav button,#again,.close,.btns button,.safe button,#deliver,.ghost,#aim #label:not(:empty),#got div,#say.on,#inv li,#strip button,#noteList button,kbd,#clickme,.env,.mbox,#waves span,.note,.report,.journal,.sheet,#side,#controls,.safe,.rs,.set,#boxes,#end,.sticker{image-rendering:auto;box-shadow:none!important}
+nav button,#again,.close,.btns button,.safe button,#deliver,.ghost,#aim #label:not(:empty),#got div,#say,#inv li,#strip button,#noteList button,kbd,#clickme,.env,.mbox,#waves span,.note,.report,.journal,.sheet,#side,#controls,.safe,.rs,.set,#boxes,#end,.sticker{image-rendering:auto;box-shadow:none!important}
 /* outlines */
 nav button,#again,.close,.btns button,.safe button,#deliver,.ghost,#aim #label:not(:empty),#got div,#strip button,#noteList button,.env,.mbox,.sticker,.note,.report,.journal,.sheet,#controls,.safe,.rs,.set,#boxes{position:relative}
-nav button::after,#again::after,.close::after,.btns button::after,.safe button::after,#deliver::after,.ghost::after,#aim #label:not(:empty)::after,#got div::after,#inv li::after,#strip button::after,#noteList button::after,.env::after,.mbox::after,.sticker::after,#clickme::after,#say.on::after{content:"";position:absolute;inset:0;border:1px solid transparent;border-image:var(--line) 34/34px stretch;pointer-events:none}
-#say.on::after{border-image-source:var(--linepale);opacity:.55}
+nav button::after,#again::after,.close::after,.btns button::after,.safe button::after,#deliver::after,.ghost::after,#aim #label:not(:empty)::after,#got div::after,#inv li::after,#strip button::after,#noteList button::after,.env::after,.mbox::after,.sticker::after,#clickme::after,#say::after{content:"";position:absolute;inset:0;border:1px solid transparent;border-image:var(--line) 34/34px stretch;pointer-events:none}
+#say::after{border-image-source:var(--linepale);opacity:.55}
 :is(.note,.report,.journal,.sheet,#controls,.safe,.rs,.set,#boxes)::after{content:"";position:absolute;inset:0;border:1px solid transparent;border-image:var(--linebig) 60/60px stretch;pointer-events:none}
 kbd{background:#d9d2c0;color:var(--print);box-shadow:inset 0 0 0 2px var(--print)!important;padding:6px 11px 7px;font-size:17px}.keysheet kbd{box-shadow:none!important}#inv kbd{box-shadow:none!important;background:var(--rust);color:#fff}
 /* lettering */
