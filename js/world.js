@@ -278,7 +278,7 @@ function buildLiving() {
 
   // Portrait and wall rug above the sofa
   const pic = group(g, 0, 1.3, 2.488, FACE.north); interactive('painting', R, pic, { reach: 4 });
-  W.portrait = makeTexture(256, 320, (c, w, h) => drawPortrait(c, w, h, false), 0.72 * TINY * 0.75, 0.9 * TINY * 0.75);
+  W.portrait = makeTexture(256, 320, (c, w, h) => drawPortrait(c, w, h, false), 0.72 * PAINTED * 1.25, 0.9 * PAINTED * 1.25);
   W.look = { painting: null }; W.look.painting = picture(pic, 0.72, 0.9, W.portrait, 0, 0.45, 0.02); moulding(pic, 0.72, 0.9, 0.065, MAT.wood, 0, 0, -0.008, 0.055); moulding(pic, 0.7, 0.88, 0.028, MAT.gilt, 0, 0.01, 0.0, 0.036);
   buildTapestry(g, -1.85, 2.2, 2.49);
 

@@ -7,8 +7,8 @@ let seed = 9;                                  // seeded random = same dirt ever
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
 /* ONE PIXEL SIZE FOR THE WHOLE GAME (texture pixels per metre)
-   SURFACE – walls, floors, furniture.   DETAIL – pictures and things you must read. */
-const SURFACE = 64, DETAIL = 128, TINY = 256;
+   SURFACE – walls, floors, furniture.   PAINTED – pictures on the walls.   DETAIL – pictures and things you must read. */
+const SURFACE = 64, PAINTED = 80, DETAIL = 128, TINY = 256;
 
 /* Paints on a large canvas (easy to draw on), then shrinks it to exactly w x h real pixels
    and rounds the colours, so every texture has the same grain and the same kind of palette. */
