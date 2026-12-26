@@ -13,7 +13,7 @@ require('./lib').start(100).then(async ({ p, ok, js, wait, load, said, shot, fin
       const full = log[3][0], came = log.findIndex(([, him]) => him), before = log.slice(0, came).map(([l]) => l / full); let flips = 0;
       for (let i = 1; i < log.length; i++) if (log[i][0] / full < 0.4 && log[i - 1][0] / full >= 0.4) flips++;
       ok(came > 0 && Math.min(...before) < 0.2 && flips >= 2 && log[came][0] / full < 0.15, `${name}: the lights go out ${flips} times, he comes when it is dark (${Math.round(log[came]?.[0] / full * 100)}%)`);
-      ok(log.at(-1)[0] / full > 0.6, 'then the light is back');
+      ok(Math.max(...log.slice(-30).map(([l]) => l)) / full > 0.6, 'then the light is back');      // the lamp also sinks by itself now and then
     };
     await load('fuse'); await js(() => { player.flashOn = false; [player.x, player.z] = [1, 1]; });
     check(await watch('punish()'), 'after a mistake');
