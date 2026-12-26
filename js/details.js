@@ -41,6 +41,26 @@ function folds(parent, mat, side, from, to, y, h, at, depth = 0.035) {
   const n = Math.max(2, Math.round((to - from) / 0.055)), step = (to - from) / n, len = Math.hypot(step, depth) + 0.004, turn = Math.atan2(depth, step);
   for (let i = 0; i < n; i++) { const p = from + (i + 0.5) * step, s = i % 2 ? 1 : -1, m = box(parent, side === 'z' ? 0.008 : len, h - (i % 3) * 0.006, side === 'z' ? len : 0.008, mat, side === 'z' ? at : p, y + (i % 3) * 0.006, side === 'z' ? p : at); m.rotation.y = s * turn; }
 }
+/* One piece of cloth over a table: a flat top and four sides that hang from its edge, so the squares run on without a seam.
+   The front hangs unevenly: high in the middle, that is what you look out under when you hide. y = the top of the table. */
+function tableCloth(parent, x, y, z, w, d, mat) {
+  const pos = [], uv = [], s = mat.userData.tile, FRONT = [0.27, 0.24, 0.18, 0.14, 0.15, 0.22, 0.28], BACK = 0.2, ROWS = 3;
+  const quad = (a, b, c, e) => { for (const q of [a, b, c, a, c, e]) { pos.push(...q.p); uv.push(q.u / s, q.v / s); } };
+  const low = t => { const k = t * (FRONT.length - 1), i = Math.min(FRONT.length - 2, Math.floor(k)); return FRONT[i] + (FRONT[i + 1] - FRONT[i]) * (k - i); };
+  const at = (u, v, dy = 0) => ({ p: [u, dy, v], u: x + u, v: z + v }), W2 = w / 2, D2 = d / 2;
+  quad(at(-W2, -D2), at(-W2, D2), at(W2, D2), at(W2, -D2));
+  // [length along x, along z, direction outwards x, z, how far it hangs at t, number of folds]
+  for (const [ax, az, nx, nz, drop, n] of [[1, 0, 0, 1, low, 24], [1, 0, 0, -1, () => BACK, 24], [0, 1, 1, 0, t => BACK + (low(1) - BACK) * t, 14], [0, 1, -1, 0, t => BACK + (low(0) - BACK) * t, 14]]) {
+    const point = (i, r) => {
+      const t = i / n, down = drop(t) * r / ROWS, corner = i === 0 ? -1 : i === n ? 1 : 0, out = r / ROWS * (corner ? 0.03 : 0.018 + 0.012 * Math.sin(i * 1.9));      // folds; at a corner both sides meet in the same point
+      const a = (t - 0.5) * (ax ? w : d), e = ax ? D2 : W2;
+      return { p: [ax ? a + corner * out : nx * (e + out), -down, az ? a + corner * out : nz * (e + out)], u: x + (ax ? a : nx * (e + down)), v: z + (az ? a : nz * (e + down)) };
+    };
+    for (let i = 0; i < n; i++) for (let r = 0; r < ROWS; r++) { const q = [point(i, r), point(i, r + 1), point(i + 1, r + 1), point(i + 1, r)]; quad(...(nx + nz * 1 > 0 === !!ax ? q : q.reverse())); }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+  const m = mesh(parent, geo, mat, x, y, z); m.raycast = () => {}; return m;
+}
 function birdcage(parent, x, y, z) {
   const cage = group(parent, x, y, z);
   for (const [cy, r] of [[0, 0.155], [0.2, 0.155], [0.31, 0.1]]) mesh(cage, new THREE.TorusGeometry(r, 0.008, 4, 12), MAT.brass, 0, cy, 0).rotation.x = Math.PI / 2;
@@ -84,9 +104,7 @@ function detailKitchen() {
   const g = W.kitchen, R = 'room-kitchen';
   cornice(g, 3.2, -2.5, 7.2, 2.5, MAT.plaster, 0.06); cobweb(g, 7.17, 2.53, -2.46, -2.4, 0.5); cobweb(g, 3.205, 2.535, 2.495, 0.8, 0.4);
   const ut = group(g, 5.35, 0, -0.15); interactive('undertable', R, ut); box(ut, 1.36, 0.5, 0.94, MAT.hidden, 0, 0.02, 0.02);
-  for (const x of [-0.706, 0.706]) box(g, 0.012, 0.2, 0.85, MAT.cloth2, 5.35 + x, 0.55, -0.15, true); box(g, 1.424, 0.004, 0.864, MAT.cloth2, 5.35, 0.7585, -0.15, true).raycast = () => {};
-  // The cloth hangs lower in front, with torn corners: what you look out under
-  for (const z of [-0.576, 0.276]) for (let i = 0; i < 7; i++) box(g, 0.206, z > 0 ? [0.27, 0.22, 0.17, 0.13, 0.16, 0.24, 0.29][i] : 0.18, 0.012, MAT.cloth2, 5.35 + (i - 3) * 0.202, z > 0 ? 0.752 - [0.27, 0.22, 0.17, 0.13, 0.16, 0.24, 0.29][i] : 0.572, z + (i % 2) * 0.006, true).raycast = () => {};
+  tableCloth(g, 5.35, 0.7625, -0.15, 1.424, 0.864, MAT.cloth2);
   // Boiler switch (outside the bathroom, as in every panel flat)
   const bs = group(g, 7.02, 1.2, 2.49, FACE.north); interactive('bswitch', R, bs, { power: true }); box(bs, 0.13, 0.17, 0.025, MAT.white, 0, 0, 0); W.boilerKey = box(bs, 0.05, 0.07, 0.025, MAT.red, 0, 0.03, 0.015); W.switchLamp = box(bs, 0.025, 0.02, 0.01, material({ color: 0x220000, emissive: 0xff3010, emissiveIntensity: 0 }), 0, 0.13, 0.013); box(bs, 0.24, 0.28, 0.05, MAT.hidden, 0, -0.05, 0);
   // Red herrings: stopped clock, knocking cupboard
