@@ -238,7 +238,7 @@ function buildLiving() {
   const tape = W.tapeMesh = group(W.drawer2, 0.05, 0.04, 0.08); box(tape, 0.19, 0.03, 0.11, MAT.black, 0, 0, 0); box(tape, 0.12, 0.004, 0.06, MAT.paper, 0, 0.03, 0);
   const doors = W.cabDoors = group(cab, 0.92, 0.44, 0.21); interactive('cabdoors', 'o-cabinet', doors);      // locked: they only rattle. The group stands on the wide door.
   for (const x of [-0.26, 0.21]) { box(doors, 0.45, 0.74, 0.025, MAT.lightwood, x - 0.92, -0.37, 0); const kx = x + (x < 0 ? 0.19 : -0.19); lathe(doors, [[0.009, 0], [0.009, 0.02], [0.018, 0.03], [0.018, 0.038], [0.01, 0.046]], MAT.brass, kx - 0.92, 0, 0.025, 8, { lie: true }); }
-  box(doors, 0.9, 0.74, 0.025, MAT.lightwood, 0, -0.37, 0);
+  box(doors, 0.9, 0.74, 0.025, MAT.lightwood, 0, -0.37, 0); box(doors, 1.86, 0.76, 0.02, MAT.hidden, -0.475, -0.38, 0.02);
   // Books: every spine has a colour and somebody's sign. Only one is red AND signed by Mrs. Dove.
   const books = group(cab, -1.35, 0.85, 0.05); interactive('books', 'o-cabinet', books); W.books = {}; let bx = 0.01;
   CONFIG.books.forEach(([w, h, color, sign], i) => {
