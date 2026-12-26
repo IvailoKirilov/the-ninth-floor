@@ -1,9 +1,9 @@
 /* ============================================================
    STATE – one shared source of truth for the whole game.
    Every puzzle says what it REQUIRES, what it GIVES and what it USES.
-   solve() is the only function that can mark a puzzle as solved, and it
-   refuses when the requirements are missing. That is why nobody can jump
-   straight to the final mechanism.
+   In the game only solve() marks a puzzle as solved, and it refuses when
+   the requirements are missing. So a player cannot skip a puzzle.
+   Somebody who edits the save by hand can, see loadSave().
    ============================================================ */
 const PUZZLES = {
   // Living room
@@ -108,7 +108,8 @@ function loadSave() {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!data || !Array.isArray(data.solved)) return null;
-    // Re-check the order so that an edited save cannot skip puzzles either.
+    // Leave out unknown puzzles and puzzles whose requirements are missing, so that a damaged or old save cannot break the game.
+    // This is NOT a protection: a save edited by hand is accepted when its list is complete and in the right order. The tests start this way.
     const ok = [];
     for (const id of data.solved)
       if (PUZZLES[id] && PUZZLES[id].requires.every(r => ok.includes(r))) ok.push(id);
