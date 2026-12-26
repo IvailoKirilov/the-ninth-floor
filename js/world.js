@@ -487,8 +487,8 @@ function buildLanding() {
   buildStairs(g);
   cyl(g, 0.01, 0.01, 0.3, MAT.black, 10, 2.3, 0.3, 4); W.bulb = material({ color: 0x665533, emissive: 0xffd9a0, emissiveIntensity: 1.2 }); ball(g, 0.05, W.bulb, 10, 2.27, 0.3, 7).castShadow = false;
   // Pram and bucket – somebody used to live here
-  const bin = group(g, 7.85, 0, -2.05); bucketHandle(buildBucket(bin, MAT.metal, 0.18, 0.4, 0, 0, 0), 0.18, 0.4, 0.9); block(7.6, -2.3, 8.1, -1.8); W.doormat = group(g, 7.63, 0.003, 1.4); interactive('doormat', R, W.doormat); loft(W.doormat, [[0.75, 0.45, 0, 0.03], [0.75, 0.45, 0.01, 0.03], [0.72, 0.42, 0.02, 0.03]], MAT.fabric, 0.37, 0, 0);
-  W.wrongKey = group(g, 8.29, 0.006, 1.42, 0.5); box(W.wrongKey, 0.09, 0.006, 0.014, MAT.brass, 0, 0, 0); cyl(W.wrongKey, 0.022, 0.022, 0.006, MAT.brass, -0.055, 0, 0, 8); box(W.wrongKey, 0.016, 0.006, 0.026, MAT.brass, 0.034, 0, 0.012); W.wrongKey.visible = false;
+  const bin = group(g, 7.85, 0, -2.05); bucketHandle(buildBucket(bin, MAT.metal, 0.18, 0.4, 0, 0, 0), 0.18, 0.4, 0.9); block(7.6, -2.3, 8.1, -1.8); W.doormat = group(g, 7.63, 0.003, 1.4); interactive('doormat', R, W.doormat); loft(W.doormat, [[0.45, 0.75, 0, 0.03], [0.45, 0.75, 0.01, 0.03], [0.42, 0.72, 0.02, 0.03]], MAT.fabric, 0.225, 0, 0);      // the long side lies along the door
+  W.wrongKey = group(g, 7.99, 0.006, 1.42, 0.5); box(W.wrongKey, 0.09, 0.006, 0.014, MAT.brass, 0, 0, 0); cyl(W.wrongKey, 0.022, 0.022, 0.006, MAT.brass, -0.055, 0, 0, 8); box(W.wrongKey, 0.016, 0.006, 0.026, MAT.brass, 0.034, 0, 0.012); W.wrongKey.visible = false;
 
   // Cabin
   const c = W.lift = new THREE.Group(); scene.add(c); const L = 'room-lift', z0 = -4.4, z1 = -2.72;
