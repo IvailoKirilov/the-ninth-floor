@@ -246,7 +246,7 @@ function updateSounds(dt, time, r) {
   const tick = Math.floor(time * 3.1 / Math.PI);
   if (tick !== lastTick) { lastTick = tick; if (!isSolved('clock') && game.mode === 'play' && r === 'living') Sound.play('tick', { vol: 0.5, rate: tick % 2 ? 1 : 0.9, vary: 0.01, at: W.clockDoor.getWorldPosition(new THREE.Vector3()) }); }
   if ((soundTime += dt) < 0.3) return; soundTime = 0;
-  Sound.fade('static', r === 'living' && game.mode !== 'menu' ? 0.05 / Math.max(0.6, Math.hypot(player.x - 2.7, player.z + 1)) + (game.tvNoise || 0) * 0.16 : 0);
+  Sound.fade('static', r === 'living' && game.mode !== 'menu' ? 0.028 / Math.max(0.6, Math.hypot(player.x - 2.7, player.z + 1)) + (game.tvNoise || 0) * 0.1 : 0);
   // The building breathes: both low loops swell and fade, at different speeds, down to silence.
   Sound.fade('room', 0.2 * Math.max(0, Math.sin(time * 0.11)) ** 2); Sound.fade('drone', game.hunt ? 0.3 : 0.03 + 0.09 * Math.max(0, Math.sin(time * 0.067 + 1)));
   if (game.hot && Math.random() < 0.12) Sound.play('drain', { vol: 0.2, rate: 1.3, at: new THREE.Vector3(6.25, 1, 5) });

@@ -101,7 +101,7 @@ const Sound = {
   bad() { this.play('buzz', { vol: 0.35, rate: 0.55 }); },
   chime(i) { this.tone([174, 220, 277, 370][i - 1], 1.4, { type: 'triangle', vol: 0.24 }); this.play('pipe', { vol: 0.12, rate: [0.7, 0.9, 1.1, 1.5][i - 1], vary: 0 }); },
   ratchet() { this.play('key', { vol: 0.25, rate: 0.8 }); },
-  static() { this.play('static', { vol: 0.12 }); },
+  static() { this.play('static', { vol: 0.08 }); },
   spark() { this.play('spark', { vol: 0.6 }); },
   knock() { this.play('knock', { vol: 0.8, at: null }); },
   scare() { this.play('scare', { vol: 0.55, at: null, vary: 0 }); this.play('breath', { vol: 0.5, at: null }); },
