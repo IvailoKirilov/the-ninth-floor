@@ -15,7 +15,7 @@ const freshGame = () => ({
 const game = freshGame();
 
 /* Words that are painted in the room: they change with the language. */
-function paintWords() { W.chalkTexture.repaint(drawWallChalk); W.letterTexture.repaint(drawLetter); }
+function paintWords() { W.chalkTexture.repaint(drawWallChalk); for (const [texture, draw] of papers) texture.repaint(draw); }
 
 /* ---------- HUD ---------- */
 let sayTimer = 0, sayText = '';

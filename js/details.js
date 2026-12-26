@@ -132,7 +132,7 @@ function detailLiving() {
   buildTrain(group(g, -1.7, 0.012, 0.55, 0.7));
   // Sofa: blanket, pillow. Table: cup, matches. Cabinet: figures
   prism(g, [[2.18, 0.459], [1.805, 0.4605], [1.71, 0.449], [1.665, 0.43], [1.632, 0.392], [1.63, 0.34], [1.632, 0.14], [1.622, 0.14], [1.618, 0.34], [1.62, 0.398], [1.656, 0.441], [1.705, 0.461], [1.805, 0.473], [2.18, 0.471]], 0.46, MAT.green, -0.55, 0, 0); for (const [y, z] of [[0.15, 1.62], [0.2, 1.619]]) box(g, 0.46, 0.02, 0.004, MAT.paper, -0.55, y, z); for (let i = 0; i < 12; i++) box(g, 0.012, 0.035, 0.008, MAT.paper, -0.765 + i * 0.039, 0.108, 1.637); const pil = group(g, 0.55, 0.625, 2.12); pil.rotation.set(-1.12, 0.12, 0); cushion(pil, 0.44, 0.13, 0.34, MAT.tan, 0, -0.065, 0);
-  buildCup(g, MAT.white, 0.44, 0.45, 0.97, 0.8); box(g, 0.05, 0.012, 0.035, MAT.red, 0.36, 0.45, 0.58).rotation.y = 0.6; buildVase(g, MAT.red, 0.275, 1.45, -2.24, 0.5); buildCup(g, MAT.white, 0.16, 1.45, -2.2, 2.2); for (let i = 0; i < 3; i++) { const b = group(g, 0.75, 2.362 + i * 0.036, -2.25, i * 0.35 - 0.3); b.rotation.z = Math.PI / 2; buildBook(b, 0.034, 0.23 - i * 0.02, 0.16, [MAT.wine, MAT.ink, MAT.moss][i], 0, -0.115, 0); }
+  buildCup(g, MAT.white, 0.44, 0.45, 0.97, 0.8); box(g, 0.05, 0.012, 0.035, MAT.red, -0.24, 0.45, 0.95).rotation.y = 0.6; buildVase(g, MAT.red, 0.275, 1.45, -2.24, 0.5); buildCup(g, MAT.white, 0.16, 1.45, -2.2, 2.2); for (let i = 0; i < 3; i++) { const b = group(g, 0.75, 2.362 + i * 0.036, -2.25, i * 0.35 - 0.3); b.rotation.z = Math.PI / 2; buildBook(b, 0.034, 0.23 - i * 0.02, 0.16, [MAT.wine, MAT.ink, MAT.moss][i], 0, -0.115, 0); }
 }
 
 function detailKitchen() {

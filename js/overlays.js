@@ -50,7 +50,7 @@ function noteBody(key) {
   // What the tape showed: written down once it has been seen
   if (key === 'screen') return `<ul class="ride">${Object.keys(CONFIG.tenants).map(n => `<li><b>${CONFIG.tenants[n].floor}</b><span>${t('n_' + n)}</span></li>`).join('')}</ul><p>${t('b_screen')}</p>`;
   if (DRAWN[key]) return `<canvas width="${DRAWN[key][1]}" height="${DRAWN[key][2]}"></canvas><p>${t('b_' + key)}</p>`;
-  return `<p>${t('b_' + key)}</p>`;
+  return `<p>${t('b_' + key).replace(/(\d\. .*?)<br>/g, '<span class="item">$1</span>')}</p>`;      // numbered lines: the second row starts under the first word
 }
 /* Notes that are pictures: [draw function, width, height] */
 const DRAWN = { chalk: [(g, w, h) => drawChalk(g, w, h, true), 900, 476], tapebox: [drawTapebox, 520, 340], calendar: [drawCalendar, 300, 420], cabin: [drawCabin, 640, 400] };
