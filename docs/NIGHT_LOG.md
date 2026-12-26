@@ -153,6 +153,7 @@ Decisions:
 2. **Cracks in the tiles** are drawn: crooked steps that fork and get thinner, dark grey with a pale broken edge, and a chip around the nail (`tileCrack` in papers.js).
 3. **Kitchen.** The shelf with the jars hangs nearer to the middle of its wall. No copper rail under the numbers of the panel. The safe is made of plain boxes.
 4. **Landing.** The drawing of the man with the cage is on the wall with the locker. The doormat lies 6 cm from the threshold.
+5. **Found by the tests: the view could turn by itself after "Continue".** The browser moves the mouse to the middle when the game catches it, and on a slow computer that jump came too late to be ignored. `lookWithMouse()` in player.js now ignores big jumps in the first second.
 
 ## How to test
 

@@ -52,12 +52,13 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
     await load('frontdoor', { solved: [...ORDER.slice(0, 12), 'mat38'], notes: MEM }); await js(() => { startHunt(); game.hunt.left = 0.4; }); await p.waitForFunction(() => state.stolen && !game.busy, null, { timeout: 15000 });
     ok(await js(() => state.stolen) === 'key38', 'he takes key 38'); await aim('gate', 11.7, 1.6); await click(); ok(!await solved('stairs'), 'the gate stays shut without it'); await p.keyboard.press('KeyH'); ok(/birdcage|клетка/.test(await said()), 'hint: ' + await said());
     await reload(); await aim('cage', -1.7, -0.4); await shot('p5_cage'); await click(); ok(await js(() => has('key38')), 'taken back from the cage'); await aim('gate', 11.7, 1.6); await click(); ok(await solved('stairs'), 'and the gate opens');
-    // A hunt that starts when you are at the top of the stairs: run down to the locker with real keys
-    await js(() => { remember('jacket'); }); await stand(11.7, 5.8, DOWN); await js(() => startHunt()); const t = Date.now(); let r = await walk(['KeyW', 'ShiftLeft'], () => player.z < 1.6); ok(r.good, 'down the stairs during a hunt');
-    await js(() => { player.yaw = Math.atan2(player.x - 8.45, player.z + 0.6); }); await walk(['KeyW', 'ShiftLeft'], () => player.x < 8.75, 6000); await js(() => { player.yaw = Math.atan2(player.x - 7.67, player.z + 0.7); player.pitch = -0.2; }); await wait(250); await click();
+    // A hunt that starts when you are at the top of the stairs: run down to the locker with real keys.
+    // The hunt runs on the clock of the game, which is slower than real time when the computer is slow: so the waits here are long, and what counts is hunt.left
+    await js(() => { remember('jacket'); }); await stand(11.7, 5.8, DOWN); await js(() => startHunt()); const t = Date.now(); let r = await walk(['KeyW', 'ShiftLeft'], () => player.z < 1.6, 40000); ok(r.good, 'down the stairs during a hunt');
+    await js(() => { player.yaw = Math.atan2(player.x - 8.45, player.z + 0.6); }); await walk(['KeyW', 'ShiftLeft'], () => player.x < 8.75, 40000); await js(() => { player.yaw = Math.atan2(player.x - 7.67, player.z + 0.7); player.pitch = -0.2; }); await wait(250); await click();
     ok(await js(() => !!game.hidden && !!game.hunt), `in the locker, ${await js(() => (game.hunt?.left || 0).toFixed(1))} s before he comes in (${((Date.now() - t) / 1000).toFixed(1)} s of real time)`);
-    await js(() => { leaveHiding(); }); await p.waitForFunction(() => !game.hunt && !game.busy, null, { timeout: 15000 });
-    await stand(11.7, 5.8, DOWN); await js(() => { startHunt(); game.hunt.left = 0.3; }); await p.waitForFunction(() => !game.hunt && !game.busy, null, { timeout: 15000 }); r = await at(); ok(r.room === 'living' && r.y === 0, 'caught on the stairs: you wake up on the floor of the living room');
+    await js(() => { leaveHiding(); }); await p.waitForFunction(() => !game.hunt && !game.busy, null, { timeout: 60000 });
+    await stand(11.7, 5.8, DOWN); await js(() => { startHunt(); game.hunt.left = 0.3; }); await p.waitForFunction(() => !game.hunt && !game.busy, null, { timeout: 60000 }); r = await at(); ok(r.room === 'living' && r.y === 0, 'caught on the stairs: you wake up on the floor of the living room');
   }
   await finish();
 }).catch(e => { console.log('CRASH', e.stack.slice(0, 600)); process.exit(1); });
