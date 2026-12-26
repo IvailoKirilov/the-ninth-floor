@@ -126,7 +126,7 @@ const TEXT = {
   s_board: ['Протоколът ми. Още не иска да го чете.', 'My report. It does not want to read it yet.'],
   s_mirror: ['В огледалото кабината е пълна.', 'In the mirror, the cabin is full.'],
   s_lie: ['„ТОВА НЕ Е ИСТИНАТА.“', '“THIS IS NOT THE TRUTH.”'], s_badTime: ['Часът не е този. Часовникът спря тогава.', 'Wrong hour. The clock stopped when it happened.'],
-  s_badCount: ['Не бяха толкова. Масата е сложена за всички.', 'Not that many. The table is set for all of them.'], s_noSign: ['Без подпис не става. Миналия път се подписах лесно.', 'It needs a signature. Last time I signed so easily.'],
+  s_badCount: ['Не бяха толкова. Масата е сложена за всички.', 'Not that many. The table is set for all of them.'], s_noTime: ['Часът се пише така: 12:05.', 'Write the time like this: 12:05.'], s_noSign: ['Без подпис не става. Миналия път се подписах лесно.', 'It needs a signature. Last time I signed so easily.'],
   s_saved: ['Пак съм тук. Нищо не е забравило.', 'Here again. Nothing has forgotten.'],
   s_noHint: ['Всичко е готово. Просто слезте.', 'Everything is done. Just go down.'],
 

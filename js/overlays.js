@@ -308,6 +308,11 @@ function openRings() {
   if (mine.played.length === CONFIG.waves.length) check();       // closed right after the third wave: check it now
 }
 
+/* "3:40", "03:40", "340", "0340" and "15:40" are all fine. -> [hour, minutes], or null when it is not a time of day */
+function readTime(text) {
+  const found = /^(\d{1,2}):?(\d{2})$/.exec(text); if (!found) return null;
+  const [h, m] = [Number(found[1]), Number(found[2])]; return h < 24 && m < 60 ? [h, m] : null;
+}
 /* ---------- FINAL FORM: input + change + pointer signature + submit ---------- */
 function openReport() {
   if (!openOverlay('report', `<form id="repForm" novalidate><h2>${t('repT')}</h2><p>${t('repLift')}</p>
@@ -331,7 +336,9 @@ function openReport() {
     if (mine.lines.length) return;
     g.font = '15px "PT Mono", monospace'; g.fillStyle = 'rgba(40,20,10,.62)'; g.textAlign = 'center'; g.fillText(t('signHere'), 180, 56);
   }; draw();
-  time.addEventListener('input', () => { const d = time.value.replace(/\D/g, '').slice(0, 4); mine.lied = false; mine.time = time.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; });
+  // While you type, only wrong signs are removed (a dot is as good as a colon). The colon is added when you leave the field.
+  time.addEventListener('input', () => { const clean = time.value.replace(/[.,\s]/g, ':').replace(/[^\d:]/g, ''); if (clean !== time.value) time.value = clean; mine.lied = false; mine.time = clean; });
+  time.addEventListener('change', () => { if (readTime(time.value)) mine.time = time.value = time.value.replace(/^(\d+):?(\d{2})$/, '$1:$2'); });
   for (const el of [time, $('repCount'), $('repLast')]) el.addEventListener('keydown', e => { if (e.code === 'Escape') closeOverlay(); e.stopPropagation(); });
   form.addEventListener('change', e => {
     mine.lied = false; mine.count = $('repCount').value; mine.last = $('repLast').value; mine.checked = form.checked.value; save();
@@ -343,10 +350,11 @@ function openReport() {
   sign.addEventListener('pointerup', () => { line = null; save(); });
   form.addEventListener('reset', e => { e.preventDefault(); mine.lines = []; draw(); save(); });
   form.addEventListener('submit', e => {
-    e.preventDefault(); const { h, m } = CONFIG.fallTime, [hh, mm] = time.value.split(':').map(Number);
+    e.preventDefault(); const { h, m } = CONFIG.fallTime, typed = readTime(time.value);
     if (ink() < 80) { Sound.bad(); $('repMsg').innerHTML = t('s_noSign'); return; }
+    if (!typed) { Sound.bad(); $('repMsg').innerHTML = t('s_noTime'); time.focus(); return; }          // not a time at all: a typing mistake is not a wrong answer
     Sound.play('stamp', { vol: 0.8 });
-    const facts = hh % 12 === h % 12 && mm === m && Number($('repCount').value) === Object.keys(CONFIG.tenants).length && $('repLast').value === ANSWERS.lastIn;
+    const facts = typed[0] % 12 === h % 12 && typed[1] === m && Number($('repCount').value) === Object.keys(CONFIG.tenants).length && $('repLast').value === ANSWERS.lastIn;
     if (!facts && Number($('repCount').value) === CONFIG.decoys.count) { Sound.voice(); $('repMsg').innerHTML = t('s_decoyCount'); return; }   // believed the newspaper
     if (!facts || (!honest() && !mine.lied)) {                       // never says WHICH answer is wrong
       game.quake = 0.5; if (!honest()) game.blackout = 0.6; $('repMsg').innerHTML = t('s_lie');

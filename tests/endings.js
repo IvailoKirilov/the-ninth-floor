@@ -16,6 +16,10 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, aim, click
   if (n === '0') {
     await load('rings', { notes: MEM }); ok(!await js(() => solve('report')), 'no report without the figures'); await aim('board', 10, -3.4); await click(); ok(!await p.isVisible('#repForm'), 'the form does not open: ' + await said());
     await load('offerings'); await open(); await p.click('.btns [type=submit]'); ok(!await solved('report'), 'no signature: ' + await msg());
+    for (const [typed, shown] of [['3:40', '3:40'], ['03:40', '03:40'], ['340', '3:40'], ['0340', '03:40'], ['3.40', '3:40'], ['15:40', '15:40']]) {
+      await p.fill('#repTime', ''); await p.type('#repTime', typed); await p.press('#repTime', 'Tab'); const v = await p.inputValue('#repTime'); ok(v === shown && await js(v => { const [h, m] = readTime(v); return h % 12 === CONFIG.fallTime.h && m === CONFIG.fallTime.m; }, v), `typed ${typed} -> ${v}`);
+    }
+    for (const time of ['34:0', '3:4', '27:40', '']) { await report('no', { time }); ok(!await solved('report') && await js(() => !game.strikes.report) && /12:05/.test(await msg()), `"${time}" is not a time: no strike. ` + await msg()); }
     await report('no', { time: '0815' }); ok(!await solved('report') && await js(() => game.strikes.report) === 1, 'wrong hour is a mistake: ' + await msg());
     await report('no', { count: '4' }); ok(!await solved('report') && await js(() => game.strikes.report) === 1, 'the newspaper: ' + await msg());
     await report('yes', { last: 'deer' }); ok(!await solved('report'), 'wrong passenger with a lie is still a mistake'); ok(await js(() => game.strikes.report) === 2 && !await p.isVisible('#repForm'), 'the second mistake throws you out');
@@ -25,7 +29,7 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, aim, click
   const outside = floor => js(f => W.floors[f].visible && Object.values(W.floors).filter(g => g.visible).length === 1 && !landingParts().length, floor);
   if (n === '1') {
     await load('offerings', { notes: ['letter'], seconds: 1520, events: 211, hints: 2 }); ok(await js(() => !MEMORIES.some(remembers)), '0 / 5 memories');
-    await open(); await report('no'); ok(await solved('report'), 'the truth'); await p.waitForFunction(() => game.falling && lightInWindow(), null, { timeout: 40000 }); ok(true, 'light in the windows of the doors');
+    await open(); await report('no', { time: '3:40' }); ok(await solved('report'), 'the truth, with the hour typed as 3:40'); await p.waitForFunction(() => game.falling && lightInWindow(), null, { timeout: 40000 }); ok(true, 'light in the windows of the doors');
     await p.waitForFunction(() => W.floors[0].visible, null, { timeout: 60000 }); ok(await outside(0), 'the doors open on the ground floor, not on the ninth'); await wait(2600); await shot('end1_ground'); await atTheEnd(/You got out|Излязохте/, 1);
   }
   if (n === '2') {
