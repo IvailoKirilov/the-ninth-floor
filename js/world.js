@@ -125,7 +125,7 @@ function createMaterials() {
   MAT.mixed = material({ vertexColors: true, mixed: true });
   tint('black', 0x1b1916, { shiny: 0.3 }); tint('dark', 0x2c251f); tint('brass', 0xb58a3c, { shiny: 0.6 }); tint('chrome', 0xa9aeab, { shiny: 0.8 }); tint('bone', 0xe6dab5, { shiny: 0.2 });
   tint('white', 0xd2ccb6, { shiny: 0.25 }); tint('red', 0x97241c, { shiny: 0.25 }); tint('paper', 0xd6c89f); tint('green', 0x3c5542); tint('coat', 0x2b2620, { map: TX.cloth }); tint('skin', 0x94806a);
-  tint('water', 0xa8b8b0, { transparent: true, opacity: 0.6, shiny: 0.8 }); tint('wine', 0x6b221b); tint('moss', 0x39492f); tint('tan', 0x6a4a2b); tint('ink', 0x323c47); tint('card', 0x8b6c48); tint('tape', 0xb3a26a); tint('felt', 0x37312b); tint('riderEye', 0xb01e10, { emissive: 0x8a1408 }); tint('gilt', 0x6e5a34, { shiny: 0.3 });      // book covers, old gold
+  tint('water', 0xa8b8b0, { transparent: true, opacity: 0.6, shiny: 0.8 }); tint('wine', 0x6b221b); tint('moss', 0x39492f); tint('tan', 0x6a4a2b); tint('ink', 0x323c47); tint('card', 0x8b6c48); tint('tape', 0xb3a26a); tint('soot', 0x100f0e, { shiny: 0 }); tint('tie', 0x4a0d0a, { shiny: 0 }); tint('felt', 0x37312b); tint('riderEye', 0xb01e10, { emissive: 0x8a1408 }); tint('gilt', 0x6e5a34, { shiny: 0.3 });      // book covers, old gold
   tint('canvas', 0xa08c68); MAT.safe = material({ map: TX.safe, shiny: 0.3 }); MAT.woodUp = material({ map: TX.woodUp, shiny: 0.14 }); MAT.locker = material({ map: TX.metal, color: 0xb4cad6, shiny: 0.25 });
   tint('leaf', 0x3a4d25, { side: THREE.DoubleSide }); tint('glass', 0x9db0a4, { transparent: true, opacity: 0.16, shiny: 0.9 });
   tint('brine', 0x7d8238, { transparent: true, opacity: 0.6, shiny: 0.6 }); tint('hidden', 0, { visible: false });
@@ -284,12 +284,23 @@ function buildLiving() {
 
   // Clock on the west wall
   const cl = group(g, -2.94, 1.35, -1.25, FACE.east); interactive('clock', R, cl);
-  box(cl, 0.36, 0.95, 0.13, MAT.wood, 0, -0.35, 0); box(cl, 0.44, 0.06, 0.17, MAT.wood, 0, 0.6, 0); box(cl, 0.24, 0.42, 0.01, MAT.black, 0, -0.3, 0.065);
-  const face = makeTexture(128, 128, (c, w) => { fill(c, w, w, '#c9bb8d'); c.fillStyle = '#17120c'; c.font = 'bold 17px "PT Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 1; i <= 12; i++) c.fillText(i, 64 + Math.sin(i * Math.PI / 6) * 48, 65 - Math.cos(i * Math.PI / 6) * 48); c.font = '13px "PT Mono", monospace'; c.fillStyle = '#7d1610'; c.fillText('R', 64, 90); stains(c, w, w, 4); }, 0.31 * TINY, 0.31 * TINY);
-  mesh(cl, new THREE.CircleGeometry(0.155, 20), material({ map: face, emissive: 0x4a4128, emissiveMap: face }), 0, 0.33, 0.071);
-  W.hourHand = group(cl, 0, 0.33, 0.078); const ink = material({ color: 0x0b0806, shiny: 0 }); box(W.hourHand, 0.02, 0.085, 0.003, ink, 0, -0.012, 0); W.minuteHand = group(cl, 0, 0.33, 0.084); box(W.minuteHand, 0.011, 0.142, 0.003, ink, 0, -0.018, 0); cyl(W.minuteHand, 0.013, 0.013, 0.006, ink, 0, 0, 0, 8).rotation.x = Math.PI / 2;
-  W.pendulum = group(cl, 0, 0.1, 0.075); box(W.pendulum, 0.01, 0.3, 0.005, MAT.brass, 0, -0.3, 0); cyl(W.pendulum, 0.045, 0.045, 0.01, MAT.brass, 0, -0.32, 0, 12).rotation.x = Math.PI / 2;
-  W.clockDoor = group(cl, -0.13, -0.32, 0.09); box(W.clockDoor, 0.24, 0.44, 0.006, MAT.glass, 0.13, 0.01, 0); for (const x of [0.01, 0.25]) box(W.clockDoor, 0.02, 0.46, 0.016, MAT.wood, x, 0, 0); for (const y of [0, 0.44]) box(W.clockDoor, 0.26, 0.02, 0.016, MAT.wood, 0.13, y, 0);
+  box(cl, 0.36, 0.95, 0.13, MAT.wood, 0, -0.35, 0); box(cl, 0.24, 0.42, 0.01, MAT.black, 0, -0.3, 0.065);
+  loft(cl, [[0.36, 0.14, 0, 0.004], [0.42, 0.18, 0.03, 0.004], [0.42, 0.18, 0.045, 0.004], [0.46, 0.21, 0.075, 0.004], [0.46, 0.21, 0.09, 0.004]], MAT.wood, 0, 0.575, 0.01, { round: 2 });                                                        // cornice
+  loft(cl, [[0.2, 0.08, -0.13, 0.01], [0.3, 0.13, -0.08, 0.01], [0.32, 0.14, -0.06, 0.01], [0.42, 0.18, -0.02, 0.004], [0.42, 0.18, 0, 0.004]], MAT.wood, 0, -0.35, 0.01, { round: 2 }); ball(cl, 0.028, MAT.brass, 0, -0.5, 0.01, 6);      // the lower end
+  cut(cl, [[-0.21, 0], [0.21, 0], [0.21, 0.03], [0.13, 0.05], [0.09, 0.11], [0.045, 0.09], [0.03, 0.06], [-0.03, 0.06], [-0.045, 0.09], [-0.09, 0.11], [-0.13, 0.05], [-0.21, 0.03]], 0.035, MAT.wood, 0, 0.665, 0.07, 0.006);          // carved top, open in the middle
+  lathe(cl, [[0.016, 0], [0.022, 0.012], [0.012, 0.024], [0.026, 0.05], [0.02, 0.075], [0.006, 0.105]], MAT.brass, 0, 0.72, 0.07, 7);
+  // Face: a ring of minutes, a longer mark every five
+  const face = makeTexture(256, 256, (c, w) => {
+    fill(c, w, w, '#c9bb8d'); const glow = c.createRadialGradient(128, 128, 60, 128, 128, 128); glow.addColorStop(0, 'rgba(110,70,20,0)'); glow.addColorStop(1, 'rgba(110,70,20,.4)'); c.fillStyle = glow; c.fillRect(0, 0, w, w); c.strokeStyle = c.fillStyle = '#17120c'; c.lineWidth = 3; c.beginPath(); c.arc(128, 128, 108, 0, 7); c.stroke();
+    for (let i = 0; i < 60; i++) { c.save(); c.translate(128, 128); c.rotate(i * Math.PI / 30); c.fillRect(i % 5 ? -1.5 : -3.5, -120, i % 5 ? 3 : 7, 12); c.restore(); }
+    c.font = 'bold 36px "PT Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 1; i <= 12; i++) c.fillText(i, 128 + Math.sin(i * Math.PI / 6) * 86, 131 - Math.cos(i * Math.PI / 6) * 86);
+    c.strokeStyle = '#7d5a24'; c.lineWidth = 3; c.beginPath(); c.arc(128, 128, 46, 0, 7); c.stroke(); c.font = '26px "PT Mono", monospace'; c.fillStyle = '#7d1610'; c.fillText('R', 128, 180); stains(c, w, w, 4);
+  }, 0.31 * TINY, 0.31 * TINY);
+  mesh(cl, new THREE.CircleGeometry(0.155, 20), material({ map: face, emissive: 0x4a4128, emissiveMap: face }), 0, 0.33, 0.071); lathe(cl, [[0.172, 0], [0.172, 0.012], [0.164, 0.026], [0.156, 0.024], [0.15, 0.006]], MAT.brass, 0, 0.33, 0.064, 18, { lie: true, caps: false });
+  const ink = material({ color: 0x0b0806, shiny: 0 }), hand = (z, points) => { const h = group(cl, 0, 0.33, z); cut(h, points, 0.003, ink, 0, 0, 0); return h; };          // spade-shaped hands, so you never mix them up
+  W.hourHand = hand(0.078, [[-0.005, -0.016], [0.005, -0.016], [0.006, 0.045], [0.016, 0.058], [0.0, 0.088], [-0.016, 0.058], [-0.006, 0.045]]); W.minuteHand = hand(0.084, [[-0.005, -0.03], [0.005, -0.03], [0.006, 0.09], [0, 0.128], [-0.006, 0.09]]); knobAt(W.minuteHand, 0.013, 0.006, MAT.brass, 0, 0, 0.003, 8);
+  W.pendulum = group(cl, 0, 0.1, 0.075); box(W.pendulum, 0.01, 0.29, 0.004, MAT.brass, 0, -0.29, 0); lathe(W.pendulum, [[0.05, 0], [0.05, 0.004], [0.042, 0.007], [0.02, 0.009]], MAT.brass, 0, -0.3, -0.002, 12, { lie: true });
+  W.clockDoor = group(cl, -0.13, -0.32, 0.09); box(W.clockDoor, 0.24, 0.44, 0.004, MAT.glass, 0.13, 0.01, 0); cut(W.clockDoor, [[0, 0], [0.26, 0], [0.26, 0.46], [0, 0.46]], 0.018, MAT.wood, 0, 0, 0, 0.004, [[[0.024, 0.024], [0.024, 0.38], [0.07, 0.426], [0.19, 0.426], [0.236, 0.38], [0.236, 0.024]]]); knobAt(W.clockDoor, 0.008, 0.012, MAT.brass, 0.248, 0.22, 0.014, 6);
 
   // Window that looks into the lift shaft
   const win = group(g, -2.98, 0.95, 0.5, FACE.east); interactive('window', R, win);
@@ -485,7 +496,8 @@ function buildLanding() {
   for (const s of [-1, 1]) tube(rs, 0.01, MAT.chrome, [[s * 0.308, 0.3, 0], [s * 0.35, 0.32, 0], [s * 0.35, 0.5, 0], [s * 0.308, 0.52, 0]], 4, 1);
   // Mailboxes 1–9
   const mb = group(g, 12.32, 1, -0.6, FACE.west); interactive('mail', R, mb); mailCase(mb); prism(mb, [[-0.07, 0], [0.095, 0], [0.095, 0.012], [-0.07, 0.05]], 1.03, MAT.metal, 0, 0.795, 0); W.box9 = null;
-  for (let i = 0; i < 9; i++) { const x = -0.32 + (i % 3) * 0.32, y = 0.54 - Math.floor(i / 3) * 0.25, d = group(mb, x - 0.14, y, 0.08); box(d, 0.28, 0.21, 0.02, MAT.green, 0.14, 0, 0); box(d, 0.16, 0.015, 0.01, MAT.black, 0.14, 0.16, 0.01); picture(d, 0.11, 0.11, sign(String(i + 1), 110, i === 8 ? '#c33a26' : '#d8cda8'), 0.14, 0.08, 0.012, { transparent: true }); box(d, 0.07, 0.022, 0.004, MAT.paper, 0.07, 0.02, 0.012); cyl(d, 0.009, 0.009, 0.006, MAT.brass, 0.25, 0.08, 0.012, 6).rotation.x = Math.PI / 2; if (i === 8) W.box9 = d; }
+  chunk(mb, 1.05, 0.035, 0.18, MAT.metal, 0, -0.035, 0.012, 0.01); for (const s of [-1, 1]) chunk(mb, 0.03, 0.8, 0.024, MAT.metal, s * 0.485, 0, 0.08, 0.007);      // ledge below, rounded posts at the sides
+  for (let i = 0; i < 9; i++) mailDoor(mb, i, -0.32 + (i % 3) * 0.32, 0.54 - Math.floor(i / 3) * 0.25, sign(String(i + 1), 110, i === 8 ? '#c33a26' : '#d8cda8'));
   // Drawings and notice on the south wall
   const ch = group(g, 8.75, 1.05, 2.497, FACE.north); interactive('chalk', R, ch); W.chalkTexture = makeTexture(900, 476, drawWallChalk, 1.7 * TINY, 0.9 * TINY); W.look.chalk = picture(ch, 1.7, 0.9, W.chalkTexture, 0, 0.335, 0.002, { transparent: true, emissive: 0x6a6656, emissiveMap: W.chalkTexture });
   const no = group(g, 10.4, 1.25, 2.485, FACE.north); interactive('notice', R, no); hangPaper(no, 0.4, 0.54, drawNote('notice'), 0, 0, 0.007); for (const s of [-1, 1]) knobAt(no, 0.011, 0.008, MAT.red, s * 0.17, 0.515, 0.014, 6); box(no, 0.5, 0.64, 0.01, MAT.wood, 0, -0.05, -0.005);
@@ -511,6 +523,15 @@ function buildLanding() {
 }
 /* Painted over the real reflection */
 function drawLiftMirror(c, w, h) { fill(c, w, h, '#241109'); c.save(); c.translate(0, 80); drawCabin(c, w, 400); c.restore(); c.fillStyle = '#15100c'; c.fillRect(0, 470, w, 330); }
+/* One little door: bent edges, hinges, a slot under a flap, a number, a name card in a frame, a lock */
+function mailDoor(mb, i, x, y, number) {
+  const d = group(mb, x - 0.14, y, 0.08); if (i === 8) W.box9 = d; if (i === 3) d.rotation.y = -0.05;                  // the fourth one does not close any more
+  chunk(d, 0.28, 0.21, 0.02, MAT.green, 0.14, 0, 0, 0.006); border(d, 0.262, 0.192, 0.012, MAT.green, 0.14, 0.009, 0.0115, 0.006); for (const h of [0.035, 0.15]) cyl(d, 0.006, 0.006, 0.03, MAT.chrome, 0.002, h, 0.012, 5);
+  box(d, 0.17, 0.022, 0.002, MAT.black, 0.14, 0.148, 0.0105); prism(d, [[0, 0], [0.014, -0.012], [0.018, -0.01], [0.006, 0.022], [0, 0.022]], 0.18, MAT.metal, 0.14, 0.162, 0.01);      // the flap hangs a little open
+  picture(d, 0.11, 0.11, number, 0.14, 0.088, 0.0118, { transparent: true });
+  border(d, 0.084, 0.034, 0.005, MAT.chrome, 0.066, 0.016, 0.013, 0.005); box(d, 0.074, 0.024, 0.002, MAT.paper, 0.066, 0.021, 0.0115); if (i % 4 !== 2) box(d, 0.03 + (i * 7 % 4) * 0.008, 0.004, 0.001, MAT.dark, 0.06, 0.031, 0.0128);
+  lathe(d, [[0.015, 0], [0.015, 0.004], [0.01, 0.008], [0.009, 0.005]], MAT.brass, 0.25, 0.085, 0.01, 7, { lie: true }); box(d, 0.003, 0.012, 0.002, MAT.black, 0.25, 0.079, 0.0165);
+}
 /* Mailboxes: a real case around box 9, so there is an empty box behind its door */
 function mailCase(mb) {
   for (const [x0, x1, y0, y1] of [[-0.5, 0.185, 0, 0.8], [0.455, 0.5, 0, 0.8], [0.185, 0.455, 0.245, 0.8], [0.185, 0.455, 0, 0.045]]) box(mb, x1 - x0, y1 - y0, 0.14, MAT.metal, (x0 + x1) / 2, y0, 0);
