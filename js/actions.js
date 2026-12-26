@@ -21,7 +21,7 @@ const ACTIONS = {
     painting: () => (isSolved('painting') ? inspect('painting') : say('s_paintMove')),
     clock: () => say(isSolved('clock') ? 's_clock' : 's_clockHold'),
     drawer1: () => { slideDrawer('drawer1'); say('s_drawer1'); setTimeout(readNote('photo'), 500); },
-    drawer2: () => { if (!isSolved('drawer')) { Sound.locked(); jiggle(W.drawer2); say('s_drawer2'); } },
+    drawer2: () => { if (isSolved('drawer')) return slideDrawer('drawer2'); Sound.locked(); jiggle(W.drawer2); say('s_drawer2'); },      // empty now, but it still opens
     drawer3: () => { slideDrawer('drawer3'); say('s_drawer3'); setTimeout(readNote('torn'), 600); },
     books: () => say('s_books'), ...forOtherBooks(() => { Sound.paper(); say('s_book1'); }),
     redbook: () => { if (!isSolved('book')) { Sound.click(); say('s_book1'); } },

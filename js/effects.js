@@ -20,9 +20,9 @@ function move(vector, axis, to, seconds, now) {
 }
 function jiggle(o) { const x = o.position.x; tween(0.3, k => { o.position.x = x + Math.sin(k * 40) * 0.006 * (1 - k); }, () => { o.position.x = x; }); }
 /* Opens and slides shut by itself, so it never hides the drawer below. */
-function slideDrawer(id) {
+function slideDrawer(id, stay = 1600) {
   const z = W[id].position; if (z.z > 0) return;
-  Sound.drawer(); move(z, 'z', 0.27, 0.7); setTimeout(() => move(z, 'z', 0, 0.6), 1600);
+  Sound.drawer(); move(z, 'z', 0.27, 0.7); setTimeout(() => move(z, 'z', 0, 0.6), stay);
 }
 /* Show a found object for a moment, then the player takes it. */
 function take(o, now) { if (now) { o.visible = false; return; } o.visible = true; setTimeout(() => { o.visible = false; }, 1900); }
@@ -42,7 +42,8 @@ const EFFECTS = {
     const { h, m } = CONFIG.fallTime; game.minutes = (h % 12) * 60 + m; setHands(game.minutes);
     move(W.clockDoor.rotation, 'y', -1.7, 1, now); if (!now) success('s_clock', () => Sound.creak());
   },
-  drawer(now) { move(W.drawer2.position, 'z', 0.28, 0.9, now); take(W.tapeMesh, now); if (now) state.notes.includes('tapebox') || state.notes.push('tapebox'); if (!now) success('s_drawer', () => Sound.drawer()); },
+  // Opens, shows the tape, and slides shut when the tape is taken: open, it would hide the bottom drawer with the phone order.
+  drawer(now) { if (!now) slideDrawer('drawer2', 2300); take(W.tapeMesh, now); if (now) state.notes.includes('tapebox') || state.notes.push('tapebox'); if (!now) success('s_drawer'); },
   tv(now) { game.tapeIn = true; W.vcrLed.material.emissive.set(0x35ff50); addNote('screen'); game.tvKnobs = { tracking: CONFIG.tv.tracking, hold: CONFIG.tv.hold, contrast: CONFIG.tv.contrast }; showTVKnobs(); if (!now) success('s_tv'); },
   phone(now) {
     move(W.kdoor.rotation, 'y', 1.75, 1.8, now); W.kdoorBlock.on = false;
