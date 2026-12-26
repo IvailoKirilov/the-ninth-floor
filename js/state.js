@@ -39,7 +39,7 @@ const PUZZLES = {
 const MAIN = Object.keys(PUZZLES).filter(id => !PUZZLES[id].optional);
 
 const SAVE_KEY = 'ninth-floor-save-2';
-const freshState = () => ({ solved: [], notes: [], seen: [], stolen: null, seconds: 0, hints: 0, events: 0, book: [], pin: null, told: [], wip: null, at: null, back: false });
+const freshState = () => ({ solved: [], notes: [], seen: [], stolen: null, seconds: 0, hints: 0, asked: {}, events: 0, book: [], pin: null, told: [], wip: null, at: null, back: false });
 let state = freshState();
 
 /* Half-finished work. The rule: if you can see your progress on the object, it is kept. If you cannot see it, it resets.

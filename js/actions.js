@@ -304,13 +304,20 @@ function globalKey(e) {
     case 'Digit1': case 'Digit2': case 'Digit3': pickFigure(Number(e.code.slice(-1)) - 1); break;
   }
 }
+/* Hints never name a key, a click or an answer: they only point at what you have not connected yet.
+   First H: a nudge, free. H again within 10 seconds: a clue. All clues together count as mistakes on one mechanism called 'hint'
+   (wrong() in state.js), so the third one brings the neighbour. A clue you paid for can be read again for free. */
+let nudge = { id: null, until: 0 };
 function showHint() {
   // Optional puzzles give a hint only on the stairs and in flat 38, where there is nothing else to do.
   const here = currentRoom(), open = Object.keys(PUZZLES).filter(id => canSolve(id) && (!PUZZLES[id].optional || PUZZLES[id].room === here && here !== 'landing')), id = open.find(p => PUZZLES[p].room === here) || open[0];
+  if (game.hunt) return say('s_huntHelp');
   if (state.stolen) return say('h_stolen');
   if (!id) return say('s_noHint');
-  // First press: a nudge. Second press for the same puzzle: the method.
-  const again = state.hintFor === id; state.hintFor = again ? null : id; state.hints++; say((again ? 'h_' : 'n1_') + id);
+  const asked = state.asked[id] || 0, again = nudge.id === id && performance.now() < nudge.until; nudge = { id, until: performance.now() + 10000 };
+  if (asked === 2) return say('h_' + id);                                 // paid already
+  if (!again) { if (!asked) { state.asked[id] = 1; state.hints++; save(); } return say(t('n1_' + id) + t('s_askMore'), true); }
+  state.asked[id] = 2; state.hints++; wrong('hint', 'h_' + id); if (!game.hunt) say('h_' + id);
 }
 
 /* ---------- bathroom door ---------- */
