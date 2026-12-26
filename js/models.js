@@ -128,7 +128,7 @@ function featuresKitchen() {
   border(partOf('sink'), 0.57, 0.01, 0.01, MAT.chrome, 0, 0.042, 0.212);
   // Table apron, safe hinges and bolts, fuse-box labels
   const tb = partOf('plates'); for (const s of [-1, 1]) { box(tb, 1.24, 0.08, 0.025, MAT.lightwood, 0, 0.64, s * 0.36); box(tb, 0.025, 0.08, 0.68, MAT.lightwood, s * 0.63, 0.64, 0); }
-  bolts(group(W.safeDoor, 0.24, 0, 0), 0.42, 0.42, 0.035, 0.022, MAT.chrome); for (let i = 0; i < 3; i++) box(W.safeDoor, 0.012, 0.14, 0.012, MAT.chrome, 0.36, 0.175, 0.056).rotation.z = i * Math.PI / 3; for (const y of [0.06, 0.37]) cyl(partOf('safe'), 0.018, 0.018, 0.07, MAT.chrome, -0.255, y, 0.12, 6);
+  bolts(group(W.safeDoor, 0.241, 0, 0), 0.37, 0.37, 0.06, 0.036, MAT.chrome);
   const fb = partOf('fusebox'); bolts(fb, 0.5, 0.6, 0.022, 0.045);
   // Raised frames on every cupboard door, and a bevelled edge on the worktops
   const frame = (p, w, h, x, y, z, m = MAT.lightwood) => { border(p, w, h, 0.05, m, x, y, z, 0.016); box(p, w - 0.13, h - 0.13, 0.008, m, x, y + 0.065, z); };
