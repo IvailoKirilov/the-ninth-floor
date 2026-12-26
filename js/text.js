@@ -111,6 +111,7 @@ const TEXT = {
   s_mailNo: ['Още не съм видял лицата им. Касетата…', 'I have not seen their faces yet. The tape…'],
   s_mail: ['Кутия 9 се отвори сама. Костен елен и моят протокол.', 'Box 9 opened by itself. A bone stag, and my report.'],
   s_crankNone: ['Дупка за манивела. Нещо студено би паснало.', 'A socket for a crank. Something cold would fit.'],
+  s_crankFirst: ['Няма какво да въртя. Първо трябва да сложа манивелата.', 'There is nothing to turn yet. The crank has to go in first.'],
   s_crankHow: ['Манивелата влиза. „Q“ наляво, „E“ надясно. В ритъм.', 'The crank fits. “Q” to the left, “E” to the right. In rhythm.'],
   s_crankSlow: ['Продължавай. Не се обръщай.', 'Keep going. Don’t turn around.'],
   s_crank: ['Ток има. Зад мен вече няма никой.', 'There is power. There is nobody behind me any more.'],

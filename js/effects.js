@@ -84,7 +84,7 @@ const EFFECTS = {
   },
   mail(now) { move(W.box9.rotation, 'y', -2.15, 1, now); if (!now) success('s_mail', () => Sound.metal()); },
   crank(now) {
-    W.crankHandle.visible = true; game.charge = 1; W.gauge.scale.x = 1; drawFloor('0'); W.ringMeshes.forEach(m => { m.emissiveIntensity = 0.25; });
+    game.crankIn = true; game.charge = 1; W.gauge.visible = true; W.gauge.scale.x = 1; drawFloor('0'); W.ringMeshes.forEach(m => { m.emissiveIntensity = 0.25; });
     if (!now) { hideNeighbour(true); success('s_crank'); }
   },
   rings(now) {

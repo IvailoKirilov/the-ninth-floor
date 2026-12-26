@@ -6,7 +6,7 @@ const freshGame = () => ({
   started: false, busy: false, lockFails: 0, log: false,
   gaze: 0, clockHeld: false, clockRest: 0, minutes: 0, handsAt: 0, tapeIn: false, shake: null,
   knobs: { bird: 0, fish: 0, deer: 0 }, knobTime: 0, arrows: [], light: false,
-  charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
+  charge: 0, lastCrank: '', crankAngle: 0, slots: [null, null, null, null, null], held: null, fuseIn: false, crankIn: false, breakers: CONFIG.fuse.switches.map(() => false), mail: {}, cabinOn: false,
   strikes: {}, lockTime: 0, hunt: null, noiseIn: 0, hidden: null, air: 1, look: null, boiler: false, heat: 0, hot: false, steam: 0, flow: 0, bathOpen: false, breath: false, valve: null, turned: [],
   rings: { direction: 'capture', felt: 0, played: [] }, report: { time: '', count: '0', last: 'bird', checked: 'yes', lines: [], lied: false }, ending: 1, falling: false, flat37: false,
   quiet: 30, wallKnocks: 0, call: null, ringTime: 0, knockTime: 0, jarTime: 3,
@@ -45,7 +45,7 @@ function updateHud() {
   document.body.dataset.mode = game.mode; document.body.dataset.hidden = game.hidden ? 1 : 0;
   $('keys').classList.toggle('on', state.notes.includes('letter'));
   $('clickme').hidden = !(['play', 'ride'].includes(game.mode) && !hasMouse());
-    $('inv').innerHTML = inventory().filter(i => (!game.slots.includes(i) || isSolved('offerings')) && !(i === 'fuse' && game.fuseIn)).map(i => { const fig = FIGURES.includes(i); return `<li class="${game.held === i ? 'held' : ''}" title="${t('i_' + i)}">${itemIcon(i)}${fig ? `<kbd>${FIGURES.indexOf(i) + 1}</kbd>` : ''}<span>${t('i_' + i)}</span></li>`; }).join('');
+    $('inv').innerHTML = inventory().filter(i => (!game.slots.includes(i) || isSolved('offerings')) && !(i === 'fuse' && game.fuseIn) && !(i === 'crank' && game.crankIn)).map(i => { const fig = FIGURES.includes(i); return `<li class="${game.held === i ? 'held' : ''}" title="${t('i_' + i)}">${itemIcon(i)}${fig ? `<kbd>${FIGURES.indexOf(i) + 1}</kbd>` : ''}<span>${t('i_' + i)}</span></li>`; }).join('');
 }
 let shownPrompt = '', shownGaze = -1;          // the page is touched only when something changed
 function updateLabel() {
@@ -224,8 +224,8 @@ function updateWorld(dt, time) {
   updateClock(dt); if (!isSolved('clock')) W.pendulum.rotation.z = Math.sin(time * 3.1) * 0.14;
   W.fuseSlot.visible = isSolved('fuse') || fuseIn();
   const drip = (time * 0.6) % 1; W.drop.position.y = 0.205 - drip * drip * 0.32;                      // from the tap down into the basin
-  if (!isSolved('crank')) { game.charge = Math.max(0, game.charge - dt * 0.03); W.gauge.scale.x = Math.max(0.02, game.charge); if (game.charge === 0 && game.ghost === 'crank') { hideNeighbour(); game.ghostSpot = 0; } }
-  W.crankHandle.rotation.z += (game.crankAngle - W.crankHandle.rotation.z) * Math.min(1, dt * 14);
+  if (!isSolved('crank')) { game.charge = Math.max(0, game.charge - dt * 0.03); W.gauge.visible = game.charge > 0.02; W.gauge.scale.x = Math.max(0.02, game.charge); if (game.charge === 0 && game.ghost === 'crank') { hideNeighbour(); game.ghostSpot = 0; } }
+  W.crankHandle.visible = isSolved('crank') || crankIn(); W.crankHandle.rotation.z += (game.crankAngle - W.crankHandle.rotation.z) * Math.min(1, dt * 14);
 
   // The neighbour disappears when you come too close
   if (game.ghost === 'door' && Math.hypot(player.x - 6.3, player.z - 1.45) < 3) hideNeighbour(true);

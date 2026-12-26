@@ -111,7 +111,7 @@ function caught() {
 }
 function carriedAway() {
   const mine = inventory().filter(i => !game.slots.includes(i) && !(i === 'tape' && game.tapeIn));
-  if (!state.stolen && mine.length) state.stolen = mine.at(-1); if (state.stolen === 'fuse') game.fuseIn = false;
+  if (!state.stolen && mine.length) state.stolen = mine.at(-1); if (state.stolen === 'fuse') game.fuseIn = false; if (state.stolen === 'crank') game.crankIn = false;
   game.held = null; showStolen(); hideNeighbour();
   [player.x, player.y, player.z, player.yaw, player.pitch] = [-1.3, 0, 1.2, 0.95, -0.15]; player.lookLocked = false; game.busy = false; updateHud(); save();
   $('dark').classList.remove('on'); say(state.stolen ? 's_caught' : 's_caughtNone');

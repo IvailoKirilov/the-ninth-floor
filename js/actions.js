@@ -45,7 +45,7 @@ const ACTIONS = {
     sink: speak('s_sink', () => Sound.play('drip')),
     fdoor: () => { if (!isSolved('frontdoor') && !solve('frontdoor')) { Sound.locked(); say('s_fdoor'); } },
     mail: () => openMail(),
-    crankbox: () => { if (!isSolved('crank')) say(canSolve('crank') ? 's_crankHow' : 's_crankNone'); },
+    crankbox: placeCrank,
     rings: () => (isSolved('crank') ? openRings() : (Sound.thud(), say('s_ringsOff'))),
     liftdoor: () => { if (!isSolved('rings')) { Sound.metal(); say('s_liftShut'); } },
     gate: () => { if (isSolved('stairs') || solve('stairs')) return; Sound.play('gate', { vol: 0.35 }); say('s_gate'); },
@@ -258,10 +258,16 @@ function toggleLight() {
 const kitchenIsDark = () => isSolved('fuse') && !game.light && !player.flashOn;
 
 /* ---------- PUZZLE: generator (Q, E, Q, E... before the charge drains) ---------- */
+const crankIn = () => game.crankIn && has('crank');
+function placeCrank() {
+  if (isSolved('crank')) return;
+  if (!canSolve('crank')) return say('s_crankNone');
+  if (!crankIn()) { game.crankIn = true; Sound.place(); updateHud(); save(); }
+  say('s_crankHow');
+}
 function turnCrank(e) {
   if (e.repeat || !['KeyQ', 'KeyE'].includes(e.code) || isSolved('crank')) return;
-  if (!canSolve('crank')) return say('s_crankNone');
-  W.crankHandle.visible = true;
+  if (!crankIn()) return say(canSolve('crank') ? 's_crankFirst' : 's_crankNone');
   if (e.code === game.lastCrank) return;                                              // must alternate
   game.lastCrank = e.code; game.charge += 1 / CONFIG.crankTurns; game.crankAngle -= Math.PI; Sound.play('crank', { vol: 0.6, rate: 0.8 + game.charge * 0.5 });
   if (game.charge > 0.25 && game.charge < 0.33) say('s_crankSlow');
@@ -485,6 +491,7 @@ const DONE_WHEN = { receiver: 'call38', gate: 'stairs', jar: 'jar', clock: 'cloc
 function promptFor(id) {
   if (isSolved(DONE_WHEN[id])) return '';
   if (id.startsWith('valve') && isTurned(Number(id.slice(5)))) return `<span><kbd>${t('k_rmb')}</kbd>${t('u_undo')}</span>`;
+  if (id === 'crankbox' && !crankIn()) return `<span><kbd>${t('k_lmb')}</kbd>${t(canSolve('crank') ? 'u_place' : 'u_use')}</span>`;
   const list = PROMPTS[id] && (state.seen.includes(id) || HIDING[id] || ['jar', 'receiver', 'bricks'].includes(id) || id.startsWith('knob-')) ? PROMPTS[id] : [['k_lmb', 'u_use']];
   return list.map(([k, u]) => `<span><kbd>${t(k)}</kbd>${t(u)}</span>`).join('');
 }

@@ -417,7 +417,7 @@ function buildKitchen() {
   doorway(g, 7.3, MAT.door); W.fdoor = doorLeaf(g, 7.3, MAT.laminate); interactive('fdoor', R, W.fdoor); W.fdoorBlock = block(7.25, 0.95, 7.35, 1.85);
   box(W.fdoor, 0.02, 0.1, 0.2, MAT.brass, 0.03, 1.55, 0.445);
 }
-function buildCrank(g) { box(g, 0.24, 0.025, 0.03, MAT.chrome, 0, 0, 0); const a = cyl(g, 0.014, 0.014, 0.08, MAT.chrome, -0.11, 0, 0.03, 6); a.rotation.x = Math.PI / 2; const b = cyl(g, 0.02, 0.02, 0.1, MAT.wood, 0.11, -0.03, 0.05, 6); b.rotation.x = Math.PI / 2; }
+function buildCrank(g) { box(g, 0.24, 0.025, 0.03, MAT.chrome, 0, 0, 0); const a = cyl(g, 0.014, 0.014, 0.08, MAT.chrome, -0.11, -0.028, 0.02, 6); a.rotation.x = Math.PI / 2; const b = cyl(g, 0.02, 0.02, 0.1, MAT.wood, 0.11, -0.038, 0.06, 6); b.rotation.x = Math.PI / 2; }
 
 /* ---------- BATHROOM ---------- */
 function buildBath() {
@@ -470,9 +470,10 @@ function buildLanding() {
   for (const s of [-1, 1]) { box(g, 0.1, 2.1, 0.125, MAT.dark, 10 + s * 0.55, 0, -2.5125); box(g, 0.1, 2.1, 0.06, MAT.dark, 10 + s * 0.55, 0, -2.66); } box(g, 1.2, 0.125, 0.24, MAT.dark, 10, 2.045, -2.57);      // the doors slide between the two posts
   W.floorTexture = makeTexture(64, 32, () => {}); drawFloor('-'); picture(g, 0.34, 0.17, W.floorTexture, 10, 2.32, -2.483, { color: 0, emissive: 0xffffff, emissiveMap: W.floorTexture, emissiveIntensity: 1.5 }); box(g, 0.42, 0.24, 0.03, MAT.black, 10, 2.2, -2.5);
   // Generator (left)
-  const cb = group(g, 8.55, 0.85, -2.4, 0); interactive('crankbox', R, cb); chunk(cb, 0.55, 0.65, 0.22, MAT.metal, 0, 0, 0, 0.016); box(cb, 0.4, 0.1, 0.01, MAT.black, 0, 0.5, 0.11); W.gauge = box(cb, 0.36, 0.05, 0.01, material({ color: 0x100a00, emissive: 0xffa21a, emissiveIntensity: 1.3 }), 0, 0.525, 0.118); W.gauge.scale.x = 0.02; cyl(cb, 0.06, 0.06, 0.03, MAT.brass, 0, 0.21, 0.12, 10).rotation.x = Math.PI / 2;
+  const cb = group(g, 8.55, 0.85, -2.4, 0); interactive('crankbox', R, cb); chunk(cb, 0.55, 0.65, 0.22, MAT.metal, 0, 0, 0, 0.016); box(cb, 0.4, 0.1, 0.006, MAT.black, 0, 0.5, 0.11); border(cb, 0.42, 0.12, 0.014, MAT.chrome, 0, 0.49, 0.114, 0.012); W.gauge = group(cb, -0.18, 0.525, 0.1145); box(W.gauge, 0.36, 0.05, 0.003, material({ color: 0x100a00, emissive: 0xffa21a, emissiveIntensity: 1.3 }), 0.18, 0, 0); W.gauge.visible = false;
+  lathe(cb, [[0.075, 0], [0.075, 0.01], [0.062, 0.018], [0.04, 0.02], [0.034, 0.032], [0.022, 0.032], [0.02, 0.008]], MAT.brass, 0, 0.225, 0.108, 10, { lie: true }); box(cb, 0.034, 0.034, 0.004, MAT.black, 0, 0.208, 0.118);      // the socket: a brass ring with a square hole
   const qe = makeTexture(128, 32, (c, w, h) => { fill(c, w, h, '#68706c'); c.font = 'bold 26px "PT Mono", monospace'; c.fillStyle = '#1a0d08'; c.textAlign = 'center'; c.fillText('Q  ↻  E', 64, 25); }, 0.34 * TINY, 0.085 * TINY); picture(cb, 0.34, 0.085, qe, 0, 0.42, 0.112);
-  W.crankHandle = group(cb, 0, 0.225, 0.17); cyl(W.crankHandle, 0.016, 0.016, 0.09, MAT.chrome, 0, -0.045, -0.03, 7).rotation.x = Math.PI / 2; const h2 = group(W.crankHandle, 0.11, 0, 0); buildCrank(h2); W.crankHandle.visible = false; for (let i = 0; i < 3; i++) cyl(g, 0.015, 0.015, 1.1, MAT.black, 8.4 + i * 0.12, 1.5, -2.47, 5);
+  W.crankHandle = group(cb, 0, 0.225, 0.17); const h2 = group(W.crankHandle, 0.11, 0, 0); buildCrank(h2); W.crankHandle.visible = false; for (let i = 0; i < 3; i++) cyl(g, 0.015, 0.015, 1.1, MAT.black, 8.4 + i * 0.12, 1.5, -2.47, 5);
   // Resonator (right)
   const rs = group(g, 11.35, 1.1, -2.44, 0); interactive('rings', R, rs); chunk(rs, 0.6, 0.7, 0.1, MAT.metal, 0, 0, 0, 0.014); W.ringMeshes = [];
   for (let i = 1; i <= 4; i++) { const m = material({ color: 0x5d4a28, emissive: 0xffa030, emissiveIntensity: 0, shiny: 0.4 }); W.ringMeshes.push(m); const r = 0.29 - i * 0.055; const o = i === 4 ? cyl(rs, 0.05, 0.05, 0.05, m, 0, 0.35, 0.06, 12) : mesh(rs, new THREE.TorusGeometry(r, 0.017, 6, 24), m, 0, 0.38, 0.06); if (i === 4) { o.rotation.x = Math.PI / 2; o.position.set(0, 0.38, 0.06); } }

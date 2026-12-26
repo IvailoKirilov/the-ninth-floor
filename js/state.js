@@ -46,7 +46,7 @@ let state = freshState();
    These parts of `game` are copied into state.wip with every save, and back into `game` by startGame() (main.js).
    Not here, so they reset: the number on the phone, the code of the safe, the arrows of the fridge.
    The strikes are here so that a reload does not wash your mistakes away. */
-const WIP = ['minutes', 'tapeIn', 'tvKnobs', 'fuseIn', 'breakers', 'knobs', 'boiler', 'heat', 'hot', 'steam', 'bathOpen', 'turned', 'mail', 'rings', 'slots', 'report', 'strikes'];
+const WIP = ['minutes', 'tapeIn', 'tvKnobs', 'fuseIn', 'crankIn', 'breakers', 'knobs', 'boiler', 'heat', 'hot', 'steam', 'bathOpen', 'turned', 'mail', 'rings', 'slots', 'report', 'strikes'];
 
 /* Five optional memories. They are ordinary notes; the journal counts them apart (0 / 5). */
 const MEMORIES = ['coat', 'fishcard', 'pills', 'request', 'jacket'];

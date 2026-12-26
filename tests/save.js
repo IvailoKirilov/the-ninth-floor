@@ -49,6 +49,7 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
   // ---- landing: mail, resonator
   await load('pipes'); await aim('mail', 11.3, -0.6); await click(); await p.dragAndDrop('.env[data-to=bird]', '.mbox[data-floor="2"]'); await p.dragAndDrop('.env[data-to=fox]', '.mbox[data-floor="6"]'); await close(); await aim('mail', 11.3, -0.6); await click();
   ok(await p.locator('.mbox .env').count() === 2, 'letters kept on leave'); await close(); await same('letters', () => game.mail);
+  await load('mail'); await aim('crankbox', 8.55, -1.4); await click(); await wait(200); await same('the crank stays in the generator', () => [game.crankIn, W.crankHandle.visible]);
   await load('crank'); await aim('rings', 11.3, -1.5); await click(); await wait(200);
   const touch = async (n, dir, felt) => { await p.check(`[name=dir][value=${dir}]`); await p.check(`[name=felt][value="${felt}"]`); const b = await p.locator(`.ring[data-ring="${n}"]`).boundingBox(); await p.mouse.click(b.x + b.width / 2, n === 4 ? b.y + b.height / 2 : b.y + b.height * 0.06); };
   await touch(3, 'bubble', 0); await wait(1500); await touch(4, 'capture', 2); await wait(100); await close(); await aim('rings', 11.3, -1.5); await click();
