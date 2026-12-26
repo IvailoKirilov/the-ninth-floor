@@ -13,9 +13,16 @@ function buildRide() {
   W.rider = {};                                                             // the same three people, by name: ending 3 needs them one by one
   for (const [who, x, z, h, wide] of [['fish', 10.35, -4.13, 1.62, 1], ['deer', 10.62, -3.36, 1.75, 1.15], ['bird', 10.58, -2.97, 1.52, 0.9]]) {
     const r = W.rider[who] = group(W.riders, x, 0, z, FACE.west), k = h / 1.75;
-    loft(r, [[0.34, 0.26, 0, OVAL], [0.4, 0.3, 0.5, OVAL], [0.36, 0.26, 1, OVAL], [0.46, 0.25, 1.32, OVAL], [0.36, 0.2, 1.44, OVAL], [0.12, 0.12, 1.5, OVAL]], MAT.black, 0, 0, 0).scale.set(wide * k, k, k);
-    const head = ball(r, 0.115, MAT.black, 0, 1.62 * k, 0, 8); head.scale.set(0.85, 1.15, 0.95);
-    for (const s of [-1, 1]) box(r, 0.012, 0.008, 0.006, MAT.riderEye, s * 0.038, 1.63 * k, 0.108);
+    const body = group(r, 0, 0, 0); body.scale.set(wide * k, k, k);
+    // A dark coat down to the knees, trousers, shoes, sleeves with hands, and a head with a chin
+    loft(body, [[0.46, 0.34, 0.4, OVAL], [0.43, 0.31, 0.55, OVAL], [0.35, 0.26, 0.98, OVAL], [0.42, 0.28, 1.2, OVAL], [0.46, 0.26, 1.33, OVAL], [0.36, 0.21, 1.42, OVAL], [0.13, 0.14, 1.48, OVAL], [0.11, 0.12, 1.53, OVAL]], MAT.soot, 0, 0, 0, { round: 4 });
+    for (const s of [-1, 1]) {
+      loft(body, [[0.13, 0.14, 0.04, OVAL], [0.15, 0.16, 0.5, OVAL]], MAT.soot, s * 0.1, 0, 0, { round: 2 }); prism(body, [[-0.08, 0], [0.17, 0], [0.17, 0.035], [0.06, 0.08], [-0.08, 0.08]], 0.09, MAT.dark, s * 0.1, 0, 0.01);
+      cut(body, [[0, -0.02], [0.05, 0.33], [0.13, 0.29], [0.11, 0.24], [0.14, 0.22], [0.03, -0.02]].map(([a, b]) => [a * s, b]), 0.012, MAT.dark, 0, 1.12, 0.142, 0.003).rotation.x = -0.07;                                  // lapel
+      if (who !== 'fish') { tube(body, 0.05, MAT.soot, [[s * 0.2, 1.36, 0], [s * 0.265, 1.12, 0.01], [s * 0.25, 0.86, 0.05]], 6, 2); loft(body, [[0.02, 0.05, 0, 0.01], [0.035, 0.07, 0.05, 0.01], [0.03, 0.05, 0.12, 0.01]], MAT.dark, s * 0.248, 0.72, 0.06, { round: 2 }); }
+    }
+    loft(r, [[0.07, 0.09, 1.49, OVAL, 0, 0.02], [0.13, 0.16, 1.54, OVAL, 0, 0.01], [0.16, 0.195, 1.63, OVAL], [0.16, 0.2, 1.7, OVAL], [0.1, 0.13, 1.76, OVAL]].map(([a, b, y, ...rest]) => [a, b, y * k, ...rest]), MAT.soot, 0, 0, 0, { round: 4 }); prism(r, [[0.08, 0], [0.122, 0.006], [0.088, 0.055]], 0.024, MAT.soot, 0, 1.58 * k, 0);
+    for (const s of [-1, 1]) box(r, 0.013, 0.008, 0.006, MAT.riderEye, s * 0.036, 1.64 * k, 0.093);
     const sign = group(r, 0, 0, 0); sign.scale.setScalar(k); SIGNS[who](sign);          // antlers, wings or a carp (floors.js)
   }
   W.riders.traverse(o => { o.castShadow = false; o.raycast = () => {}; });

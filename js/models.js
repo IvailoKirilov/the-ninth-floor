@@ -35,22 +35,26 @@ function createNeighbour() {
   for (const s of [-1, 1]) {
     // Leg: hip and knee are joints, so he can walk (hunt.js -> poseNeighbour)
     const leg = group(g, s * 0.1, 0.87, 0), knee = group(leg, 0, -0.43, 0); W.limbs.legs.push(leg); W.limbs.knees.push(knee);
-    cyl(leg, 0.085, 0.07, 0.45, MAT.dark, 0, -0.45, 0, 6); ball(knee, 0.07, MAT.dark, 0, 0, 0, 6); cyl(knee, 0.07, 0.062, 0.4, MAT.dark, 0, -0.38, 0.005, 6); cyl(knee, 0.074, 0.074, 0.05, MAT.black, 0, -0.37, 0.005, 6);
-    box(knee, 0.1, 0.055, 0.2, MAT.black, 0, -0.42, 0.035); box(knee, 0.095, 0.045, 0.09, MAT.black, 0, -0.42, 0.16); box(knee, 0.1, 0.02, 0.29, MAT.dark, 0, -0.44, 0.06);                          // shoe and sole
+    loft(leg, [[0.13, 0.14, -0.45, OVAL], [0.16, 0.17, -0.2, OVAL], [0.17, 0.18, 0, OVAL]], MAT.dark, 0, 0, 0, { round: 2 }); loft(knee, [[0.15, 0.17, -0.385, OVAL, 0, 0.01], [0.115, 0.13, -0.3, OVAL], [0.135, 0.15, -0.1, OVAL], [0.14, 0.15, 0.03, OVAL]], MAT.dark, 0, 0, 0, { round: 2 });      // the trousers are a little too wide at the bottom
+    prism(knee, [[-0.085, 0.012], [0.19, 0.012], [0.195, 0.035], [0.16, 0.055], [0.08, 0.065], [0.045, 0.1], [-0.075, 0.1], [-0.09, 0.05]], 0.095, MAT.black, 0, -0.44, 0.01); prism(knee, [[-0.09, 0], [0.2, 0], [0.2, 0.014], [-0.02, 0.014], [-0.03, 0.02], [-0.09, 0.02]], 0.104, MAT.dark, 0, -0.442, 0.01);
     // Arm: shoulder, elbow, cuff, and a hand with fingers that are too long
-    const arm = group(g, s * 0.24, 1.41, 0); arm.rotation.z = s * 0.1; W.limbs.arms.push(arm); mesh(arm, new THREE.SphereGeometry(0.075, 6, 5), MAT.coat, 0, 0, 0); cyl(arm, 0.068, 0.058, 0.36, MAT.coat, 0, -0.36, 0, 6);
-    const fore = group(arm, 0, -0.35, 0); fore.rotation.x = -0.22; cyl(fore, 0.06, 0.05, 0.32, MAT.coat, 0, -0.32, 0, 6); cyl(fore, 0.057, 0.057, 0.05, lapel, 0, -0.32, 0, 6); cyl(fore, 0.036, 0.036, 0.03, shirt, 0, -0.345, 0, 6);
-    box(fore, 0.035, 0.1, 0.075, MAT.skin, 0, -0.44, 0.005); for (let i = 0; i < 4; i++) { const f = box(fore, 0.014, 0.12 - Math.abs(i - 1.4) * 0.012, 0.014, MAT.skin, 0, -0.55 + Math.abs(i - 1.4) * 0.012, -0.022 + i * 0.019); f.rotation.x = 0.05 - i * 0.03; } box(fore, 0.014, 0.075, 0.016, MAT.skin, -s * 0.012, -0.47, 0.055).rotation.x = -0.4;
+    const arm = group(g, s * 0.24, 1.41, 0); arm.rotation.z = s * 0.1; W.limbs.arms.push(arm); loft(arm, [[0.125, 0.135, -0.37, OVAL], [0.14, 0.155, -0.18, OVAL], [0.155, 0.18, -0.02, OVAL], [0.13, 0.15, 0.04, OVAL, -s * 0.02], [0.05, 0.07, 0.07, OVAL, -s * 0.05]], MAT.coat, 0, 0, 0);
+    const fore = group(arm, 0, -0.35, 0); fore.rotation.x = -0.22; loft(fore, [[0.115, 0.13, -0.32, OVAL], [0.105, 0.12, -0.2, OVAL], [0.125, 0.14, 0.02, OVAL]], MAT.coat, 0, 0, 0); loft(fore, [[0.12, 0.136, -0.32, OVAL], [0.12, 0.136, -0.265, OVAL]], lapel, 0, 0, 0); cyl(fore, 0.036, 0.036, 0.03, shirt, 0, -0.345, 0, 6);
+    loft(fore, [[0.022, 0.07, -0.445, 0.01], [0.036, 0.086, -0.42, 0.012], [0.034, 0.066, -0.36, 0.012], [0.034, 0.05, -0.335, 0.012]], MAT.skin, 0, 0, 0.003, { round: 2 });
+    for (let i = 0; i < 4; i++) { const z = -0.03 + i * 0.022, long = 0.062 - Math.abs(i - 1.4) * 0.007, bend = -s * 0.012; rod(fore, 0.0085, MAT.skin, [0, -0.435, z], [bend * 0.3, -0.44 - long, z * 1.12], 4); rod(fore, 0.007, MAT.skin, [bend * 0.3, -0.438 - long, z * 1.12], [bend * 1.6, -0.44 - long * 2, z * 1.12 + 0.003], 4); }
+    rod(fore, 0.01, MAT.skin, [0, -0.38, 0.034], [-s * 0.01, -0.425, 0.062], 4); rod(fore, 0.008, MAT.skin, [-s * 0.01, -0.424, 0.062], [-s * 0.018, -0.47, 0.066], 4);
   }
-  // Long coat, open over a shirt and a tie
-  cyl(g, 0.2, 0.235, 0.5, MAT.coat, 0, 0.95, 0, 8); cyl(g, 0.235, 0.29, 0.42, MAT.coat, 0, 0.54, 0, 8); cyl(g, 0.07, 0.22, 0.1, MAT.coat, 0, 1.44, 0, 8); box(g, 0.44, 0.045, 0.035, MAT.dark, 0, 0.94, 0.215);
-  box(g, 0.12, 0.34, 0.02, shirt, 0, 1.12, 0.2); box(g, 0.036, 0.3, 0.02, MAT.red, 0, 1.13, 0.214); box(g, 0.05, 0.035, 0.026, MAT.red, 0, 1.425, 0.208);
+  // Long coat in one piece: wide hem, waist, shoulders. Open over a shirt and a tie
+  loft(g, [[0.6, 0.52, 0.52, OVAL], [0.56, 0.49, 0.6, OVAL], [0.43, 0.4, 0.97, OVAL], [0.47, 0.42, 1.2, OVAL], [0.48, 0.38, 1.36, OVAL], [0.38, 0.27, 1.45, OVAL], [0.16, 0.16, 1.52, OVAL]], MAT.coat, 0, 0, 0, { round: 4 });
+  loft(g, [[0.445, 0.415, 0.945, OVAL], [0.44, 0.41, 0.99, OVAL]], MAT.dark, 0, 0, 0, { round: 4 }); border(g, 0.06, 0.056, 0.01, MAT.brass, 0, 0.94, 0.212, 0.01);
+  const front = group(g, 0, 1.09, 0.206); front.rotation.x = -0.09; cut(front, [[0, 0], [0.085, 0.33], [0.05, 0.37], [-0.05, 0.37], [-0.085, 0.33]], 0.02, shirt, 0, 0, 0); cut(front, [[0, 0.03], [0.026, 0.07], [0.013, 0.31], [-0.013, 0.31], [-0.026, 0.07]], 0.012, MAT.tie, 0, 0, 0.015, 0.003); cut(front, [[-0.014, 0.3], [0.014, 0.3], [0.024, 0.345], [-0.024, 0.345]], 0.02, MAT.tie, 0, 0, 0.018, 0.004);
   for (const s of [-1, 1]) {
-    const l = box(g, 0.075, 0.36, 0.022, lapel, s * 0.075, 1.09, 0.206); l.rotation.z = s * -0.2; box(g, 0.09, 0.05, 0.022, lapel, s * 0.105, 1.38, 0.195).rotation.z = s * 0.5;      // lapel, collar
-    box(g, 0.12, 0.035, 0.02, lapel, s * 0.14, 0.82, 0.225).rotation.y = s * 0.35;                                                                                                  // pocket
+    cut(front, [[0, -0.02], [0.1, 0.33], [0.155, 0.3], [0.125, 0.255], [0.16, 0.24], [0.035, -0.02]].map(([x, y]) => [x * s, y]), 0.014, lapel, 0, 0, 0.012, 0.003);                      // lapel with its notch
+    cut(front, [[0.045, 0.385], [0.1, 0.33], [0.15, 0.345], [0.09, 0.42]].map(([x, y]) => [x * s, y]), 0.016, lapel, 0, 0, 0.0, 0.003);                                                     // collar
+    const flap = group(g, s * 0.15, 0.8, 0.198); flap.rotation.set(-0.12, s * 0.5, 0); cut(flap, [[-0.06, 0], [-0.05, -0.008], [0.05, -0.008], [0.06, 0], [0.06, 0.036], [-0.06, 0.036]], 0.014, lapel, 0, 0, 0, 0.003);
   }
-  for (const y of [1.0, 0.86, 0.72]) knobAt(g, 0.013, 0.012, MAT.brass, 0.045, y, 0.245 + (1 - y) * 0.09, 7);
-  box(g, 0.012, 0.42, 0.01, MAT.dark, 0, 0.55, 0.262).rotation.x = -0.12; box(g, 0.05, 0.09, 0.006, MAT.paper, -0.15, 0.85, 0.222).rotation.set(0, -0.35, 0.12);
+  for (const [y, z] of [[1.045, 0.213], [0.88, 0.222], [0.75, 0.24]]) knobAt(g, 0.014, 0.012, MAT.brass, 0.045, y, z, 7);
+  box(g, 0.012, 0.36, 0.01, MAT.dark, 0, 0.56, 0.243).rotation.x = -0.12; box(g, 0.05, 0.09, 0.006, MAT.paper, -0.155, 0.82, 0.2).rotation.set(-0.1, -0.5, 0.12);
   cyl(g, 0.055, 0.06, 0.06, MAT.skin, 0, 1.5, 0, 7);
   const cage = W.cageHead = birdcage(g, 0, 1.56, 0);
   mesh(cage, new THREE.TorusGeometry(0.035, 0.007, 4, 9), MAT.brass, 0, 0.45, 0); border(cage, 0.1, 0.14, 0.01, MAT.brass, 0, 0.03, 0.158, 0.01); box(cage, 0.02, 0.02, 0.02, MAT.black, 0.055, 0.09, 0.165); rod(cage, 0.006, MAT.brass, [-0.14, 0.045, 0], [0.14, 0.045, 0], 4);
@@ -105,8 +109,8 @@ function featuresLiving() {
   const cab = partOf('cabinet'); border(cab, 0.9, 0.57, 0.03, MAT.wood, 0.92, 0.845, 0.21); box(cab, 0.012, 0.03, 0.02, MAT.brass, 0.52, 1.1, 0.225); for (const [x, w] of [[-0.26, 0.4], [0.21, 0.4], [0.92, 0.82]]) border(cab, w, 0.62, 0.025, MAT.wood, x, 0.13, 0.224, 0.008);
   // Floor lamp: rims, pull cord
   const la = group(g, -2.6, 0, -2.1); cyl(la, 0.243, 0.243, 0.014, MAT.brass, 0, 1.418, 0, 10); cyl(la, 0.133, 0.133, 0.014, MAT.brass, 0, 1.685, 0, 10); rod(la, 0.003, MAT.brass, [0.07, 1.45, 0.07], [0.07, 1.24, 0.07], 4); ball(la, 0.013, MAT.white, 0.07, 1.23, 0.07, 5);
-  // Clock: columns, crown, keyhole
-  const cl = partOf('clock'); for (const s of [-1, 1]) { cyl(cl, 0.014, 0.014, 0.8, MAT.brass, s * 0.162, -0.28, 0.076, 6); ball(cl, 0.028, MAT.brass, s * 0.17, 0.69, 0.02, 6); } box(cl, 0.2, 0.07, 0.1, MAT.wood, 0, 0.66, 0.02); ball(cl, 0.035, MAT.brass, 0, 0.76, 0.02, 6); mesh(cl, new THREE.TorusGeometry(0.16, 0.012, 5, 16), MAT.brass, 0, 0.33, 0.073);
+  // Clock: two turned columns
+  const cl = partOf('clock'); for (const s of [-1, 1]) lathe(cl, [[0.022, 0], [0.022, 0.03], [0.012, 0.045], [0.015, 0.3], [0.012, 0.72], [0.02, 0.74], [0.022, 0.8]], MAT.wood, s * 0.17, -0.3, 0.078, 7);
   // Radiator: pipes, valve. Window: sill, handle
   const w = group(g, -2.98, 0.95, 0.5, FACE.east); rod(w, 0.016, MAT.enamel, [0.5, -0.95, 0.06], [0.5, -0.45, 0.06], 6); rod(w, 0.016, MAT.enamel, [0.5, -0.45, 0.06], [0.44, -0.45, 0.06], 6); cyl(w, 0.03, 0.03, 0.03, MAT.red, 0.5, -0.46, 0.09, 8).rotation.x = Math.PI / 2;
   box(w, 0.96, 0.035, 0.2, MAT.white, 0, -0.06, 0.09); box(w, 0.025, 0.1, 0.03, MAT.brass, 0, 0.5, 0.065);
