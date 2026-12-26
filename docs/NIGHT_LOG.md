@@ -95,6 +95,11 @@ Decisions:
 3. **Mistakes are saved.** A reload does not clear them. If you reload while the neighbour is coming, he still comes.
 4. **Bathroom.** The boiler needs 4 seconds, not 12. The mirror is full of steam after 2.5 seconds, not 6.
 
+## After your fourth test: three fixes
+1. **Middle drawer.** It slides shut after the tape is taken. A click opens it again for a moment.
+2. **Hints.** The texts no longer name a key, a click or an answer. The first H is a free nudge. H again within 10 seconds gives a clue, and the neighbour hears it: the second clue makes the lights fail, the third brings him. A clue you paid for can be read again for free.
+3. **One hunt for everybody.** 6 seconds after the pipes are solved he comes, with 20 seconds to hide. The shower curtain is one step away. A reload does not skip it.
+
 ## How to test
 
 Open `index.html` from the branch `night`. To jump ahead, open the game, press F12, choose Console, paste one of these lines and press Enter. The page reloads; click "Continue". It replaces the save in this browser.
@@ -119,7 +124,7 @@ Open `index.html` from the branch `night`. To jump ahead, open the game, press F
 6. **Ending 3.** Go on from 5 and send the report with **No**.
 7. **The stolen key.** Start with A, take key 38, make three mistakes at the mailboxes and let him catch you. If he took the key, it is in the birdcage in the living room.
 
-**Automatic tests:** `tests/run.sh` (needs Node.js and Playwright, takes about 15 minutes), or one group: `tests/run.sh stairs`. The groups are `texts`, `playthrough`, `save`, `story`, `endings`, `back`, `stairs`.
+**Automatic tests:** `tests/run.sh` (needs Node.js and Playwright, takes about 15 minutes), or one group: `tests/run.sh stairs`. The groups are `texts`, `playthrough`, `save`, `story`, `fair`, `endings`, `back`, `stairs`.
 
 ## Not sure
 - **How it feels.** The tests use real keys and a real mouse, but no person has played this version. Please walk the stairs yourself and see if the camera is pleasant.

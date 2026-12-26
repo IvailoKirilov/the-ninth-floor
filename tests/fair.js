@@ -13,11 +13,13 @@ require('./lib').start().then(async ({ p, ok, js, wait, solved, load, reload, ai
       }
       return hit / all;
     });
-    await load('clock'); const before = await seen(); await aim('drawer2', -1, -1.2); await click({ button: 'right' }); ok(await solved('drawer'), 'the middle drawer opens'); await wait(700); const open = await seen();
+    /* Look at the front of a drawer, where its handle is */
+    const front = async id => { await js(id => { const b = new THREE.Box3().setFromObject(W[id]), z = b.max.z; player.x = -1; player.z = -1.1; player.vx = player.vz = 0; const x = (b.min.x + b.max.x) / 2; player.yaw = Math.atan2(player.x - x, player.z - z); player.pitch = Math.atan2((b.min.y + b.max.y) / 2 - EYE, Math.hypot(player.x - x, player.z - z)); }, id); ok(await p.waitForFunction(i => focusEl?.dataset.id === i, id, { timeout: 3000 }).then(() => true, () => false), 'looking at ' + id); };
+    await load('clock'); const before = await seen(); await front('drawer2'); await click({ button: 'right' }); ok(await solved('drawer'), 'the middle drawer opens'); await wait(700); const open = await seen();
     await p.waitForFunction(() => W.drawer2.position.z === 0, null, { timeout: 8000 }); ok(await js(() => !W.tapeMesh.visible && has('tape')), 'it shuts itself after the tape is taken'); const after = await seen();
     ok(open < before && after === before, `bottom drawer, clickable: ${Math.round(before * 100)}% before, ${Math.round(open * 100)}% while open, ${Math.round(after * 100)}% after`);
-    await aim('drawer3', -1, -1.2); await click(); await wait(1000); ok(/heaviest|тежкият/.test(await p.textContent('#panel')), 'the torn note can be read'); await close();
-    await wait(1500); await aim('drawer2', -1, -1.2); await click(); await wait(800); ok(await js(() => W.drawer2.position.z > 0.2), 'the empty drawer can be opened again'); await p.waitForFunction(() => W.drawer2.position.z === 0, null, { timeout: 8000 });
+    await front('drawer3'); await click(); await wait(1000); ok(/heaviest|тежкият/.test(await p.textContent('#panel')), 'the torn note can be read'); await close();
+    await wait(1500); await front('drawer2'); await click(); await wait(800); ok(await js(() => W.drawer2.position.z > 0.2), 'the empty drawer can be opened again'); await p.waitForFunction(() => W.drawer2.position.z === 0, null, { timeout: 8000 });
     await load('drawer'); ok(await js(() => W.drawer2.position.z) === 0, 'shut also after a reload');
   }
   if (part === '2') {

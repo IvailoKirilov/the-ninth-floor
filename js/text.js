@@ -370,6 +370,7 @@ const TEXT = {
   n1_report: ['Формулярът пита за четири неща. Вече съм видял всяко от тях.', 'The form asks for four things. I have already seen every one of them.'],
 
   s_plates: ['Три чинии. Само гълъбът е оставил нещо.', 'Three plates. Only the dove left something.'],
+  s_huntNoise: ['Целият вход чу водата. ИДВА. Трябва да се скрия: зад нещо, под нещо, в нещо.', 'The whole house heard that water. HE IS COMING. I have to hide: behind something, under something, inside something.'],
   s_hunt: ['ИДВА. Трябва да се скрия.', 'HE IS COMING. I have to hide.'],
   s_hidden: ['Не мърдай. Когато спре пред теб, задръж <kbd>Интервал</kbd> и не дишай.', 'Stay still. When he stops in front of you, hold <kbd>Space</kbd> and do not breathe.'],
   s_hidePractice: ['Тук мога да се скрия, ако се наложи.', 'I could hide here, if I had to.'],

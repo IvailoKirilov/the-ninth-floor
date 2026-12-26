@@ -69,6 +69,7 @@ const EFFECTS = {
   pipes(now) {
     game.turned = [...ANSWERS.valves]; showValves(true);                    // they stay turned
     if (now) { W.water.visible = false; return; }
+    game.strikes.noise = CONFIG.strikes; game.noiseIn = CONFIG.noise.after; save();      // he heard it: the one hunt nobody can miss (hunt.js). Saved like three mistakes, so a reload does not skip it
     success('s_pipes', () => Sound.play('drain', { vol: 0.9 })); move(W.water.position, 'y', 0.18, 2.6); setTimeout(() => { W.water.visible = false; Sound.play('drain', { vol: 0.7, rate: 0.7 }); take(W.stampMesh); }, 2700);
   },
   mail(now) { move(W.box9.rotation, 'y', -2.15, 1, now); if (!now) success('s_mail', () => Sound.metal()); },

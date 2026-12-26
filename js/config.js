@@ -48,6 +48,8 @@ const CONFIG = {
 
   // Guessing: the wrong answer with this number brings the neighbour. You have hideSeconds to hide.
   strikes: 3, hideSeconds: 14,
+  // Everybody meets him once: the water in the bathroom makes a noise. after = seconds until he comes; more time to hide, because it may be the first time.
+  noise: { after: 6, hideSeconds: 20 },
 
   // Scares: how many seconds the neighbour stays once the player has SEEN him. Then the light blinks and he is gone.
   ghostSeconds: { door: 0.8, strike: 0.4, dark: 0.5, crank: 0.35 },

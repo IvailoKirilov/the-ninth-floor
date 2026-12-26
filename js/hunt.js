@@ -1,6 +1,7 @@
 /* ============================================================
    HUNT – the price of guessing, and looking closely at things.
    1. Third wrong answer on one mechanism -> the neighbour comes.
+      Also once for everybody: the pipes in the bathroom are loud.
    2. Click a hiding place. When he stops in front of it, hold Space.
    3. If he finds you: you wake up in the living room and one item
       is missing. He keeps it in his birdcage.
@@ -14,11 +15,12 @@ const HIDING = {
   locker:     { cam: [7.62, 1.5, -0.5],   yaw: -Math.PI / 2, from: [11.7, 2.1],  at: [8.8, -0.52],  out: [8.35, -0.7] },
 };
 
-/* id = the puzzle with the third mistake */
+/* id = the puzzle with the third mistake, or 'hint' (third clue), or 'noise' (the water in the bathroom) */
 function startHunt(id) {
   if (currentRoom() === 'flat38') return;                                 // he does not come here
-  hideNeighbour(); game.hunt = { id, phase: 'coming', left: CONFIG.hideSeconds, step: 0, stand: 0 };
-  game.blackout = 1; Sound.scare(); Sound.voice(); say('s_hunt');
+  const time = id === 'noise' ? CONFIG.noise.hideSeconds : CONFIG.hideSeconds;
+  hideNeighbour(); game.hunt = { id, phase: 'coming', time, left: time, step: 0, stand: 0 };
+  game.blackout = 1; Sound.scare(); Sound.voice(); say(id === 'noise' ? 's_huntNoise' : 's_hunt');
 }
 
 /* Survived or caught: the mistakes are paid for, counting starts again. */
@@ -74,11 +76,12 @@ function walkNeighbour([x, z], dt) {
 function updateHunt(dt) {
   // Air: runs out while you hold your breath, comes back when you breathe.
   if (game.breath) { game.air -= dt / 7; if (game.air <= 0) { game.breath = false; Sound.play('breath', { vol: 0.6 }); } } else game.air = Math.min(1, game.air + dt / 3);
-  const h = game.hunt; if (!h || game.mode !== 'play') return;
+  const h = game.hunt; if (game.mode !== 'play') return;
+  if (!h) { if (game.strikes.noise && !game.busy && (game.noiseIn -= dt) < 0) startHunt('noise'); return; }
   const s = game.hidden;
   if (h.phase === 'coming') {
     if (s) h.left = Math.min(h.left, 2.4);                        // no need to wait when you are ready
-    h.left -= dt; const near = 1 - h.left / CONFIG.hideSeconds;
+    h.left -= dt; const near = 1 - h.left / h.time;
     if ((h.step += dt) > 0.95 - near * 0.4) { h.step = 0; Sound.play('stepConcrete', { vol: 0.25 + near * 0.6, rate: 0.55, at: null }); }
     if (h.left > 0) return;
     if (!s) return caught();
